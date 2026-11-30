@@ -110,7 +110,7 @@ export function standing(c: CustomerLite, invoices: InvoiceWithBalance[], today:
   return { balance, overdue, overdueCount: late.length, overLimit, certExpired, warnings };
 }
 
-export interface ItemLite { id: string; qty: number; case_pack: number | null; reorder_at: number | null; reorder_qty: number | null; cost_cents: number; price_cents: number; is_active: boolean }
+export interface ItemLite { id: string; qty: number; case_pack: number | null; reorder_at: number | null; reorder_qty: number | null; cost_cents: number | null; price_cents: number; is_active: boolean }
 export interface OpenLine { item_id: string | null; qty: number }
 
 /** Stock held by open orders (not yet invoiced or cancelled) per item. */
@@ -136,7 +136,7 @@ export function reorderSuggestion(it: ItemLite, held: number): number | null {
 
 export function stockValue(items: ItemLite[]) {
   let cost = 0, price = 0;
-  for (const it of items) if (it.is_active && Number(it.qty) > 0) { cost += Math.round(Number(it.qty) * it.cost_cents); price += Math.round(Number(it.qty) * it.price_cents); }
+  for (const it of items) if (it.is_active && Number(it.qty) > 0) { cost += Math.round(Number(it.qty) * (it.cost_cents ?? 0)); price += Math.round(Number(it.qty) * it.price_cents); }
   return { cost, price };
 }
 

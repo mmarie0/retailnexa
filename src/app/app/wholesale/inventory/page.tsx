@@ -32,7 +32,7 @@ async function ItemFields({ it, markup }: { it?: Item; markup: number }) {
       {f('vendor', 'Vendor (optional)', 120)}
       {f('bin', 'Bin / shelf (optional)', 30, 'A-12')}
       {f('unit', 'Unit (optional)', 20, 'each')}
-      <Field label={t('Your cost')} htmlFor={`${p}-cost`}><Input id={`${p}-cost`} name="cost" inputMode="decimal" className="num" defaultValue={it ? centsToInput(it.cost_cents) : ''} placeholder="2.50" /></Field>
+      <Field label={t('Your cost')} htmlFor={`${p}-cost`}><Input id={`${p}-cost`} name="cost" inputMode="decimal" className="num" defaultValue={it?.cost_cents != null ? centsToInput(it.cost_cents) : ''} placeholder="2.50" /></Field>
       <Field label={t('Wholesale price')} htmlFor={`${p}-price`} hint={t('List price before tier discounts. At your {v0}% markup, price = cost × {v1}.', { v0: markup, v1: (1 + markup / 100).toFixed(2) })}>
         <Input id={`${p}-price`} name="price" inputMode="decimal" className="num" defaultValue={it ? centsToInput(it.price_cents) : ''} placeholder="4.50" />
       </Field>
@@ -97,7 +97,7 @@ export default async function InventoryPage({ searchParams }: PageProps<'/app/wh
                     <p className="text-sm text-muted">{[it.sku && `SKU ${it.sku}`, it.brand, [it.category, it.subcategory].filter(Boolean).join(' › ') || null, it.bin && `Bin ${it.bin}`, it.case_pack && `${it.case_pack}/case`].filter(Boolean).join(' · ') || t('No SKU')}</p>
                   </div>
                   <div className="text-end">
-                    <p className="num font-semibold">{money(it.price_cents)}{seeCost && <span className="font-normal text-muted"> {t('· cost')} {money(it.cost_cents)}</span>}</p>
+                    <p className="num font-semibold">{money(it.price_cents)}{seeCost && it.cost_cents != null && <span className="font-normal text-muted"> {t('· cost')} {money(it.cost_cents)}</span>}</p>
                     {reorder !== null && <Badge tone="warning">{t('Reorder')} {fmtQty(reorder)}</Badge>}
                     {free <= 0 && it.is_active && <Badge tone="danger">{t('Out')}</Badge>}
                   </div>
