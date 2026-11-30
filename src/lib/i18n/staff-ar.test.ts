@@ -10,6 +10,11 @@ describe('Arabic: Staff', () => {
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
   it('paystub pages build no English dates in code', () => {
-    for (const f of ['src/app/app/staff/stubs/page.tsx', 'src/app/app/staff/stubs/[id]/page.tsx']) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/'en-US'/);
+    for (const f of ['src/app/app/staff/stubs/page.tsx', 'src/app/app/staff/stubs/[id]/page.tsx', 'src/app/app/staff/labor/page.tsx']) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/'en-US'/);
+  });
+  it('labor %: the target marker sits at the inline start, so it mirrors in Arabic', () => {
+    const src = fs.readFileSync('src/app/app/staff/labor/page.tsx', 'utf8');
+    expect(src).toContain('insetInlineStart: `calc(');
+    expect(src).not.toMatch(/style=\{\{ left:/);
   });
 });
