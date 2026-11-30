@@ -71,7 +71,7 @@ export default async function BillingPage({ searchParams }: PageProps<'/app/bill
       <PageHeader title="Billing" description="Your plan, payment method and invoices." />
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       {partner === true && !live && <Notice tone="good">Partner discount: 50% off the Wholesale plan is applied at checkout. Prices below are before the discount.</Notice>}
-      {!isStripeConfigured() && <Notice tone="warning">Payments aren’t connected yet. An administrator needs to add the Stripe keys before plans can be started.</Notice>}
+      {!isStripeConfigured() && <Notice tone="warning">Payments aren’t connected yet, so plans and free trials can’t be started here, and nothing is charged. <Link href="/contact" className="font-semibold underline">Contact us</Link> if you need access now.</Notice>}
 
       {sub && (
         <Card className="flex flex-col gap-4">

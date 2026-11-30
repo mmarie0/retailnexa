@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { buttonClass, cx } from '@/components/ui';
 import { formatMoney, monthlyTotalCents, normalizeSelection, PLANS, TRIAL_DAYS, MAX_EXTRA_LOCATIONS } from '@/lib/billing/plans';
+import { PAYMENTS_CLOSED } from '@/lib/billing/copy';
 
-export function PricingCalculator() {
+export function PricingCalculator({ paymentsOpen = true }: { paymentsOpen?: boolean }) {
   const [retail, setRetail] = useState(true);
   const [wholesale, setWholesale] = useState(false);
   const [locations, setLocations] = useState(1);
@@ -48,11 +49,15 @@ export function PricingCalculator() {
           </label>
         )}
         <p className="num mt-6 text-5xl font-extrabold">{formatMoney(total)}</p>
-        <p className="mt-1 text-white/85">per month after your {TRIAL_DAYS}-day free trial</p>
-        <p className="mt-4 text-sm text-white/85">You add a card to start, and pay $0 today. Your first payment of {formatMoney(total)} is taken on day {TRIAL_DAYS + 1} unless you cancel before then. Prices exclude any applicable sales tax.</p>
+        <p className="mt-1 text-white/85">{paymentsOpen ? `per month after your ${TRIAL_DAYS}-day free trial` : 'per month'}</p>
+        <p className="mt-4 text-sm text-white/85">
+          {paymentsOpen
+            ? `You add a card to start, and pay $0 today. Your first payment of ${formatMoney(total)} is taken on day ${TRIAL_DAYS + 1} unless you cancel before then.`
+            : PAYMENTS_CLOSED}{' '}Prices exclude any applicable sales tax.
+        </p>
         <Link href={`/signup?${params}`} aria-disabled={!retail && !wholesale}
           className={cx(buttonClass('secondary', 'lg'), 'mt-auto', !retail && !wholesale && 'pointer-events-none opacity-50')}>
-          Start free trial
+          {paymentsOpen ? 'Start free trial' : 'Create your account'}
         </Link>
       </div>
     </div>
