@@ -87,12 +87,19 @@ export const PERMISSIONS = {
   'wholesale.orders.approve': { label: 'Approve wholesale orders', sensitive: false },
   'wholesale.receivables.view': { label: 'View wholesale invoices, balances and customer payments', sensitive: false },
   'wholesale.receivables.manage': { label: 'Invoice wholesale orders and record customer payments', sensitive: true },
-  'commissions.view': { label: 'View commissions', sensitive: true },
+  'commissions.view': { label: 'Open the Commissions and Sales reps pages', sensitive: true },
   'commissions.manage': { label: 'Configure and pay commissions', sensitive: true },
   'ai.ask': { label: 'Use Ask RetailNexa (limited to own permissions)', sensitive: false },
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
+
+/** Extra help shown under a permission on the Team page. */
+export const PERMISSION_HINTS: Partial<Record<Permission, string>> = {
+  // #211: a person with an active sales-rep record always sees their own commission (private.own_rep). This permission only opens
+  // the pages; other reps' commission needs commissions.manage (private.commission_admin).
+  'commissions.view': 'Reps always see their own commission. Seeing everyone’s commissions and rates needs “Configure and pay commissions”.',
+};
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
 
 export const ROLE_DEFAULTS: Record<MemberRole, readonly Permission[]> = {

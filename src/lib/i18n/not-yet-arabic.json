@@ -88,8 +88,6 @@
  "src/app/app/settings/page.tsx",
  "src/app/app/settings/storage/page.tsx",
  "src/app/app/settings/support-access/page.tsx",
- "src/app/app/settings/team/invite-form.tsx",
- "src/app/app/settings/team/page.tsx",
  "src/app/app/staff/labor/page.tsx",
  "src/app/app/staff/page.tsx",
  "src/app/app/staff/payroll/page.tsx",
