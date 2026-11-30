@@ -9,17 +9,20 @@ import { fmtDate } from '../../bills/format';
 import { Stat } from '../../_dashboard/tiles';
 import { BankTabs } from '../tabs';
 import { bankLines, pageAll } from '../_load';
+import { getLocale, getT } from '@/lib/i18n/server';
+import { dateLocale, tn } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Card deposits' };
 const ymAdd = (ym: string, n: number) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
-const label = (ym: string) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+const labelIn = (dl: string) => (ym: string) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', month: 'long', year: 'numeric' });
 const lastDay = (ym: string) => `${ym}-${new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate()}`;
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** #109 Card sales vs card deposits: every day's card sales should arrive in the bank 1–5 days later, less fees. */
 export default async function CardDepositsPage({ searchParams }: PageProps<'/app/bank/card-deposits'>) {
   const ctx = await getOrgContext();
-  if (!can(ctx, 'bank.view') || !can(ctx, 'sales.view')) return <Notice tone="warning">This check needs access to the bank and sales.</Notice>;
+  const t = await getT(), lang = await getLocale(), dl = dateLocale(lang), label = labelIn(dl), fd = (d: string) => fmtDate(d, dl);
+  if (!can(ctx, 'bank.view') || !can(ctx, 'sales.view')) return <Notice tone="warning">{t('This check needs access to the bank and sales.')}</Notice>;
   const sp = await searchParams;
   const sb = await getSupabase();
   const [{ data: tz }, { data: seesAll }] = await Promise.all([
@@ -45,37 +48,37 @@ export default async function CardDepositsPage({ searchParams }: PageProps<'/app
 
   return (
     <>
-      <PageHeader title="Bank" description="Each day’s card sales should land in the bank 1 to 5 days later, less processing fees. Days with no deposit are flagged." />
+      <PageHeader title={t('Bank')} description={t('Each day’s card sales should land in the bank 1 to 5 days later, less processing fees. Days with no deposit are flagged.')} />
       <BankTabs active="/app/bank/card-deposits" />
-      {seesAll !== true && <Notice>You see only your stores’ card sales, so deposits for other stores won’t match.</Notice>}
-      <nav aria-label="Month" className="flex items-center justify-between gap-2">
-        <Link href={qs(ymAdd(ym, -1))} aria-label="Previous month" className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">‹</Link>
+      {seesAll !== true && <Notice>{t('You see only your stores’ card sales, so deposits for other stores won’t match.')}</Notice>}
+      <nav aria-label={t('Month')} className="flex items-center justify-between gap-2">
+        <Link href={qs(ymAdd(ym, -1))} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">‹</Link>
         <h2 className="text-[20px] font-bold tracking-tight">{label(ym)}</h2>
-        {ym < today.slice(0, 7) ? <Link href={qs(ymAdd(ym, 1))} aria-label="Next month" className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">›</Link> : <span className="size-10" />}
+        {ym < today.slice(0, 7) ? <Link href={qs(ymAdd(ym, 1))} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">›</Link> : <span className="size-10" />}
       </nav>
       <div className="grid grid-cols-3 gap-3 max-[520px]:grid-cols-1">
-        <Stat block="blue" label="Card sales" value={formatMoney(cardMonth)} sub={`${[...byDay.keys()].filter((d) => d.startsWith(ym)).length} days`} />
-        <Stat label="Matched deposits" value={formatMoney(matches.reduce((a, m) => a + m.deposit.amountCents, 0))} sub={r.feePct === null ? 'No fee yet' : `About ${r.feePct.toFixed(2)}% in fees`} />
-        <Stat label="Missing deposits" value={String(missing.length)} tone={missing.length ? 'late' : undefined} sub={missing.length ? `${formatMoney(missing.reduce((a, m) => a + m.cardCents, 0))} of card sales` : 'All accounted for'} />
+        <Stat block="blue" label={t('Card sales')} value={formatMoney(cardMonth)} sub={tn(t, lang, [...byDay.keys()].filter((d) => d.startsWith(ym)).length, '1 day with sales', '{n} days with sales')} />
+        <Stat label={t('Matched deposits')} value={formatMoney(matches.reduce((a, m) => a + m.deposit.amountCents, 0))} sub={r.feePct === null ? t('No fee yet') : t('About {v0}% in fees', { v0: r.feePct.toFixed(2) })} />
+        <Stat label={t('Missing deposits')} value={String(missing.length)} tone={missing.length ? 'late' : undefined} sub={missing.length ? t('{v0} of card sales', { v0: formatMoney(missing.reduce((a, m) => a + m.cardCents, 0)) }) : t('All accounted for')} />
       </div>
       {missing.length > 0 && (
         <Card>
-          <Eyebrow>No deposit found</Eyebrow>
+          <Eyebrow>{t('No deposit found')}</Eyebrow>
           <ul className="mt-2 flex flex-col divide-y divide-line text-[15px]">
-            {missing.map((m) => <li key={m.date} className="flex justify-between gap-2 py-1.5"><span>{fmtDate(m.date)}</span><span className="num">{formatMoney(m.cardCents)} card sales</span></li>)}
+            {missing.map((m) => <li key={m.date} className="flex justify-between gap-2 py-1.5"><span>{fd(m.date)}</span><span className="num">{t('{v0} card sales', { v0: formatMoney(m.cardCents) })}</span></li>)}
           </ul>
-          <p className="mt-2 text-sm text-muted">Import the newest bank statement first. If it’s still missing, ask your card processor.</p>
+          <p className="mt-2 text-sm text-muted">{t('Import the newest bank statement first. If it’s still missing, ask your card processor.')}</p>
         </Card>
       )}
-      {matches.length === 0 ? <EmptyState title="No card deposits matched yet">Import your bank statement on the Statement tab and record daily sales with card totals.</EmptyState> : (
+      {matches.length === 0 ? <EmptyState title={t('No card deposits matched yet')}>{t('Import your bank statement on the Statement tab and record daily sales with card totals.')}</EmptyState> : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[560px] text-[14.5px]">
-            <thead className="text-start text-xs uppercase tracking-[.06em] text-muted"><tr><th className="px-4 py-2.5">Deposit</th><th className="px-2">For card sales</th><th className="px-2 text-end">Card sales</th><th className="px-2 text-end">Deposited</th><th className="px-4 text-end">Fee</th></tr></thead>
+            <thead className="text-start text-xs uppercase tracking-[.06em] text-muted"><tr><th className="px-4 py-2.5">{t('Deposit')}</th><th className="px-2">{t('For card sales')}</th><th className="px-2 text-end">{t('Card sales')}</th><th className="px-2 text-end">{t('Deposited')}</th><th className="px-4 text-end">{t('Fee')}</th></tr></thead>
             <tbody>
               {matches.map((m) => (
                 <tr key={m.deposit.id} className="border-t border-line">
-                  <td className="px-4 py-2">{fmtDate(m.deposit.date)}<span className="block max-w-[14rem] truncate text-xs text-muted">{m.deposit.description}</span></td>
-                  <td className="px-2">{m.from === m.to ? fmtDate(m.from) : `${fmtDate(m.from)} – ${fmtDate(m.to)}`}</td>
+                  <td className="px-4 py-2">{fd(m.deposit.date)}<span className="block max-w-[14rem] truncate text-xs text-muted">{m.deposit.description}</span></td>
+                  <td className="px-2">{m.from === m.to ? fd(m.from) : `${fd(m.from)} – ${fd(m.to)}`}</td>
                   <td className="num px-2 text-end">{formatMoney(m.expectedCents)}</td>
                   <td className="num px-2 text-end">{formatMoney(m.deposit.amountCents)}</td>
                   <td className="px-4 text-end"><Badge tone={m.feePct > 4 ? 'warning' : 'neutral'}>{m.feePct.toFixed(2)}%</Badge></td>
@@ -85,7 +88,7 @@ export default async function CardDepositsPage({ searchParams }: PageProps<'/app
           </table>
         </Card>
       )}
-      <p className="text-sm text-muted">A deposit matches 1 to 3 days of card sales ending 1 to 5 days earlier when it’s 93% to 100.5% of them. Card totals come from your daily sales entries.</p>
+      <p className="text-sm text-muted">{t('A deposit matches 1 to 3 days of card sales ending 1 to 5 days earlier when it’s 93% to 100.5% of them. Card totals come from your daily sales entries.')}</p>
     </>
   );
 }

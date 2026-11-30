@@ -75,7 +75,7 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     const fromAction = [...src.matchAll(/(?:fail|done|min\(1,|max\(2000,)\s*\(?'([^']+)'/g)].map((m) => m[1]);
     expect(fromAction.length).toBeGreaterThanOrEqual(8);
     const keys = [...BANK_TABS.map((x) => x.label), ...Object.values(BANK_STATUS).map((x) => x.label), ...BANK_FIELDS.map((f) => f.label), ...ROW_ERRORS, ...fromAction,
-      'That file is larger than 3 MB. Export a shorter date range.', 'That file has no data rows.', 'Imported 1 line', 'Import 1 line', '1 day apart', 'Money in from…', 'Money out for…'];
+      'That file is larger than 3 MB. Export a shorter date range.', 'That file has no data rows.', 'No bank payments this month', 'No checks this month', 'Outstanding 1 day', 'No fee yet', 'All accounted for', 'Imported 1 line', 'Import 1 line', '1 day apart', 'Money in from…', 'Money out for…'];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
   it('bank: a row error with a value keeps the value and translates the words', () => {
@@ -84,7 +84,7 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     expect(rowError(t, 'amount is zero')).toBe(AR['amount is zero']);
   });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
-    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx', 'src/app/app/vendors/page.tsx', 'src/app/app/bills/balances/page.tsx', 'src/app/app/deposits/page.tsx', 'src/app/app/bank/page.tsx'])
+    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx', 'src/app/app/vendors/page.tsx', 'src/app/app/bills/balances/page.tsx', 'src/app/app/deposits/page.tsx', 'src/app/app/bank/page.tsx', 'src/app/app/bank/checks/page.tsx', 'src/app/app/bank/card-deposits/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
   });
   it('Due bars place budget markers from the inline start, so they mirror in Arabic (audit on #227)', () => {
