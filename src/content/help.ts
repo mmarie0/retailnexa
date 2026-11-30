@@ -1,3 +1,7 @@
+import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/access';
+import { PAYMENTS_CLOSED } from '@/lib/billing/copy';
+import { TRIAL_DAYS } from '@/lib/billing/plans';
+
 /** Help center articles. Plain paragraphs; keep each article about one task. */
 export interface HelpArticle {
   slug: string;
@@ -5,6 +9,8 @@ export interface HelpArticle {
   summary: string;
   category: 'Getting started' | 'Team and access' | 'Billing' | 'Your data';
   body: string[];
+  /** Used instead of title/summary/body while payments aren't connected, so help never promises a trial or card checkout (#198). */
+  whilePaymentsClosed?: { title?: string; summary?: string; body: string[] };
 }
 
 export const HELP_ARTICLES: HelpArticle[] = [
@@ -14,8 +20,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       'Go to Start free trial and enter your name, email and a password of at least 10 characters. Confirm your email from the message we send you.',
       'Next, enter your business name, choose retail, wholesale or both, and name your first location. You can add more locations later from Settings → Locations.',
-      'On the billing page, choose your plan and add a card through Stripe’s secure checkout. You pay nothing today. Your first payment is taken when the 7-day trial ends unless you cancel before then.',
+      `On the billing page, choose your plan and add a card through Stripe’s secure checkout. You pay nothing today. Your first payment is taken when the ${TRIAL_DAYS}-day trial ends unless you cancel before then.`,
     ],
+    whilePaymentsClosed: {
+      title: 'Create your account',
+      summary: 'Sign up and name your business.',
+      body: [
+        'Go to Create your account and enter your name, email and a password of at least 10 characters. Confirm your email from the message we send you.',
+        'Next, enter your business name, choose retail, wholesale or both, and name your first location. You can add more locations later from Settings → Locations.',
+        `${PAYMENTS_CLOSED} You won’t be asked for a card yet. Contact us if you need access now.`,
+      ],
+    },
   },
   {
     slug: 'invite-your-team', category: 'Team and access', title: 'Invite your team and choose their roles',
@@ -54,8 +69,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
       'Owners open Billing from the menu. Manage payment method opens Stripe’s secure portal, where you can change your card and download past invoices.',
       'Cancel subscription stops renewal at the end of the current period. Until then nothing changes. You can undo it with Resume subscription.',
       'After a subscription ends, your account becomes read-only. Your records are kept and you can export them. Choose Reactivate on the billing page to subscribe again; reactivated accounts do not get a second free trial.',
-      'If a payment fails, you keep full access for 7 days while Stripe retries. Update your card to avoid interruption.',
+      `If a payment fails, you keep full access for ${PAST_DUE_GRACE_DAYS} days while Stripe retries. Update your card to avoid interruption.`,
     ],
+    whilePaymentsClosed: {
+      body: [`${PAYMENTS_CLOSED} Once payments open, the billing page is where you choose a plan, update your card, see invoices, and cancel or reactivate.`],
+    },
   },
   {
     slug: 'export-your-data', category: 'Your data', title: 'Export your data',
@@ -76,6 +94,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
 ];
 
-export function findArticle(slug: string) {
-  return HELP_ARTICLES.find((a) => a.slug === slug) ?? null;
+/** Articles as they should read now: the payments-closed version where one exists and payments aren't open. */
+export function helpArticles(paymentsOpen: boolean): HelpArticle[] {
+  return HELP_ARTICLES.map((a) => (paymentsOpen || !a.whilePaymentsClosed ? a : { ...a, ...a.whilePaymentsClosed }));
+}
+
+export function findArticle(slug: string, paymentsOpen = true) {
+  return helpArticles(paymentsOpen).find((a) => a.slug === slug) ?? null;
 }

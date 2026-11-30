@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { paymentsOpen } from '@/lib/billing/open';
 import Link from 'next/link';
 import { DemoApp } from './demo-app';
 import { buttonClass } from '@/components/ui';
@@ -15,7 +16,7 @@ export default function DemoPage() {
           <h1 className="text-[36px] font-extrabold leading-tight sm:text-[44px]">Try it with a sample store</h1>
           <p className="mt-2 max-w-2xl text-muted">Everything here is fictional and resets when you leave. Pick a retail or wholesale account, switch locations and open a vendor. Wholesale also shows inventory and order building.</p>
         </div>
-        <Link href="/signup" className={buttonClass('primary')}>Start free trial</Link>
+        <Link href="/signup" className={buttonClass('primary')}>{paymentsOpen() ? 'Start free trial' : 'Create your account'}</Link>
       </div>
       <DemoApp anchor={anchor} />
     </div>
