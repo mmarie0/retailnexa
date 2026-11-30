@@ -62,6 +62,8 @@ export function DueView({ ym, curYm, today, K, F, bills, templates, vendorName, 
   const fc = forecast(ym, 6, bills, templates, vendorName, showBudget ? budgets : [], today, vendorKind);
   const fmax = Math.max(1, ...fc.map((x) => Math.max(x.total, x.budget ?? 0)));
 
+  // A recurring bill with no vendor has the fallback detail 'Recurring' from monthItems(); that word is ours, a vendor name isn't.
+  const det = (i: DueItem) => (i.billId === null && i.detail === 'Recurring' ? t('Recurring') : i.detail);
   const shown = items.filter((i) => (F === 'unpaid' ? i.leftCents > 0 : F === 'paid' ? i.leftCents === 0 : true));
   const row = (i: DueItem) => (
     <li key={i.id} className="flex items-center gap-3 rounded-[14px] bg-card px-3.5 py-3 shadow-[var(--shadow-card)]">
@@ -76,7 +78,7 @@ export function DueView({ ym, curYm, today, K, F, bills, templates, vendorName, 
           <span className={cx(i.dot === 'late' && 'font-semibold text-late', i.dot === 'soon' && 'font-semibold text-soon')}>
             {t(i.stage === 'paid' ? 'Paid {v0}' : i.dot === 'late' ? 'Late {v0}' : 'Due {v0}', { v0: dayLabel(i.dueDate) })}
           </span>
-          <span>· {i.detail}</span>
+          <span>· {det(i)}</span>
           {i.stage === 'draft' && <span>· {t('Draft, needs approval')}</span>}
           {i.stage === 'scheduled' && <span>· {t('Recurring, not created yet')}</span>}
           {i.stage === 'open' && i.paidCents > 0 && <span>· {t('{v0} paid', { v0: formatMoney(i.paidCents) })}</span>}
@@ -137,7 +139,7 @@ export function DueView({ ym, curYm, today, K, F, bills, templates, vendorName, 
           className="relative mt-1 flex h-2.5 rounded-md bg-white/25">
           <span className="h-full rounded-s-md bg-white" style={{ width: `${(tot.paid / scale) * 100}%` }} />
           <span className={cx('h-full bg-white/55', !tot.paid && 'rounded-s-md')} style={{ width: `${(tot.left / scale) * 100}%` }} />
-          {budget && <i className="absolute -top-1 -bottom-1 w-0.5 bg-[#1d1d40]" style={{ left: `calc(${Math.min(100, (budget.cents / scale) * 100)}% - 1px)` }} />}
+          {budget && <i className="absolute -top-1 -bottom-1 w-0.5 bg-[#1d1d40]" style={{ insetInlineStart: `calc(${Math.min(100, (budget.cents / scale) * 100)}% - 1px)` }} />}
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
           <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-sm bg-white" />{t('Paid')}</span>
@@ -202,7 +204,7 @@ export function DueView({ ym, curYm, today, K, F, bills, templates, vendorName, 
           </span>
         </div>
         <DueCalendar ym={ym} today={today} showKind={K === 'all'} canAdd={canCreate}
-          items={items.map((i) => ({ id: i.id, billId: i.billId, name: i.name, detail: i.detail, dueDate: i.dueDate, amountCents: i.amountCents, leftCents: i.leftCents, dot: i.dot, stage: i.stage, kind: i.kind }))} />
+          items={items.map((i) => ({ id: i.id, billId: i.billId, name: i.name, detail: det(i), dueDate: i.dueDate, amountCents: i.amountCents, leftCents: i.leftCents, dot: i.dot, stage: i.stage, kind: i.kind }))} />
       </Card>
 
       {/* List */}
@@ -237,7 +239,7 @@ export function DueView({ ym, curYm, today, K, F, bills, templates, vendorName, 
               <Link href={href({ m: x.ym })} className="text-sm font-semibold">{ymLabel(x.ym, true)}</Link>
               <span className="relative h-3 overflow-hidden rounded bg-soft" role="img" aria-label={x.budget !== null ? t('{v0} due, budget {v1}', { v0: formatMoney(x.total), v1: formatMoney(x.budget) }) : t('{v0} due', { v0: formatMoney(x.total) })}>
                 <span className={cx('absolute inset-y-0 start-0 rounded', x.budget !== null && x.total > x.budget ? 'bg-late' : 'bg-accent')} style={{ width: `${(x.total / fmax) * 100}%` }} />
-                {x.budget !== null && <b className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${(x.budget / fmax) * 100}% - 1px)` }} />}
+                {x.budget !== null && <b className="absolute inset-y-0 w-0.5 bg-ink" style={{ insetInlineStart: `calc(${(x.budget / fmax) * 100}% - 1px)` }} />}
               </span>
               <span className="num text-sm">{moneyShort(x.total)}{x.budget !== null ? ` / ${moneyShort(x.budget)}` : ''}</span>
             </li>

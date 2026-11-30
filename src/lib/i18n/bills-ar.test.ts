@@ -38,6 +38,15 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
   });
+  it('Due bars place budget markers from the inline start, so they mirror in Arabic (audit on #227)', () => {
+    const src = fs.readFileSync('src/app/app/bills/due-view.tsx', 'utf8');
+    expect(src).not.toMatch(/style=\{\{\s*(left|right):/);
+    expect(src.match(/insetInlineStart:/g)?.length).toBe(2);
+  });
+  it('the "Recurring" fallback for a recurring bill with no vendor is translated', () => {
+    expect(fs.readFileSync('src/app/app/bills/due-view.tsx', 'utf8')).toContain("t('Recurring')");
+    expect('Recurring' in AR).toBe(true);
+  });
   it('“Bill” reads as plain فاتورة', () => {
     expect(AR['Bill']).toBe('فاتورة');
   });

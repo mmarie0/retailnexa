@@ -8,7 +8,7 @@ import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'More' };
 
-/** Arabic for these lives in ar.ts; more-ar.test.ts checks every one (built in code, so the t() scan can't see them). */
+/** Arabic for these lives in ar.ts; bills-ar.test.ts checks every one (built in code, so the t() scan can't see them). */
 
 export const DESC: Record<string, string> = {
   reps: 'Which days each vendor’s sales rep usually comes',

@@ -1180,6 +1180,7 @@ export const AR: Dict = {
   '{n} lines|many': '{n} سطرًا',
   '{n} lines|other': '{n} سطر',
   // ---- Bills: Recurring bills (#221 batch 4)
+  'Recurring': 'متكررة',
   'Rent': 'الإيجار',
   'Account': 'الحساب',
   'How often': 'كم مرة',
