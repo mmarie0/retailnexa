@@ -7,7 +7,7 @@ import { centsToInput } from '@/lib/money';
 import { ADJUST_REASONS, committed, fmtQty, reorderSuggestion, stockValue } from '@/lib/wholesale/ledger';
 import { ReadOnlyNotice } from '../../read-only-notice';
 import { Stat } from '../../_dashboard/tiles';
-import { loadItems, loadOpenLines, loadSettings, wsContext, type Item } from '../_data';
+import { canSeeCost, loadItems, loadOpenLines, loadSettings, wsContext, type Item } from '../_data';
 import { Pills, SearchBox, money, money0 } from '../_ui';
 import { adjustStock, deleteItem, saveItem } from '../actions';
 import { getT } from '@/lib/i18n/server';
@@ -66,7 +66,8 @@ export default async function InventoryPage({ searchParams }: PageProps<'/app/wh
     .filter(({ it }) => !q || [it.name, it.sku, it.upc, it.brand, it.category, it.subcategory, it.vendor, it.bin].some((v) => v?.toLowerCase().includes(q)));
   const value = stockValue(items);
   const catalog = can(ctx, 'wholesale.catalog.manage') && ctx.access.canWrite, adjust = can(ctx, 'inventory.manage') && ctx.access.canWrite;
-  const seeCost = can(ctx, 'wholesale.catalog.manage') || can(ctx, 'inventory.manage');
+  // Same rule as the overview and the database (private.ws_cost_visible): accountants included.
+  const seeCost = canSeeCost(ctx);
 
   return (
     <>
