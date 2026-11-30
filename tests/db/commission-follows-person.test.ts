@@ -69,6 +69,17 @@ describe('commission follows the person', () => {
     expect((await summary(mgr)).length).toBe(1);
   });
 
+  it('an explicit "View commissions" deny on the Team page still turns it off (#211)', async () => {
+    const [{ id }] = await sys<{ id: string }>(`select id from public.memberships where organization_id = $1 and user_id = $2`, [org, mgr.id]);
+    await sys(`insert into public.member_permission_overrides (membership_id, organization_id, permission, granted) values ($1, $2, 'commissions.view', false)`, [id, org]);
+    expect(await summary(mgr)).toEqual([]);
+    expect(await perms(mgr)).not.toContain('commissions.view');
+    expect(await as(mgr, `select id from public.commission_payouts where organization_id = $1`, [org])).toEqual([]);
+    expect(await as(mgr, `select id from public.audit_logs where organization_id = $1 and target_type in ('sales_rep_terms', 'commission_payouts')`, [org])).toEqual([]);
+    await sys(`delete from public.member_permission_overrides where membership_id = $1`, [id]);
+    expect((await summary(mgr)).length).toBe(1);
+  });
+
   it('the owner still sees every rep', async () => {
     expect((await summary(owner)).map((r) => r.name).sort()).toEqual(['Ana', 'Maya (manager)']);
   });
