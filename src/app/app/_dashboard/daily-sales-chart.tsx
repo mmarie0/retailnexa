@@ -1,15 +1,16 @@
 'use client';
 import { useState } from 'react';
 import { formatMoney } from '@/lib/billing/plans';
-import { useT } from '@/lib/i18n/client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { dateLocale } from '@/lib/i18n/config';
 
 type Point = { date: string; netCents: number | null };
-const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) =>
-  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
 
 /** Single-series bar chart: net sales per day, last 14 days. Missing days show a dashed "no report" stub. */
-export function DailySalesChart({ points, title = 'Net sales, last 14 days' }: { points: Point[]; title?: string }) {
+export function DailySalesChart({ points, title }: { points: Point[]; title?: string }) {
   const t = useT();
+  const dl = dateLocale(useLocale());
+  const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', ...opts });
   const [active, setActive] = useState<number | null>(null);
   const max = Math.max(1, ...points.map((p) => p.netCents ?? 0));
   const shown = active ?? null;
@@ -17,10 +18,10 @@ export function DailySalesChart({ points, title = 'Net sales, last 14 days' }: {
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-bold">{title}</span>
+        <span className="font-bold">{title ?? t('Net sales, last 14 days')}</span>
         <span className="text-sm text-muted" aria-live="polite">
           {shown !== null
-            ? `${dayLabel(points[shown].date, { weekday: 'short', month: 'short', day: 'numeric' })}: ${points[shown].netCents === null ? 'no report' : formatMoney(points[shown].netCents!)}`
+            ? `${dayLabel(points[shown].date, { weekday: 'short', month: 'short', day: 'numeric' })}: ${points[shown].netCents === null ? t('no report') : formatMoney(points[shown].netCents!)}`
             : t('Hover a bar for the day’s total')}
         </span>
       </figcaption>
@@ -33,7 +34,7 @@ export function DailySalesChart({ points, title = 'Net sales, last 14 days' }: {
         <ol className="relative flex h-full items-end gap-[2px]">
           {points.map((p, i) => {
             const pct = p.netCents === null ? 0 : Math.max(1.5, (p.netCents / max) * 100);
-            const label = `${dayLabel(p.date, { weekday: 'long', month: 'long', day: 'numeric' })}: ${p.netCents === null ? 'no report recorded' : formatMoney(p.netCents)}`;
+            const label = `${dayLabel(p.date, { weekday: 'long', month: 'long', day: 'numeric' })}: ${p.netCents === null ? t('no report recorded') : formatMoney(p.netCents)}`;
             return (
               <li key={p.date} className="flex h-full flex-1 items-end justify-center"
                 onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}
