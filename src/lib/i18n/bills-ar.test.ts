@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { DESC } from '@/app/app/bills/more/page';
 import { visibleMore } from '@/app/app/nav';
+import { FREQS } from '@/app/app/bills/reps/page';
+import { FREQ } from '@/app/app/bills/recurring/page';
+import { QUICK_FIXED } from '@/lib/bills/due';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
 const BUILT_IN_CODE = [
@@ -23,9 +26,26 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     const keys = [...visibleMore(() => true).map((p) => p.label), ...Object.values(DESC)];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
+  it('every rep visit frequency has Arabic (batch 3)', () => {
+    expect(FREQS.filter((k) => !(k in AR))).toEqual([]);
+    expect('1 line' in AR).toBe(true);
+  });
+  it('recurring bills: frequencies, quick fixed costs and labels chosen in code have Arabic (batch 4)', () => {
+    const keys = [...Object.values(FREQ), ...QUICK_FIXED, 'Next bill date', 'First bill date', 'Add another fixed cost', 'Add the bills that never change', '1 recurring bill is due.'];
+    expect(keys.filter((k) => !(k in AR))).toEqual([]);
+  });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
-    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx'])
+    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
+  });
+  it('Due bars place budget markers from the inline start, so they mirror in Arabic (audit on #227)', () => {
+    const src = fs.readFileSync('src/app/app/bills/due-view.tsx', 'utf8');
+    expect(src).not.toMatch(/style=\{\{\s*(left|right):/);
+    expect(src.match(/insetInlineStart:/g)?.length).toBe(2);
+  });
+  it('the "Recurring" fallback for a recurring bill with no vendor is translated', () => {
+    expect(fs.readFileSync('src/app/app/bills/due-view.tsx', 'utf8')).toContain("t('Recurring')");
+    expect('Recurring' in AR).toBe(true);
   });
   it('“Bill” reads as plain فاتورة', () => {
     expect(AR['Bill']).toBe('فاتورة');
