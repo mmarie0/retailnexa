@@ -57,8 +57,6 @@
  "src/app/app/bills/new/page.tsx",
  "src/app/app/bills/statements/[id]/page.tsx",
  "src/app/app/customize/page.tsx",
- "src/app/app/deposits/movement-form.tsx",
- "src/app/app/deposits/page.tsx",
  "src/app/app/help/page.tsx",
  "src/app/app/profit/calculator/page.tsx",
  "src/app/app/profit/page.tsx",

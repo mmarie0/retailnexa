@@ -11,6 +11,7 @@ import { UPLOAD_ERRORS } from '@/app/app/bills/invoices/uploader';
 import { LABEL as AGING_LABEL } from '@/app/app/bills/aging/page';
 import { STATUS as BALANCE_STATUS } from '@/app/app/bills/balances/page';
 import { DIRECTION_LABEL, METHODS } from '@/lib/bills/balances';
+import { HELP as MOVE_HELP, KIND_LABEL as MOVE_KIND } from '@/app/app/deposits/movement-form';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
 const BUILT_IN_CODE = [
@@ -57,8 +58,15 @@ describe('Bills in Arabic (#221 batch 2)', () => {
       'owed to you, net', 'you owe, net', '(even)', 'Nothing matches', 'No location balances yet', 'Mark collected', 'Record a payment', 'Vendor'];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
+  it('deposits: kinds, help text, labels chosen in code and the action’s messages have Arabic (batch 7)', () => {
+    const src = fs.readFileSync('src/app/app/deposits/actions.ts', 'utf8');
+    const fromAction = [...src.matchAll(/fail\('([^']+)'/g), ...src.matchAll(/: '([A-Z][^']+)' \}/g), ...src.matchAll(/regex\([^,]+, '([^']+)'\)/g)].map((m) => m[1]);
+    expect(fromAction.length).toBeGreaterThanOrEqual(6);
+    const keys = [...Object.values(MOVE_KIND), ...Object.values(MOVE_HELP), ...fromAction, 'Card sales settled', 'Amount', 'Taken from', 'Put into'];
+    expect(keys.filter((k) => !(k in AR))).toEqual([]);
+  });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
-    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx', 'src/app/app/vendors/page.tsx', 'src/app/app/bills/balances/page.tsx'])
+    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx', 'src/app/app/vendors/page.tsx', 'src/app/app/bills/balances/page.tsx', 'src/app/app/deposits/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
   });
   it('Due bars place budget markers from the inline start, so they mirror in Arabic (audit on #227)', () => {
