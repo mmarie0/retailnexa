@@ -39,10 +39,11 @@ describe('Arabic', () => {
     const labels = [...Object.values(PERMISSIONS).map((p) => p.label), ...Object.values(PERMISSION_HINTS), ...Object.values(ROLE_LABELS)];
     expect(labels.filter((l) => !(l! in AR))).toEqual([]);
   });
-  it('the commission permission says it covers everyone else, and that reps always see their own (#211)', () => {
-    expect(PERMISSIONS['commissions.view'].label).toBe('View everyone’s commissions');
+  it('the commission permission says what it does: reps always see their own, everyone’s needs the manage permission (#211)', () => {
+    expect(PERMISSIONS['commissions.view'].label).toBe('Open the Commissions and Sales reps pages');
     expect(PERMISSION_HINTS['commissions.view']).toMatch(/always see their own commission/);
-    expect(makeT(AR)('View everyone’s commissions')).not.toBe('View everyone’s commissions');
+    expect(PERMISSION_HINTS['commissions.view']).toContain(PERMISSIONS['commissions.manage'].label);
+    expect(makeT(AR)(PERMISSIONS['commissions.view'].label)).not.toBe(PERMISSIONS['commissions.view'].label);
   });
   it('keeps every {placeholder} in the translation', () => {
     // A placeholder glued to a word ("bill{v1}") is an English plural ending and may be dropped in Arabic.

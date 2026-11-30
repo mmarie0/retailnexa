@@ -881,10 +881,10 @@ export const AR: Dict = {
   'Approve wholesale orders': 'اعتماد طلبات الجملة',
   'View wholesale invoices, balances and customer payments': 'عرض فواتير الجملة والأرصدة ودفعات العملاء',
   'Invoice wholesale orders and record customer payments': 'فوترة طلبات الجملة وتسجيل دفعات العملاء',
-  'View everyone’s commissions': 'عرض عمولات الجميع',
+  'Open the Commissions and Sales reps pages': 'فتح صفحتي العمولات ومندوبي المبيعات',
   'Configure and pay commissions': 'إعداد العمولات ودفعها',
   'Use Ask RetailNexa (limited to own permissions)': 'استخدام «اسأل RetailNexa» (ضمن صلاحياتك فقط)',
-  'Reps always see their own commission, whatever this is set to.': 'يرى المندوبون عمولتهم دائمًا، أيًّا كان هذا الإعداد.',
+  'Reps always see their own commission. Seeing everyone’s commissions and rates needs “Configure and pay commissions”.': 'يرى المندوبون عمولتهم دائمًا. أما رؤية عمولات الجميع ونسبهم فتتطلب صلاحية «إعداد العمولات ودفعها».',
   // ---- Sales reps and commission
   'Sales reps': 'مندوبو المبيعات',
   'Commissions': 'العمولات',
