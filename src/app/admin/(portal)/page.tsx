@@ -11,7 +11,8 @@ export default async function AdminHome() {
   const soon = new Date(requestNow() + 3 * 86_400_000).toISOString();
   const weekAgo = new Date(requestNow() - 7 * 86_400_000).toISOString();
   const [orgs, subs, endingTrials, leads, failed] = await Promise.all([
-    supabase.from('organizations').select('status'),
+    // Demo businesses (made-up data, billing waived) aren't customers (#188).
+    supabase.from('organizations').select('status').eq('is_demo', false),
     supabase.from('subscriptions').select('status, products, extra_locations, cancel_at_period_end'),
     supabase.from('subscriptions').select('organization_id, trial_end').eq('status', 'trialing').lte('trial_end', soon).order('trial_end'),
     supabase.from('leads').select('id', { count: 'exact', head: true }).eq('status', 'new'),
