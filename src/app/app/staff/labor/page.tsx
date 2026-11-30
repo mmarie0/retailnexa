@@ -6,19 +6,17 @@ import { formatMoney } from '@/lib/billing/plans';
 import { laborMonth, monthRange } from '@/lib/staff/payroll';
 import { loadStaff } from '../_data';
 import { getLocale, getT } from '@/lib/i18n/server';
-import { dateLocale, tn } from '@/lib/i18n/config';
+import { dateLocale, tn, weekdayName } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Labor %' };
 const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)}%`);
 const dateIn = (loc: string) => (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString(loc, { timeZone: 'UTC', ...o });
-// #221: weekday names in the page language (dow 0 = Sunday; 2026-11-01 is a Sunday).
-const weekdayIn = (loc: string) => (dow: number, weekday: 'long' | 'short') => new Date(Date.UTC(2026, 10, 1 + dow)).toLocaleDateString(loc, { timeZone: 'UTC', weekday });
 const ymAdd = (ym: string, n: number) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
 
 /** #102 Labor % of gross sales against the target: by weekday and every day. */
 export default async function LaborPage({ searchParams }: PageProps<'/app/staff/labor'>) {
   const ctx = await getOrgContext();
-  const t = await getT(), lang = await getLocale(), loc = dateLocale(lang), dl = dateIn(loc), wd = weekdayIn(loc);
+  const t = await getT(), lang = await getLocale(), loc = dateLocale(lang), dl = dateIn(loc), wd = (dow: number, weekday: 'long' | 'short') => weekdayName(loc, dow, weekday);
   if (!can(ctx, 'payroll.view')) return <Notice tone="warning">{t('You don’t have access to payroll.')}</Notice>;
   const sp = await searchParams;
   const ymOf = (today: string) => (typeof sp.m === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.m) ? sp.m : today.slice(0, 7));

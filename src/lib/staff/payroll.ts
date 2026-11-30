@@ -185,4 +185,6 @@ export function monthRange(d: string): { from: string; to: string } {
 }
 
 /** Pay-run line check message. Plain ASCII, like the database's own messages (#166). */
-export const payLineError = (name: string) => `Check ${name}: hours 0 to 400, overtime no more than hours, bonus 0 to 10,000 dollars.`;
+/** The pay-run line error; `t` puts it in the page language (#221). A blank name reads "an employee". */
+export const payLineError = (name: string, t: (text: string, vars?: Record<string, string>) => string = (x, v) => x.replace('{v0}', v?.v0 ?? '')) =>
+  t('Check {v0}: hours 0 to 400, overtime no more than hours, bonus 0 to 10,000 dollars.', { v0: name || t('an employee') });

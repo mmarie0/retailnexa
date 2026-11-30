@@ -27,7 +27,7 @@ export default async function StubsPage() {
               <Link href={`/app/staff/stubs/${r.id}`}>
                 <Card className="flex items-center justify-between gap-3 py-3 hover:opacity-90">
                   <span className="flex flex-col"><span className="font-semibold">{t('Paid {v0}', { v0: dl(r.pay_date) })}</span><span className="text-[13px] text-muted">{dl(r.period_start)} – {dl(r.period_end)}</span></span>
-                  {r.voided_at ? <Badge tone="warning">{t('Voided')}</Badge> : <span className="text-sm font-semibold text-accent-strong">{t('Open')} <span className="rtl:-scale-x-100 inline-block">›</span></span>}
+                  {r.voided_at ? <Badge tone="warning">{t('Voided')}</Badge> : <span className="text-sm font-semibold text-accent-strong">{t('Open pay run')} <span className="rtl:-scale-x-100 inline-block">›</span></span>}
                 </Card>
               </Link>
             </li>

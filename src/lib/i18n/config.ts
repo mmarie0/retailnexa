@@ -10,6 +10,9 @@ export const isLocale = (v: unknown): v is Locale => LOCALES.includes(v as Local
 export const dirOf = (l: Locale) => (l === 'ar' ? 'rtl' : 'ltr');
 /** BCP 47 tag for dates and month names: Arabic words with Western digits, as in the app shell (#221). */
 export const dateLocale = (l: Locale) => (l === 'ar' ? 'ar-u-nu-latn' : 'en-US');
+/** Weekday name in a date locale (dow 0 = Sunday; 2026-11-01 is a Sunday) (#221). */
+export const weekdayName = (loc: string, dow: number, weekday: 'long' | 'short' = 'long') =>
+  new Date(Date.UTC(2026, 10, 1 + dow)).toLocaleDateString(loc, { timeZone: 'UTC', weekday });
 export const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', ar: 'العربية' };
 
 export type Vars = Record<string, string | number>;
@@ -44,4 +47,4 @@ export function tn(t: T, l: Locale, n: number, one: string, other: string): stri
 }
 
 /** Every `other` key passed to tn(): each needs all AR_PLURALS forms in ar.ts. */
-export const PLURAL_KEYS = ['{n} days with sales', '{n} items due', '{n} orders due', '{n} bills due', '{n} items', '{n} orders', '{n} bills', '{n} lines', '{n} recurring bills are due.', '{n} invoices', '{n} vendors', 'Imported {n} lines', 'Import {n} lines', '{n} days apart', 'Outstanding {n} days', 'net sales on {n} days', '{n} categories', '{n} daily reports', 'Saved {n} months.', 'Saved {n} categories.', '{n} lines skipped.', 'Vela Sales Summary: {n} days ready, recorded as the whole store (“All registers”).', 'Import {n} days', '{n} days ready.', '{n} rows have problems and won’t be imported.', 'Recorded {n} days', 'Recorded {n} days and posted them to the books.', '{n} months', '{n} distributions', '{n} days'] as const;
+export const PLURAL_KEYS = ['{n} days with sales', '{n} items due', '{n} orders due', '{n} bills due', '{n} items', '{n} orders', '{n} bills', '{n} lines', '{n} recurring bills are due.', '{n} invoices', '{n} vendors', 'Imported {n} lines', 'Import {n} lines', '{n} days apart', 'Outstanding {n} days', 'net sales on {n} days', '{n} categories', '{n} daily reports', 'Saved {n} months.', 'Saved {n} categories.', '{n} lines skipped.', 'Vela Sales Summary: {n} days ready, recorded as the whole store (“All registers”).', 'Import {n} days', '{n} days ready.', '{n} rows have problems and won’t be imported.', 'Recorded {n} days', 'Recorded {n} days and posted them to the books.', '{n} months', '{n} distributions', '{n} days', '{n} employees', '{n} people', 'Copied {n} shifts from last week.', 'Pay run saved for {n} employees. Open Paystubs to print them.'] as const;
