@@ -34,8 +34,11 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     const keys = [...Object.values(FREQ), ...QUICK_FIXED, 'Next bill date', 'First bill date', 'Add another fixed cost', 'Add the bills that never change', '1 recurring bill is due.'];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
+  it('invoices: text chosen in code has Arabic (batch 4)', () => {
+    expect(['Review', 'Edit details', 'Upload photos or PDFs of your vendor invoices above.', 'Someone with upload rights can add invoices.', '1 invoice'].filter((k) => !(k in AR))).toEqual([]);
+  });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
-    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx'])
+    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
   });
   it('Due bars place budget markers from the inline start, so they mirror in Arabic (audit on #227)', () => {
