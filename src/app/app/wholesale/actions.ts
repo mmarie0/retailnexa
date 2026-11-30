@@ -344,6 +344,20 @@ export async function markDeposited(_p: ActionState, form: FormData): Promise<Ac
   } catch (e) { return failFrom(e); }
 }
 
+/** Undo a deposit (#183): the payment, or every part of a plan receipt, goes back to "not deposited yet". */
+export async function undoDeposit(_p: ActionState, form: FormData): Promise<ActionState> {
+  const t = await getT();
+  try {
+    const ctx = await guard('wholesale.receivables.manage'); if (isState(ctx)) return ctx;
+    const id = uuid.safeParse(form.get('id'));
+    if (!id.success) return fail(t('That payment wasn’t found.'));
+    const { error } = await (await getSupabase()).rpc('unmark_payment_deposited', { p_org: ctx.org.id, p_id: id.data });
+    if (error) throw error;
+    done();
+    return ok(t('Deposit undone.'));
+  } catch (e) { return failFrom(e); }
+}
+
 /** Payment plan: the browser sends the dated payments (split evenly or typed in). */
 export async function addPlan(_p: ActionState, form: FormData): Promise<ActionState> {
   const t = await getT();
