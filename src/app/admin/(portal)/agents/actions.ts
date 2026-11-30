@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { adminCan, getAdminContext } from '@/lib/auth/context';
 import { getStripe } from '@/lib/billing/stripe';
 import { agentCouponId, isStripeConfigured, siteUrl } from '@/lib/env';
-import { removeAgentCoupon } from '@/lib/billing/agent-coupon';
+import { applyKey, removeAgentCoupon } from '@/lib/billing/agent-coupon';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
 
@@ -156,7 +156,7 @@ export async function applyDiscountToSubscription(_p: ActionState, form: FormDat
     const { data: sub } = await createAdminClient().from('subscriptions').select('stripe_subscription_id, status, products').eq('organization_id', a.discount_org_id).maybeSingle();
     if (!sub || !['trialing', 'active', 'past_due'].includes(sub.status)) return fail('That account has no live subscription. The discount will apply at checkout.');
     if (!(sub.products as string[]).includes('wholesale')) return fail('That subscription doesn’t include Wholesale.');
-    await getStripe().subscriptions.update(sub.stripe_subscription_id, { discounts: [{ coupon }] }, { idempotencyKey: `agent-discount:${sub.stripe_subscription_id}:${coupon}` });
+    await getStripe().subscriptions.update(sub.stripe_subscription_id, { discounts: [{ coupon }] }, { idempotencyKey: applyKey(sub.stripe_subscription_id, coupon) });
     await createAdminClient().from('audit_logs').insert({ organization_id: a.discount_org_id, actor_user_id: ctx.user.id, actor_type: 'platform_admin', action: 'sales_agent.discount_applied', target_type: 'subscription', target_id: sub.stripe_subscription_id });
     return ok('Partner discount added to the subscription in Stripe. It applies from the next invoice.');
   } catch (e) { return failFrom(e); }
