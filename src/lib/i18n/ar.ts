@@ -2194,4 +2194,12 @@ export const AR: Dict = {
   'Last month': 'الشهر الماضي',
   'This quarter': 'هذا الربع',
   'Year to date': 'منذ بداية السنة',
+  'The sales tax summary couldn’t be loaded. Try again.': 'تعذّر تحميل ملخص ضريبة المبيعات. حاول مرة أخرى.',
+  '{v0} – {v1}. Tax collected on recorded sales and payments made to the state.': '{v0} – {v1}. الضريبة المحصّلة على المبيعات المسجّلة والمدفوعات للولاية.',
+  'Sales tax summary': 'ملخص ضريبة المبيعات',
+  'Owed on {v0}': 'المستحق في {v0}',
+  '+ Collected on sales': '+ المحصّل على المبيعات',
+  '− Paid to the state': '− المدفوع للولاية',
+  'Payments are more than the tax collected. Check for a payment entered twice or sales not yet recorded.': 'المدفوعات أكثر من الضريبة المحصّلة. تحقّق من دفعة أُدخلت مرتين أو مبيعات لم تُسجَّل بعد.',
+  'Based on sales recorded in RetailNexa (accrual). Check the amounts against your state return before filing; RetailNexa doesn’t file for you.': 'مبني على المبيعات المسجّلة في RetailNexa (أساس الاستحقاق). طابق المبالغ مع إقرار الولاية قبل التقديم؛ RetailNexa لا يقدّم الإقرار نيابةً عنك.',
 };
