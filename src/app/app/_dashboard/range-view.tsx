@@ -6,10 +6,11 @@ import { billTotals, monthReports, payrollPaid, salesRollups, scheduledPayrollDe
 import { DailySalesChart } from './daily-sales-chart';
 import { TrendChart } from './trend-chart';
 import { Pct, Stat } from './tiles';
-import { getT } from '@/lib/i18n/server';
+import { getLocale, getT } from '@/lib/i18n/server';
+import { dateLocale } from '@/lib/i18n/config';
 
 const money0 = (c: number) => formatMoney(Math.round(c / 100) * 100).replace(/\.00$/, '');
-const fmt = (d: string, year = true) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
+const fmtIn = (dl: string) => (d: string, year = true) => new Date(`${d}T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
 const lastOf = (ym: string) => `${ym}-${new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate()}`;
 /** Monthly reports count only for whole months inside the dates (a report has no days to split). */
 const wholeMonths = (reps: Report[], from: string, to: string) => reps.filter((r) => r.month.slice(0, 10) >= from && lastOf(r.month.slice(0, 7)) <= to);
@@ -29,6 +30,7 @@ async function salesFor(sb: Awaited<ReturnType<typeof getSupabase>>, org: string
 /** Overview for a date range, with last year's matching dates (#108). */
 export async function RangeView({ ctx, range, perm }: { ctx: OrgContext; range: Range; perm: { sales: boolean; bills: boolean; payroll: boolean; profit: boolean } }) {
   const t = await getT();
+  const fmt = fmtIn(dateLocale(await getLocale()));
   const sb = await getSupabase();
   const org = ctx.org.id, ly = lastYearOf(range), days = daysBetween(range.from, range.to) + 1;
   const [cur, prev, daily, bills, lyBills, pay, lyPay] = await Promise.all([

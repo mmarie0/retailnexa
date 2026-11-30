@@ -8,6 +8,8 @@ export type Locale = (typeof LOCALES)[number];
 export const LANG_COOKIE = 'rn_lang';
 export const isLocale = (v: unknown): v is Locale => LOCALES.includes(v as Locale);
 export const dirOf = (l: Locale) => (l === 'ar' ? 'rtl' : 'ltr');
+/** BCP 47 tag for dates and month names: Arabic words with Western digits, as in the app shell (#221). */
+export const dateLocale = (l: Locale) => (l === 'ar' ? 'ar-u-nu-latn' : 'en-US');
 export const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', ar: 'العربية' };
 
 export type Vars = Record<string, string | number>;

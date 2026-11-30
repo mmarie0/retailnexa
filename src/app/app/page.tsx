@@ -21,7 +21,8 @@ import { billTotals, monthReports, payrollPaid, salesRollups, scheduledPayroll }
 import { RangeView } from './_dashboard/range-view';
 import { Icon } from './app-shell';
 import { WholesaleOverview } from './wholesale/_overview';
-import { getT } from '@/lib/i18n/server';
+import { getLocale, getT } from '@/lib/i18n/server';
+import { dateLocale } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Overview' };
 
@@ -29,6 +30,7 @@ const money0 = (c: number) => formatMoney(Math.round(c / 100) * 100).replace(/\.
 
 export default async function OverviewPage({ searchParams }: PageProps<'/app'>) {
   const t = await getT();
+  const dl = dateLocale(await getLocale());
   const ctx = await getOrgContext();
   const sp = await searchParams;
   const supabase = await getSupabase();
@@ -39,7 +41,7 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
       <>
         <div className="flex items-baseline justify-between gap-2.5">
           <h1 className="text-[26px] font-extrabold tracking-[-.02em]">{ctx.org.name}</h1>
-          <span className="text-[13px] text-muted">{ROLE_LABELS[ctx.org.role]}</span>
+          <span className="text-[13px] text-muted">{t(ROLE_LABELS[ctx.org.role])}</span>
         </div>
         <WholesaleOverview ctx={ctx} today={todayIn(tz?.timezone)} />
       </>
@@ -71,13 +73,13 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
     { done: false, label: t('Review what each role can see'), href: '/help/roles-and-permissions', show: can(ctx, 'roles.manage') },
   ].filter((s) => s.show);
   const visibleAnnouncements = (announcements ?? []).filter((a) => !a.audience || a.audience === ctx.org.businessType || ctx.org.businessType === 'both');
-  const monthName = new Date(`${today}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long' });
+  const monthName = new Date(`${today}T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', month: 'long' });
 
   const head = (
     <>
       <div className="flex items-baseline justify-between gap-2.5">
         <h1 className="text-[26px] font-extrabold tracking-[-.02em]">{ctx.org.name}</h1>
-        <span className="text-[13px] text-muted">{ROLE_LABELS[ctx.org.role]}</span>
+        <span className="text-[13px] text-muted">{t(ROLE_LABELS[ctx.org.role])}</span>
       </div>
       {visibleAnnouncements.map((a) => (
         <Card key={a.id} className={a.severity === 'critical' ? 'border-late' : a.severity === 'warning' ? 'border-soon' : ''}>
@@ -158,11 +160,11 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
 
   const canSales = can(ctx, 'sales.import') && ctx.access.canWrite;
   const quick = [
-    canSales && { href: '/app/sales/import', label: 'Sales', icon: 'sales' as const, main: true },
-    can(ctx, 'bills.create') && ctx.access.canWrite && { href: '/app/bills/new', label: 'Bill', icon: 'bills' as const },
-    can(ctx, 'invoices.upload') && ctx.access.canWrite && { href: '/app/bills/invoices', label: 'Invoices', icon: 'invoice' as const },
-    can(ctx, 'payroll.manage') && ctx.access.canWrite && { href: '/app/staff/payroll', label: 'Payroll', icon: 'staff' as const },
-    canSales && { href: '/app/sales/history', label: 'Month report', icon: 'calendar' as const },
+    canSales && { href: '/app/sales/import', label: t('Sales'), icon: 'sales' as const, main: true },
+    can(ctx, 'bills.create') && ctx.access.canWrite && { href: '/app/bills/new', label: t('Bill'), icon: 'bills' as const },
+    can(ctx, 'invoices.upload') && ctx.access.canWrite && { href: '/app/bills/invoices', label: t('Invoices'), icon: 'invoice' as const },
+    can(ctx, 'payroll.manage') && ctx.access.canWrite && { href: '/app/staff/payroll', label: t('Payroll'), icon: 'staff' as const },
+    canSales && { href: '/app/sales/history', label: t('Month report'), icon: 'calendar' as const },
   ].filter(Boolean) as { href: string; label: string; icon: 'sales' | 'bills' | 'invoice' | 'staff' | 'calendar'; main?: boolean }[];
 
   // ---------- tiles ----------
@@ -207,11 +209,11 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
     ) : null,
     sales: () => sales ? (
       <section aria-label={t('Sales')} className="flex flex-col gap-3">
-        <Stat hero block="blue" label={t('{v0} so far', { v0: monthName })} value={formatMoney(sales.monthToDate.netCents)} sub={<Change pct={sales.monthToDate.changePct} vs="last year" />} href="/app/sales" />
+        <Stat hero block="blue" label={t('{v0} so far', { v0: monthName })} value={formatMoney(sales.monthToDate.netCents)} sub={<Change pct={sales.monthToDate.changePct} vs={t('last year')} />} href="/app/sales" />
         <div className="grid grid-cols-3 gap-2.5 max-[520px]:grid-cols-1">
           <Stat label={t('Today')} value={sales.today.netCents === null ? '—' : formatMoney(sales.today.netCents)} sub={sales.today.netCents === null ? t('Not recorded yet') : t('Net sales')} href="/app/sales" />
           <Stat label={t('Yesterday')} value={sales.yesterday.netCents === null ? '—' : formatMoney(sales.yesterday.netCents)} sub={sales.yesterday.netCents === null ? t('Not recorded') : t('Net sales')} href="/app/sales" />
-          <Stat label={t('Last 7 days')} value={formatMoney(sales.last7.netCents)} sub={<Change pct={sales.last7.changePct} vs="prior week" />} />
+          <Stat label={t('Last 7 days')} value={formatMoney(sales.last7.netCents)} sub={<Change pct={sales.last7.changePct} vs={t('prior week')} />} />
         </div>
       </section>
     ) : perm.sales && canSales ? (
@@ -227,7 +229,7 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
     ) } : null,
     profit: () => perm.profit && billMonth && payProj !== null ? { half: true, node: (
       <Stat block="sunset" label={t('Projected profit')} value={profit === null ? '—' : money0(profit)}
-        sub={<>{t('Sales + tax − bills − payroll')}<br />{new Date(`${lym}-01T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' })}: <b>{lyProfit === null ? '—' : money0(lyProfit)}</b> <Pct v={pct(profit, lyProfit)} /></>} />
+        sub={<>{t('Sales + tax − bills − payroll')}<br />{shortMonth(lym, dl)}: <b>{lyProfit === null ? '—' : money0(lyProfit)}</b> <Pct v={pct(profit, lyProfit)} /></>} />
     ) } : null,
     bills: () => billMonth && billMonth.count > 0 ? (() => {
       const b = billMonth, scale = Math.max(b.budget ?? 0, b.total) || 1;
@@ -267,12 +269,12 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
       if (!items) return null;
       const to = addDaysIso(today, 7);
       const list = [...items.cur, ...items.next].filter((b) => b.dueDate >= today && b.dueDate <= to && b.leftCents > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-      return section('Due next 7 days', 'calendar', list.length ? (
+      return section(t('Due next 7 days'), 'calendar', list.length ? (
         <>
           <ul className="flex flex-col divide-y divide-line text-[15px]">
             {list.slice(0, 8).map((b) => (
               <li key={b.id} className="flex items-center gap-3 py-1.5">
-                <span className="w-16 shrink-0 text-sm text-muted">{new Date(`${b.dueDate}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', day: 'numeric' })}</span>
+                <span className="w-16 shrink-0 text-sm text-muted">{new Date(`${b.dueDate}T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', weekday: 'short', day: 'numeric' })}</span>
                 <span className="min-w-0 flex-1 truncate">{b.name}{b.stage === 'scheduled' ? <span className="text-muted"> {t('(recurring)')}</span> : null}</span>
                 <b className="num font-medium">{formatMoney(b.leftCents)}</b>
               </li>
@@ -289,19 +291,19 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
       const rows = [...by.entries()].sort((a, b) => b[1] - a[1]);
       const top = rows.slice(0, 6).map(([label, cents]) => ({ label, cents }));
       const rest = rows.slice(6).reduce((a, r) => a + r[1], 0);
-      if (rest) top.push({ label: `${rows.length - 6} others`, cents: rest });
-      return section(`Spend by vendor · ${monthName}`, 'bills', rows.length ? (
+      if (rest) top.push({ label: t('{v0} others', { v0: rows.length - 6 }), cents: rest });
+      return section(t('Spend by vendor · {v0}', { v0: monthName }), 'bills', rows.length ? (
         <>
           <p><span className="num text-[24px] font-medium">{money0(billMonth!.total)}</span> <span className="text-sm text-muted">{items.cur.length} {t('bills,')} {rows.length} {t('vendors')}</span></p>
           {hbars(top)}
         </>
       ) : <p className="text-muted">{t('No bills this month yet.')}</p>, '/app/bills');
     },
-    lySpend: () => lySpend ? section('Spend vs last year', 'bills', kv([
-      [`${shortMonth(lym)} bills`, lySpend.lastYearMonth === null ? '—' : money0(lySpend.lastYearMonth)],
-      [`${shortMonth(ym)} bills`, <>{money0(lySpend.month)} <Pct v={pct(lySpend.month, lySpend.lastYearMonth)} /></>],
-      [`${ym.slice(0, 4)} so far`, money0(lySpend.ytd)],
-      [`Same months ${+ym.slice(0, 4) - 1}`, <>{money0(lySpend.lastYtd)} <Pct v={pct(lySpend.ytd, lySpend.lastYtd)} /></>],
+    lySpend: () => lySpend ? section(t('Spend vs last year'), 'bills', kv([
+      [t('{v0} bills', { v0: shortMonth(lym, dl) }), lySpend.lastYearMonth === null ? '—' : money0(lySpend.lastYearMonth)],
+      [t('{v0} bills', { v0: shortMonth(ym, dl) }), <>{money0(lySpend.month)} <Pct v={pct(lySpend.month, lySpend.lastYearMonth)} /></>],
+      [t('{v0} so far', { v0: ym.slice(0, 4) }), money0(lySpend.ytd)],
+      [t('Same months {v0}', { v0: +ym.slice(0, 4) - 1 }), <>{money0(lySpend.lastYtd)} <Pct v={pct(lySpend.ytd, lySpend.lastYtd)} /></>],
     ])) : null,
     trend: () => months ? <Card><TrendChart points={trend12(ym, months, projected)} /></Card> : null,
   };
@@ -350,7 +352,7 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
 
 const addMonthEnd = (ym: string) => `${ym}-${daysIn(ym)}`;
 const addDaysIso = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const shortMonth = (ym: string) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' });
+const shortMonth = (ym: string, dl: string) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', month: 'short', year: 'numeric' });
 
 /** Month / week / last week / 30 days / this year / last year / custom (#108). */
 async function RangeBar({ range, today }: { range: ReturnType<typeof rangeFor>; today: string }) {
@@ -361,7 +363,7 @@ async function RangeBar({ range, today }: { range: ReturnType<typeof rangeFor>; 
       <nav aria-label={t('Date range')} className="flex gap-1.5 overflow-x-auto pb-1">
         {RANGES.filter(([k]) => k !== 'custom').map(([k, label]) => (
           <Link key={k} href={k ? `/app?r=${k}` : '/app'} aria-current={cur === k ? 'page' : undefined}
-            className={cx('whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold', cur === k ? 'bg-ink text-paper' : 'bg-card text-ink shadow-[var(--shadow-card)]')}>{label}</Link>
+            className={cx('whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold', cur === k ? 'bg-ink text-paper' : 'bg-card text-ink shadow-[var(--shadow-card)]')}>{t(label)}</Link>
         ))}
       </nav>
       <form action="/app" className="flex flex-wrap items-end gap-2" aria-label={t('Custom dates')}>

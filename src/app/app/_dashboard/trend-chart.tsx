@@ -1,25 +1,27 @@
 'use client';
 import { useState } from 'react';
 import { formatMoney } from '@/lib/billing/plans';
-import { useT } from '@/lib/i18n/client';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { dateLocale } from '@/lib/i18n/config';
 
 type Point = { ym: string; cents: number | null; lastYearCents: number | null; projected: boolean };
 const CUR = '#3f63de', LY = '#e07b39';
-const mon = (ym: string, o: Intl.DateTimeFormatOptions) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
 
 /** Net sales by month, this year beside last year (#108). This month's bar is the projection when there is one. */
-export function TrendChart({ points, title = '12-month sales trend' }: { points: Point[]; title?: string }) {
+export function TrendChart({ points, title }: { points: Point[]; title?: string }) {
   const t = useT();
+  const dl = dateLocale(useLocale());
+  const mon = (ym: string, o: Intl.DateTimeFormatOptions) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', ...o });
   const [active, setActive] = useState<number | null>(null);
   const max = Math.max(1, ...points.flatMap((p) => [p.cents ?? 0, p.lastYearCents ?? 0]));
   const anyLy = points.some((p) => p.lastYearCents);
   const h = (v: number | null) => (v ? Math.max(1.5, (v / max) * 100) : 0);
-  const tip = (p: Point) => `${mon(p.ym, { month: 'long', year: 'numeric' })}: ${p.cents === null ? 'no sales' : formatMoney(p.cents)}${p.projected ? ' projected' : ''}${anyLy ? ` · last year ${p.lastYearCents === null ? '—' : formatMoney(p.lastYearCents)}` : ''}`;
+  const tip = (p: Point) => `${mon(p.ym, { month: 'long', year: 'numeric' })}: ${p.cents === null ? t('no sales') : formatMoney(p.cents)}${p.projected ? t(' (on pace)') : ''}${anyLy ? ` · ${t('last year')} ${p.lastYearCents === null ? '—' : formatMoney(p.lastYearCents)}` : ''}`;
 
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-bold">{title}</span>
+        <span className="font-bold">{title ?? t('12-month sales trend')}</span>
         <span className="text-sm text-muted" aria-live="polite">{active !== null ? tip(points[active]) : t('Hover a month for its totals')}</span>
       </figcaption>
       <div className="relative mt-3 h-40" onMouseLeave={() => setActive(null)}>
