@@ -113,6 +113,7 @@ describe('payout guards (#194)', () => {
     expect((await sys(`select count(*)::int as n from public.commission_payouts where rep_id = $1 and voided_at is null`, [rA]))[0].n).toBe(1);
   });
 
+
   it('a payout above what the rep is owed is refused', async () => {
     // Ana earned 300c and has 100c paid: 200c owed.
     await expectDenied(payout(owner, rA, 201, randomUUID()), /more than this rep is owed \(\$2\.00\)/);
@@ -131,5 +132,22 @@ describe('payout guards (#194)', () => {
   it('reps see only their own payouts', async () => {
     expect((await as(repA, `select rep_id from public.commission_payouts where organization_id = $1`, [org])).length).toBe(2);
     expect(await as(repB, `select rep_id from public.commission_payouts where organization_id = $1`, [org])).toEqual([]);
+  });
+});
+
+describe('payout key reuse (#201)', () => {
+  it('the same key for a different rep, amount, date or method is refused, not reported as done', async () => {
+    const key = randomUUID();
+    const before = (await sys<{ n: number }>(`select count(*)::int as n from public.commission_payouts where organization_id = $1`, [org]))[0].n;
+    const used = /already used for another payout/;
+    await payout(owner, rB, 1, key);
+    await expectDenied(payout(owner, rA, 1, key), used);
+    await expectDenied(payout(owner, rB, 2, key), used);
+    await expectDenied(as(owner, `select public.record_commission_payout($1, $2, $3::date, 1::bigint, 'cash', null, null, $4::uuid)`, [org, rB, D, key]), used);
+    await expectDenied(as(owner, `select public.record_commission_payout($1, $2, ($3::date - 1), 1::bigint, 'check', null, null, $4::uuid)`, [org, rB, D, key]), used);
+    // The identical submit still returns the original payout, and only that one row exists.
+    const [first] = await sys<{ id: string }>(`select id from public.commission_payouts where idempotency_key = $1`, [key]);
+    expect((await payout(owner, rB, 1, key))[0]).toEqual({ r: first.id });
+    expect((await sys(`select count(*)::int as n from public.commission_payouts where organization_id = $1`, [org]))[0].n).toBe(before + 1);
   });
 });

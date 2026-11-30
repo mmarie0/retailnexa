@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getOrgContext, getSupabase, type OrgContext } from '@/lib/auth/context';
+import { can, getOrgContext, getSupabase, type OrgContext } from '@/lib/auth/context';
 import { pageAll } from '@/lib/page-all';
 import { todayIn } from '@/lib/time';
 import type { InvoiceRow, PaymentRow } from '@/lib/wholesale/ledger';
@@ -12,6 +12,11 @@ export async function wsContext(): Promise<OrgContext & { today: string }> {
   return { ...ctx, today: todayIn(data?.timezone) };
 }
 
+/** Mirrors private.ws_cost_visible: who may see item and order cost (#182). Everyone else gets cost_cents = null. */
+export function canSeeCost(ctx: OrgContext) {
+  return can(ctx, 'wholesale.catalog.manage') || can(ctx, 'inventory.manage') || can(ctx, 'profit.view') || can(ctx, 'wholesale.receivables.view');
+}
+
 export interface Tier { id: string; name: string; pct: number; sort: number }
 export interface Customer {
   id: string; rep_id: string | null; name: string; contact: string | null; email: string | null; phone: string | null; address: string | null; ship_address: string | null;
@@ -21,7 +26,7 @@ export interface Customer {
 export interface Item {
   id: string; name: string; sku: string | null; upc: string | null; brand: string | null; category: string | null; subcategory: string | null; vendor: string | null; bin: string | null;
   image_path: string | null; sort_order: number;
-  unit: string | null; cost_cents: number; price_cents: number; case_pack: number | null; reorder_at: number | null; reorder_qty: number | null; qty: number; is_active: boolean;
+  unit: string | null; /** null unless the caller may see cost (item_costs RPC). */ cost_cents: number | null; price_cents: number; case_pack: number | null; reorder_at: number | null; reorder_qty: number | null; qty: number; is_active: boolean;
 }
 export interface Settings {
   default_terms: number; tax_rate: number; inv_prefix: string; next_inv: number; so_prefix: string; next_so: number; markup: number; pay_instructions: string | null;
@@ -29,7 +34,7 @@ export interface Settings {
 }
 export interface Order {
   id: string; rep_id: string | null; kind: 'quote' | 'order'; number: string; customer_id: string; order_date: string; need_by: string | null; valid_until: string | null; customer_po: string | null;
-  status: string; discount_cents: number; shipping_cents: number; tax_rate: number; subtotal_cents: number; cost_cents: number; tax_cents: number; total_cents: number;
+  status: string; discount_cents: number; shipping_cents: number; tax_rate: number; subtotal_cents: number; tax_cents: number; total_cents: number;
   notes: string | null; invoice_id: string | null;
 }
 export interface Invoice extends InvoiceRow { order_id: string | null; terms: number; customer_po: string | null; shipping_cents: number; tax_rate: number; tax_cents: number; notes: string | null; void_reason: string | null }
@@ -38,8 +43,8 @@ export interface ExpectedPayment { id: string; customer_id: string; due_date: st
 export const DEFAULT_SETTINGS: Settings = { default_terms: 30, tax_rate: 0, inv_prefix: 'INV-', next_inv: 1001, so_prefix: 'SO-', next_so: 1, markup: 40, pay_instructions: null, catalog_view: 'list', grid_size: 'm', grid_images: true };
 
 const CUSTOMER_COLS = 'id, rep_id, name, contact, email, phone, address, ship_address, terms, tier_id, credit_limit_cents, tax_exempt, resale_cert, cert_expiry, auto_email, on_hold, notes, is_active';
-const ITEM_COLS = 'id, name, sku, upc, brand, category, subcategory, image_path, sort_order, vendor, bin, unit, cost_cents, price_cents, case_pack, reorder_at, reorder_qty, qty, is_active';
-const ORDER_COLS = 'id, rep_id, kind, number, customer_id, order_date, need_by, valid_until, customer_po, status, discount_cents, shipping_cents, tax_rate, subtotal_cents, cost_cents, tax_cents, total_cents, notes, invoice_id';
+const ITEM_COLS = 'id, name, sku, upc, brand, category, subcategory, image_path, sort_order, vendor, bin, unit, price_cents, case_pack, reorder_at, reorder_qty, qty, is_active';
+const ORDER_COLS = 'id, rep_id, kind, number, customer_id, order_date, need_by, valid_until, customer_po, status, discount_cents, shipping_cents, tax_rate, subtotal_cents, tax_cents, total_cents, notes, invoice_id';
 const INVOICE_COLS = 'id, number, customer_id, order_id, invoice_date, terms, due_date, customer_po, discount_cents, shipping_cents, tax_rate, subtotal_cents, cost_cents, tax_cents, total_cents, notes, voided_at, void_reason';
 const PAYMENT_COLS = 'id, invoice_id, paid_on, amount_cents, method, check_no, bank, deposit_date, expected_payment_id';
 
@@ -64,8 +69,14 @@ export async function loadCustomers(org: string) {
 
 export async function loadItems(org: string) {
   const sb = await getSupabase();
-  const rows = await pageAll<Item>((a, b) => sb.from('items').select(ITEM_COLS).eq('organization_id', org).order('name').order('id').range(a, b));
-  return Object.assign(num(rows, ['cost_cents', 'price_cents', 'qty', 'reorder_at', 'reorder_qty']), { truncated: rows.truncated });
+  // Cost is not readable from the table (#182); item_costs() returns rows only to people who may see cost.
+  const [rows, costs] = await Promise.all([
+    pageAll<Omit<Item, 'cost_cents'>>((a, b) => sb.from('items').select(ITEM_COLS).eq('organization_id', org).order('name').order('id').range(a, b)),
+    pageAll<{ id: string; cost_cents: number }>((a, b) => sb.rpc('item_costs', { p_org: org }).order('id').range(a, b)),
+  ]);
+  const cost = new Map(costs.map((c) => [c.id, Number(c.cost_cents)]));
+  const items: Item[] = rows.map((r) => ({ ...r, cost_cents: cost.get(r.id) ?? null }));
+  return Object.assign(num(items, ['price_cents', 'qty', 'reorder_at', 'reorder_qty']), { truncated: rows.truncated || costs.truncated });
 }
 
 export async function loadOrders(org: string, opts: { open?: boolean } = {}) {
@@ -75,7 +86,7 @@ export async function loadOrders(org: string, opts: { open?: boolean } = {}) {
     if (opts.open) q = q.in('status', ['open', 'picking', 'ready']);
     return q.order('order_date', { ascending: false }).order('id').range(a, b);
   });
-  return Object.assign(num(rows, ['discount_cents', 'shipping_cents', 'tax_rate', 'subtotal_cents', 'cost_cents', 'tax_cents', 'total_cents']), { truncated: rows.truncated });
+  return Object.assign(num(rows, ['discount_cents', 'shipping_cents', 'tax_rate', 'subtotal_cents', 'tax_cents', 'total_cents']), { truncated: rows.truncated });
 }
 
 /** Lines of open (not invoiced or cancelled) orders: the stock they hold. */
@@ -94,7 +105,7 @@ export async function loadReceivables(org: string) {
     pageAll<PaymentRow>((a, b) => sb.from('customer_payments').select(PAYMENT_COLS).eq('organization_id', org).order('paid_on', { ascending: false }).order('id').range(a, b)),
   ]);
   return {
-    invoices: num(inv, ['discount_cents', 'shipping_cents', 'tax_rate', 'subtotal_cents', 'cost_cents', 'tax_cents', 'total_cents']),
+    invoices: num(inv, ['discount_cents', 'shipping_cents', 'tax_rate', 'subtotal_cents', 'tax_cents', 'total_cents']),
     payments: num(pay, ['amount_cents']),
     truncated: inv.truncated || pay.truncated,
   };

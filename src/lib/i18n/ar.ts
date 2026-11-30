@@ -341,6 +341,7 @@ export const AR: Dict = {
   'Open orders': 'الطلبات المفتوحة',
   'Stock on hand': 'المخزون المتوفر',
   'At cost · {v0} at price': 'بالتكلفة · {v0} بسعر البيع',
+  'At wholesale price': 'بسعر الجملة',
   'GP {v0} · {v1}% margin': 'إجمالي الربح {v0} · هامش {v1}%',
   'No invoices yet': 'لا توجد فواتير بعد',
   'No invoices yet.': 'لا توجد فواتير بعد.',
@@ -864,4 +865,5 @@ export const AR: Dict = {
   'Removes every part of this plan payment and puts it back on the payment schedule.': 'يزيل كل أجزاء دفعة الخطة هذه ويعيدها إلى جدول الدفعات.',
   'Undo the {v0} plan payment and put it back on the schedule': 'تراجع عن دفعة الخطة بتاريخ {v0} وأعدها إلى الجدول',
   'Undo receipt': 'تراجع عن الاستلام',
+  'this form was already used for another payout; refresh the page and try again': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى',
 };
