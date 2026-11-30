@@ -43,3 +43,28 @@ export async function removeAgentCoupon(deps: AgentCouponDeps, org: string, coup
   await deps.audit(org, id);
   return 'removed';
 }
+
+/** One entry of a subscription's `discounts` list in a Stripe update: an existing discount kept, or a coupon added. */
+export type DiscountItem = { discount: string } | { coupon: string };
+
+export interface AgentCouponApplyDeps {
+  /** The subscription's discounts, expanded. */
+  discounts(subscriptionId: string): Promise<CouponDiscount[]>;
+  /** Set the subscription's discounts to exactly these. */
+  setDiscounts(subscriptionId: string, items: DiscountItem[], idempotencyKey: string): Promise<void>;
+}
+
+export type CouponApply = 'applied' | 'already_on_subscription';
+
+/**
+ * Add the partner coupon to a live subscription, keeping every discount already on it.
+ * Stripe's `discounts` replaces the whole list, so the existing ones are sent back with it.
+ * Does nothing when the coupon is already there.
+ */
+export async function addAgentCoupon(deps: AgentCouponApplyDeps, subscriptionId: string, coupon: string, now = Date.now()): Promise<CouponApply> {
+  const all = await deps.discounts(subscriptionId);
+  if (all.some((d) => couponOf(d) === coupon)) return 'already_on_subscription';
+  const keep: DiscountItem[] = all.map((d) => ({ discount: typeof d === 'string' ? d : d.id }));
+  await deps.setDiscounts(subscriptionId, [...keep, { coupon }], applyKey(subscriptionId, coupon, now));
+  return 'applied';
+}
