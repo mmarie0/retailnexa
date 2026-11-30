@@ -5,12 +5,14 @@ import { todayIn } from '@/lib/time';
 import { daysInMonth, isYm, ymAdd, type BillRow, type Budget, type Kind, type TemplateRow } from '@/lib/bills/due';
 import { ReadOnlyNotice } from '../read-only-notice';
 import { DueView } from './due-view';
+import { getLocale, getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Due' };
 
 export default async function DuePage({ searchParams }: PageProps<'/app/bills'>) {
   const ctx = await getOrgContext();
-  if (!can(ctx, 'bills.view')) return <Notice tone="warning">You don’t have access to bills.</Notice>;
+  const t = await getT();
+  if (!can(ctx, 'bills.view')) return <Notice tone="warning">{t('You don’t have access to bills.')}</Notice>;
   const sp = await searchParams;
   const supabase = await getSupabase();
   const { data: orgRow } = await supabase.from('organizations').select('timezone').eq('id', ctx.org.id).maybeSingle();
@@ -40,7 +42,7 @@ export default async function DuePage({ searchParams }: PageProps<'/app/bills'>)
   return (
     <>
       <ReadOnlyNotice show={can(ctx, 'bills.create') && !ctx.access.canWrite} />
-      <DueView ym={ym} curYm={curYm} today={today} K={K} F={F} bills={bills} templates={templates} vendorName={vendorName} budgets={budgets} showBudget={seesAll === true} vendorKind={vendorKind}
+      <DueView ym={ym} curYm={curYm} today={today} K={K} F={F} bills={bills} templates={templates} vendorName={vendorName} budgets={budgets} showBudget={seesAll === true} vendorKind={vendorKind} t={t} lang={await getLocale()}
         canCreate={can(ctx, 'bills.create') && ctx.access.canWrite} canPay={can(ctx, 'bills.pay') && ctx.access.canWrite} canBudget={can(ctx, 'bills.approve') && ctx.access.canWrite} />
     </>
   );

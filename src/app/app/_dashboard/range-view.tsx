@@ -7,7 +7,7 @@ import { DailySalesChart } from './daily-sales-chart';
 import { TrendChart } from './trend-chart';
 import { Pct, Stat } from './tiles';
 import { getLocale, getT } from '@/lib/i18n/server';
-import { dateLocale } from '@/lib/i18n/config';
+import { dateLocale, tn } from '@/lib/i18n/config';
 
 const money0 = (c: number) => formatMoney(Math.round(c / 100) * 100).replace(/\.00$/, '');
 const fmtIn = (dl: string) => (d: string, year = true) => new Date(`${d}T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
@@ -30,7 +30,8 @@ async function salesFor(sb: Awaited<ReturnType<typeof getSupabase>>, org: string
 /** Overview for a date range, with last year's matching dates (#108). */
 export async function RangeView({ ctx, range, perm }: { ctx: OrgContext; range: Range; perm: { sales: boolean; bills: boolean; payroll: boolean; profit: boolean } }) {
   const t = await getT();
-  const fmt = fmtIn(dateLocale(await getLocale()));
+  const lang = await getLocale();
+  const fmt = fmtIn(dateLocale(lang));
   const sb = await getSupabase();
   const org = ctx.org.id, ly = lastYearOf(range), days = daysBetween(range.from, range.to) + 1;
   const [cur, prev, daily, bills, lyBills, pay, lyPay] = await Promise.all([
@@ -79,7 +80,7 @@ export async function RangeView({ ctx, range, perm }: { ctx: OrgContext; range: 
         {cur && <Stat block="blue" label={t('Net sales')} value={money0(cur.net)}
           sub={prev?.any ? <>{money0(prev.net)} {t('last year')} <Pct v={pct(cur.net, prev.net)} /></> : t('No sales last year for these dates')} />}
         {cur && <Stat label={t('Daily average')} value={cur.avg.cents === null ? '—' : money0(cur.avg.cents)}
-          sub={<>{cur.avg.days} {t('day')}{cur.avg.days === 1 ? '' : 's'} {t('with sales')}{cur.reportMonths ? t(' (plus monthly reports)') : ''}{prev?.avg.cents ? <> {t('· LY')} {money0(prev.avg.cents)} <Pct v={pct(cur.avg.cents, prev.avg.cents)} /></> : null}</>} />}
+          sub={<>{tn(t, lang, cur.avg.days, '1 day with sales', '{n} days with sales')}{cur.reportMonths ? t(' (plus monthly reports)') : ''}{prev?.avg.cents ? <> {t('· LY')} {money0(prev.avg.cents)} <Pct v={pct(cur.avg.cents, prev.avg.cents)} /></> : null}</>} />}
         {payUse !== null && <Stat block="indigo" label={t('Payroll')} value={money0(payUse)} sub={pay!.runs ? t('{v0} pay run{v1} paid', { v0: pay!.runs, v1: pay!.runs === 1 ? '' : 's' }) : payEst?.complete === false ? t('Estimated from schedules (too many shifts to read them all; shorten the dates)') : t('Estimated from schedules')} />}
         {b && <Stat label={t('Bills due')} value={money0(b.total)} sub={t('{v0} paid · {v1} left', { v0: money0(b.paid), v1: money0(b.left) })} />}
       </div>
