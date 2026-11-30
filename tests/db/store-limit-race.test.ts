@@ -35,10 +35,12 @@ describe('#15 store limit under concurrency', () => {
     const a = await session(owner);
     const b = await session(owner);
     await a.query(`insert into public.locations (organization_id, name, kind) values ($1, 'Race A', 'store')`, [org]);
-    const second = b.query(`insert into public.locations (organization_id, name, kind) values ($1, 'Race B', 'store')`, [org]);
+    // Settle at once: b's error can arrive while we're still awaiting a's commit, before any expect() is attached,
+    // and an unhandled rejection in that window fails the whole run (seen on #210's CI).
+    const second = b.query(`insert into public.locations (organization_id, name, kind) values ($1, 'Race B', 'store')`, [org]).then(() => null, (e: unknown) => e);
     await new Promise((r) => setTimeout(r, 150)); // b is now waiting on a's lock
     await a.query('commit');
-    await expect(second).rejects.toMatchObject({ code: '23514' });
+    expect(await second).toMatchObject({ code: '23514' });
     await b.query('rollback');
     expect(await activeStores()).toBe(2);
   });
@@ -50,10 +52,12 @@ describe('#15 store limit under concurrency', () => {
     const a = await session(owner);
     const b = await session(owner);
     await a.query(`update public.locations set is_active = true where id = $1`, [old]);
-    const second = b.query(`insert into public.locations (organization_id, name, kind) values ($1, 'Race C', 'store')`, [org]);
+    // Settle at once: b's error can arrive while we're still awaiting a's commit, before any expect() is attached,
+    // and an unhandled rejection in that window fails the whole run (seen on #210's CI).
+    const second = b.query(`insert into public.locations (organization_id, name, kind) values ($1, 'Race C', 'store')`, [org]).then(() => null, (e: unknown) => e);
     await new Promise((r) => setTimeout(r, 150));
     await a.query('commit');
-    await expect(second).rejects.toMatchObject({ code: '23514' });
+    expect(await second).toMatchObject({ code: '23514' });
     await b.query('rollback');
     expect(await activeStores()).toBe(2);
   });
