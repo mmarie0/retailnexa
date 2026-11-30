@@ -83,6 +83,15 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     expect(rowError(t, '“13/45/2026” is not a date')).toBe('«13/45/2026» ليس تاريخًا');
     expect(rowError(t, 'amount is zero')).toBe(AR['amount is zero']);
   });
+  it('invoices: review/discard messages have Arabic, and the file link says "Open file", not the status word "Open" (audit on #229)', () => {
+    const src = fs.readFileSync('src/app/app/bills/invoices/actions.ts', 'utf8');
+    const msgs = [...src.matchAll(/(?:ok|fail)\('([^']+)'/g), ...src.matchAll(/\? '([^']+)' : '([^']+)'/g)].flatMap((m) => m.slice(1));
+    expect(msgs.length).toBeGreaterThanOrEqual(5);
+    expect(msgs.filter((k) => !(k in AR))).toEqual([]);
+    const page = fs.readFileSync('src/app/app/bills/invoices/page.tsx', 'utf8');
+    expect(page).toContain("t('Open file')");
+    expect(page).not.toContain("t('Open')");
+  });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
     for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx', 'src/app/app/vendors/page.tsx', 'src/app/app/bills/balances/page.tsx', 'src/app/app/deposits/page.tsx', 'src/app/app/bank/page.tsx', 'src/app/app/bank/checks/page.tsx', 'src/app/app/bank/card-deposits/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();

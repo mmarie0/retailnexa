@@ -1243,7 +1243,7 @@ export const AR: Dict = {
   'Uploaded {v0}': 'رُفعت {v0}',
   'Invoice #': 'رقم الفاتورة',
   'Bill (optional)': 'الفاتورة المستحقة (اختياري)',
-  'Link the bill you entered for this invoice.': 'اربط الفاتورة التي أدخلتها لهذه الفاتورة.',
+  'Link the bill you entered for this invoice.': 'اربط الفاتورة المستحقة التي أدخلتها لفاتورة المورد هذه.',
   'Note': 'ملاحظة',
   'Save and mark reviewed': 'حفظ وتعليمها كمراجَعة',
   'Save for later': 'حفظ لوقت لاحق',
@@ -1535,4 +1535,10 @@ export const AR: Dict = {
   'Outstanding {n} days|few': 'معلّق منذ {n} أيام',
   'Outstanding {n} days|many': 'معلّق منذ {n} يومًا',
   'Outstanding {n} days|other': 'معلّق منذ {n} يوم',
+  // Audit Lows on #229: invoice actions and the file link.
+  'Open file': 'فتح الملف',
+  'Saved and marked reviewed.': 'تم الحفظ وتعليمها كمراجَعة.',
+  'Enter an amount like 125.00.': 'أدخل مبلغًا مثل 125.00.',
+  'Removed from the list.': 'أُزيلت من القائمة.',
+  'Enter an amount': 'أدخل مبلغًا',
 };
