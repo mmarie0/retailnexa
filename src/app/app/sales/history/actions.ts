@@ -65,7 +65,7 @@ export async function importSalesMonths(input: { location: string | null; rows: 
 }
 
 /** A month's category report (parsed in the browser); replaces that store's month. */
-export async function saveCategoryReport(input: { location: string | null; month: string; rows: unknown }): Promise<{ ok: boolean; message: string }> {
+export async function saveCategoryReport(input: { location: string | null; month: string; rows: unknown }): Promise<{ ok: boolean; message: string; saved?: number }> {
   try {
     const ctx = await getOrgContext();
     if (!can(ctx, 'sales.import')) return { ok: false, message: 'You don’t have permission to do that.' };
@@ -78,7 +78,7 @@ export async function saveCategoryReport(input: { location: string | null; month
     const { data, error } = await (await getSupabase()).rpc('save_category_month', { p_org: ctx.org.id, p_location: p.data.location, p_month: `${p.data.month}-01`, p_rows: p.data.rows });
     if (error) throw error;
     revalidatePath('/app/sales/categories');
-    return { ok: true, message: `Saved ${data} categor${data === 1 ? 'y' : 'ies'}.` };
+    return { ok: true, message: `Saved ${data} categor${data === 1 ? 'y' : 'ies'}.`, saved: Number(data) };
   } catch (e) {
     return { ok: false, message: friendlyError(e) };
   }
