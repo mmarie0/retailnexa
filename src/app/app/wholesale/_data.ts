@@ -132,12 +132,18 @@ export interface RepSummary {
   earned_to_date_cents: number; paid_to_date_cents: number; balance_cents: number;
 }
 
-/** Reps this person may see (all for managers; their own record for a rep). */
+/** Reps with their commission terms: every rep for the owner, your own for a rep, none for anyone else (#192). */
 export async function loadReps(org: string): Promise<Rep[]> {
-  const { data, error } = await (await getSupabase()).from('sales_reps')
-    .select('id, name, email, phone, user_id, rate_pct, basis, earn_on, monthly_target_cents, is_active, notes').eq('organization_id', org).order('name');
+  const { data, error } = await (await getSupabase()).rpc('sales_rep_details', { p_org: org });
   if (error) throw error;
   return num((data ?? []) as Rep[], ['rate_pct', 'monthly_target_cents']);
+}
+
+/** Rep names only (no rates or money), for picking a rep on a customer or order. */
+export async function loadRepNames(org: string): Promise<{ id: string; name: string; is_active: boolean }[]> {
+  const { data, error } = await (await getSupabase()).from('sales_reps').select('id, name, is_active').eq('organization_id', org).order('name');
+  if (error) throw error;
+  return data ?? [];
 }
 
 /** Commission per rep for a period, plus running balance (worked out in the database). */

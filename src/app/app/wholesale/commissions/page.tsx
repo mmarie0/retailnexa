@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { can, getSupabase } from '@/lib/auth/context';
@@ -109,6 +110,9 @@ export default async function CommissionsPage({ searchParams }: PageProps<'/app/
             <Field label={t('How you paid')} htmlFor="pm"><Select id="pm" name="method" defaultValue="check">{METHODS.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</Select></Field>
             <Field label={t('Check # or reference (optional)')} htmlFor="pf"><Input id="pf" name="reference" maxLength={60} /></Field>
             <Field label={t('Note (optional)')} htmlFor="pn"><Input id="pn" name="note" maxLength={300} placeholder={t('{v0} commission', { v0: monthName(m, locale) })} /></Field>
+            {/* A fresh key per page load: a double click or a resubmit of this form records one payout (#194). */}
+            <input type="hidden" name="idempotency_key" value={randomUUID()} />
+            <label className="flex items-center gap-2 text-[15px] sm:col-span-3"><input type="checkbox" name="confirm" value="yes" required className="size-4 accent-[#3f63de]" />{t('I paid this amount to this rep. It can’t be more than they’re owed.')}</label>
             <div className="sm:col-span-3"><SubmitButton>{t('Save payout')}</SubmitButton></div>
           </ActionForm>
         </Card>

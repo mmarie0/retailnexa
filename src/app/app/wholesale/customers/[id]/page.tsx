@@ -8,7 +8,7 @@ import { SubmitButton } from '@/components/submit-button';
 import { methodLabel, standing, termsLabel, withBalances } from '@/lib/wholesale/ledger';
 import { fmtDate } from '../../../bills/format';
 import { Stat } from '../../../_dashboard/tiles';
-import { loadCustomers, loadExpected, loadOrders, loadReceivables, loadReps, loadSettings, loadTiers, wsContext } from '../../_data';
+import { loadCustomers, loadExpected, loadOrders, loadReceivables, loadRepNames, loadSettings, loadTiers, wsContext } from '../../_data';
 import { InvoiceBadge, OrderBadge, Row, Warnings, money } from '../../_ui';
 import { deleteCustomer, saveCustomer, setCustomerRep } from '../../actions';
 import { CustomerFields } from '../fields';
@@ -29,7 +29,7 @@ export default async function CustomerPage({ params }: PageProps<'/app/wholesale
   ]);
   const c = customers.find((x) => x.id === id);
   if (!c) notFound();
-  const reps = can(ctx, 'wholesale.customers.manage') || can(ctx, 'commissions.view') ? await loadReps(ctx.org.id) : [];
+  const reps = await loadRepNames(ctx.org.id);
   const rep = reps.find((r) => r.id === c.rep_id);
   const inv = withBalances(rec.invoices.filter((i) => i.customer_id === id), rec.payments, ctx.today);
   const s = standing(c, inv, ctx.today);

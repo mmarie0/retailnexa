@@ -857,4 +857,8 @@ export const AR: Dict = {
   'Commission goes to': 'العمولة لـ',
   'Rep saved. Their new orders are credited to this rep.': 'تم حفظ المندوب. تُنسب طلبات العميل الجديدة إلى هذا المندوب.',
   'No rep for this customer now.': 'لا يوجد مندوب لهذا العميل الآن.',
+  'I paid this amount to this rep. It can’t be more than they’re owed.': 'دفعت هذا المبلغ لهذا المندوب. لا يمكن أن يتجاوز المستحق له.',
+  'Tick the box to confirm you paid this amount.': 'حدد المربع لتأكيد أنك دفعت هذا المبلغ.',
+  'Confirm the payout': 'أكّد الدفعة',
+  'refresh the page and try again': 'حدّث الصفحة وحاول مرة أخرى',
 };
