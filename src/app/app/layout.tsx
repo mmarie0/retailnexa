@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Tx } from '@/components/tx';
 import { cookies } from 'next/headers';
 import { THEME_COOKIE, themeFrom } from '@/lib/themes';
 import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
@@ -39,7 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {orgRow?.is_demo && <Notice tone="info">{t('Demo account: every name and number here is made up.')}</Notice>}
       {notice && (
         <Notice tone={notice.tone} action={can(ctx, 'billing.view') && <Link href="/app/billing" className={buttonClass('secondary', 'sm')}>{t('Go to billing')}</Link>}>
-          {notice.message}
+          <Tx text={notice.message} />
         </Notice>
       )}
       {children}

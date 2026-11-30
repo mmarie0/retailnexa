@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
 import { KpiTile } from '@/components/data/kpi-tile';
 import { buttonClass } from '@/components/ui';
 import { comparableDate, pctChange, sumRange } from '@/lib/finance/metrics';
@@ -41,6 +42,7 @@ function ClosingCard() {
 }
 
 export default function Home() {
+  const open = paymentsOpen();
   return (
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-12 sm:pt-20 lg:grid-cols-[1.05fr_1fr]">
@@ -50,10 +52,10 @@ export default function Home() {
             Sales, vendor bills, bank reconciliation and the books for independent stores and wholesale distributors. One login for every location.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/signup" className={buttonClass('primary', 'lg')}>Start {TRIAL_DAYS}-day free trial</Link>
+            <Link href="/signup" className={buttonClass('primary', 'lg')}>{open ? `Start ${TRIAL_DAYS}-day free trial` : 'Create your account'}</Link>
             <Link href="/demo" className={buttonClass('secondary', 'lg')}>Try the live demo</Link>
           </div>
-          <p className="mt-4 text-sm text-muted">Card required to start. You pay nothing today and can cancel before the trial ends.</p>
+          <p className="mt-4 text-sm text-muted">{open ? 'Card required to start. You pay nothing today and can cancel before the trial ends.' : PAYMENTS_CLOSED}</p>
         </div>
         <ClosingCard />
       </section>
@@ -74,13 +76,17 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-20">
-        <h2 className="text-3xl font-extrabold">How the free trial works</h2>
+        <h2 className="text-3xl font-extrabold">{open ? 'How the free trial works' : 'How to get started'}</h2>
         <ol className="mt-8 grid gap-8 md:grid-cols-3">
-          {[
+          {(open ? [
             ['Create your account', 'Tell us your business name, whether you run retail, wholesale or both, and your first location.'],
             ['Add a payment method', `Stripe holds your card securely. Nothing is charged for ${TRIAL_DAYS} days.`],
             ['Decide by day ' + TRIAL_DAYS, 'Keep going and your plan starts automatically, or cancel from the billing page in two clicks.'],
-          ].map(([t, b], i) => (
+          ] : [
+            ['Create your account', 'Tell us your business name, whether you run retail, wholesale or both, and your first location.'],
+            ['Look around', 'Try the live demo with made-up data to see every screen before you commit.'],
+            ['Choose a plan when payments open', 'Paid plans and free trials aren’t open yet. Nothing is charged until you choose a plan.'],
+          ]).map(([t, b], i) => (
             <li key={t} className="flex gap-4">
               <span className="num flex size-10 flex-none items-center justify-center rounded-full bg-accent-soft font-extrabold text-indigo">{i + 1}</span>
               <div><h3 className="text-lg font-bold">{t}</h3><p className="mt-1 text-muted">{b}</p></div>
