@@ -1,0 +1,33 @@
+import fs from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { AR } from './ar';
+import { DESC } from '@/app/app/bills/more/page';
+import { visibleMore } from '@/app/app/nav';
+
+// #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
+const BUILT_IN_CODE = [
+  'Paid {v0}', 'Late {v0}', 'Due {v0}', 'Orders · vendor invoices', 'Bills · rent, utilities, services',
+  'No orders this month.', 'No orders paid.', 'No orders unpaid.', 'No bills this month.', 'No bills paid.', 'No bills unpaid.',
+  'Total spent', 'Left to pay', 'Vendor orders and invoices only', 'Rent, utilities, insurance and other bills only',
+  'Edit budget', 'Set budget', 'Orders this month', 'Bills this month', 'Due this month', 'Nothing paid this month.', 'Nothing unpaid this month.',
+  'Bills due vs. budget', 'Bills due', 'Paid {v0}, unpaid {v1}, budget {v2}', 'Paid {v0}, unpaid {v1}', '{v0} due, budget {v1}', '{v0} due',
+  'All', 'Orders', 'Bills', 'Unpaid', 'Paid', 'order', 'bill', '1 day with sales',
+  '1 item due', '1 order due', '1 bill due', '1 item', '1 order', '1 bill',
+];
+
+describe('Bills in Arabic (#221 batch 2)', () => {
+  it('text built in code has Arabic', () => {
+    expect(BUILT_IN_CODE.filter((k) => !(k in AR))).toEqual([]);
+  });
+  it('every Bills → More name and description has Arabic', () => {
+    const keys = [...visibleMore(() => true).map((p) => p.label), ...Object.values(DESC)];
+    expect(keys.filter((k) => !(k in AR))).toEqual([]);
+  });
+  it('Due dates and month names follow the language, not a fixed en-US', () => {
+    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx'])
+      expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
+  });
+  it('“Bill” reads as plain فاتورة', () => {
+    expect(AR['Bill']).toBe('فاتورة');
+  });
+});

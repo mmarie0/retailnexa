@@ -4,10 +4,13 @@ import { can, getOrgContext } from '@/lib/auth/context';
 import { isPermission } from '@/lib/auth/permissions';
 import { Icon } from '../../app-shell';
 import { visibleMore, type IconKey } from '../../nav';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'More' };
 
-const DESC: Record<string, string> = {
+/** Arabic for these lives in ar.ts; more-ar.test.ts checks every one (built in code, so the t() scan can't see them). */
+
+export const DESC: Record<string, string> = {
   reps: 'Which days each vendor’s sales rep usually comes',
   fixed: 'Rent, card fees and other monthly bills',
   statements: 'Check a statement against your invoices',
@@ -21,6 +24,7 @@ const TONE: Record<string, string> = { balances: 'lav', reps: 'coral', fixed: 'i
 /** Bills → More, as in the RetailNexa app. */
 export default async function BillsMorePage() {
   const ctx = await getOrgContext();
+  const t = await getT();
   const pages = visibleMore((p) => isPermission(p) && can(ctx, p));
   return (
     <div className="overflow-hidden rounded-[18px] bg-card shadow-[var(--shadow-card)]">
@@ -29,10 +33,10 @@ export default async function BillsMorePage() {
           <>
             <span className={`blk ${TONE[p.key] ?? 'blue'} grid size-[38px] flex-none place-items-center rounded-xl`}><Icon k={p.icon as IconKey} className="size-5" /></span>
             <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-              <span className="truncate text-base font-semibold">{p.label}</span>
-              <span className="text-[13.5px] text-muted">{DESC[p.key]}</span>
+              <span className="truncate text-base font-semibold">{t(p.label)}</span>
+              <span className="text-[13.5px] text-muted">{DESC[p.key] ? t(DESC[p.key]) : null}</span>
             </span>
-            {p.href ? <span className="font-semibold text-accent-strong" aria-hidden>›</span> : <span className="rounded-full bg-soft px-2 py-0.5 text-[11px] font-bold text-muted">Soon</span>}
+            {p.href ? <span className="font-semibold text-accent-strong" aria-hidden>›</span> : <span className="rounded-full bg-soft px-2 py-0.5 text-[11px] font-bold text-muted">{t('Soon')}</span>}
           </>
         );
         const cls = `flex items-center gap-3 px-3.5 py-3 ${i ? 'border-t border-soft' : ''}`;

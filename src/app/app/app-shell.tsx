@@ -83,6 +83,13 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onClick); };
   }, [menuOpen]);
 
+  // #221: on a narrow screen the page tabs scroll sideways; bring the current one into view (both directions, RTL included).
+  const tabsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const cur = tabsRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (cur && tabsRef.current!.scrollWidth > tabsRef.current!.clientWidth) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [here.page]);
+
   const firstHref = (a: NavArea) => a.pages.find((p) => p.href)?.href;
 
   return (
@@ -141,7 +148,8 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
           </span>
         </div>
         {area.pages.length > 1 ? (
-          <nav aria-label={t('Pages')} className="mt-2 flex gap-1 overflow-x-auto [scrollbar-width:none]">
+          <nav ref={tabsRef} aria-label={t('Pages')} data-page-tabs
+            className="mt-2 flex gap-1 overflow-x-auto scroll-px-6 [scrollbar-width:none] max-sm:pe-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] max-sm:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)]">
             {area.pages.map((p) => p.href ? (
               <Link key={p.key} href={p.href} aria-current={here.page === p.key ? 'page' : undefined}
                 className={cx('whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-2', here.page === p.key ? 'border-accent font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink')}>

@@ -24,3 +24,24 @@ export function makeT(dict: Dict | null): T {
     return out;
   };
 }
+
+/** Plural categories Arabic uses (Intl.PluralRules('ar')); English uses one/other. */
+export const AR_PLURALS = ['zero', 'one', 'two', 'few', 'many', 'other'] as const;
+
+/**
+ * Plural-aware t() (#221). `one` and `other` are the English keys, with {n}
+ * for the count. Arabic has six plural forms, so ar.ts holds one entry per
+ * form under `${other}|${category}` (e.g. '{n} days with sales|two').
+ * Register every `other` key in PLURAL_KEYS so a test checks all forms exist.
+ */
+export function tn(t: T, l: Locale, n: number, one: string, other: string): string {
+  if (l === 'ar') {
+    const key = `${other}|${new Intl.PluralRules('ar').select(n)}`;
+    const out = t(key, { n });
+    if (out !== key.split('{n}').join(String(n))) return out;
+  }
+  return t(n === 1 ? one : other, { n });
+}
+
+/** Every `other` key passed to tn(): each needs all AR_PLURALS forms in ar.ts. */
+export const PLURAL_KEYS = ['{n} days with sales', '{n} items due', '{n} orders due', '{n} bills due', '{n} items', '{n} orders', '{n} bills'] as const;

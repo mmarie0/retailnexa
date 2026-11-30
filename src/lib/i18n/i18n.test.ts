@@ -47,7 +47,8 @@ describe('Arabic', () => {
   });
   it('keeps every {placeholder} in the translation', () => {
     // A placeholder glued to a word ("bill{v1}") is an English plural ending and may be dropped in Arabic.
-    const lost = Object.entries(AR).filter(([en, ar]) => (en.match(/\{\w+\}/g) ?? []).some((v) => !en.match(new RegExp(`[A-Za-z]\\${v}`)) && !ar.includes(v)));
+    // Arabic one/two plural forms (tn()) say the count in the word itself: يوم واحد، يومان.
+    const lost = Object.entries(AR).filter(([en]) => !/\|(one|two)$/.test(en)).filter(([en, ar]) => (en.match(/\{\w+\}/g) ?? []).some((v) => !en.match(new RegExp(`[A-Za-z]\\${v}`)) && !ar.includes(v)));
     expect(lost.map(([en]) => en)).toEqual([]);
   });
   it('fills placeholders and falls back to English', () => {
