@@ -1243,7 +1243,7 @@ export const AR: Dict = {
   'Uploaded {v0}': 'رُفعت {v0}',
   'Invoice #': 'رقم الفاتورة',
   'Bill (optional)': 'الفاتورة المستحقة (اختياري)',
-  'Link the bill you entered for this invoice.': 'اربط الفاتورة التي أدخلتها لهذه الفاتورة.',
+  'Link the bill you entered for this invoice.': 'اربط الفاتورة المستحقة التي أدخلتها لفاتورة المورد هذه.',
   'Note': 'ملاحظة',
   'Save and mark reviewed': 'حفظ وتعليمها كمراجَعة',
   'Save for later': 'حفظ لوقت لاحق',
@@ -1320,4 +1320,10 @@ export const AR: Dict = {
   'The upload didn’t go through. Try again.': 'لم يكتمل الرفع. حاول مرة أخرى.',
   'You don’t have permission to upload invoices.': 'ليست لديك صلاحية رفع الفواتير.',
   'Upload a photo (JPEG, PNG, WebP, HEIC) or a PDF up to 10 MB.': 'ارفع صورة (JPEG أو PNG أو WebP أو HEIC) أو ملف PDF حتى 10 ميغابايت.',
+  // Audit Lows on #229: invoice actions and the file link.
+  'Open file': 'فتح الملف',
+  'Saved and marked reviewed.': 'تم الحفظ وتعليمها كمراجَعة.',
+  'Enter an amount like 125.00.': 'أدخل مبلغًا مثل 125.00.',
+  'Removed from the list.': 'أُزيلت من القائمة.',
+  'Enter an amount': 'أدخل مبلغًا',
 };

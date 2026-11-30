@@ -49,6 +49,15 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     const keys = [...UPLOAD_ERRORS, ...fromAction, 'Uploaded', 'Uploading…', 'Waiting', 'Upload invoices', 'Your account is read-only right now, so changes can’t be saved. Check the billing page.'];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
+  it('invoices: review/discard messages have Arabic, and the file link says "Open file", not the status word "Open" (audit on #229)', () => {
+    const src = fs.readFileSync('src/app/app/bills/invoices/actions.ts', 'utf8');
+    const msgs = [...src.matchAll(/(?:ok|fail)\('([^']+)'/g), ...src.matchAll(/\? '([^']+)' : '([^']+)'/g)].flatMap((m) => m.slice(1));
+    expect(msgs.length).toBeGreaterThanOrEqual(5);
+    expect(msgs.filter((k) => !(k in AR))).toEqual([]);
+    const page = fs.readFileSync('src/app/app/bills/invoices/page.tsx', 'utf8');
+    expect(page).toContain("t('Open file')");
+    expect(page).not.toContain("t('Open')");
+  });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
     for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx', 'src/app/app/vendors/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
