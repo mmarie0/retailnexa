@@ -19,6 +19,7 @@ import { BANK_FIELDS } from '@/lib/bank/import';
 import { tn } from './config';
 import { FILTERS as LIST_FILTERS } from '@/app/app/bills/list/page';
 import { STATUS_LABEL as BILL_STATUS } from '@/app/app/bills/format';
+import { SOURCE_LABEL as BILL_SOURCE } from '@/app/app/bills/[id]/page';
 import { HELP as MOVE_HELP, KIND_LABEL as MOVE_KIND } from '@/app/app/deposits/movement-form';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
@@ -126,12 +127,12 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     expect(fs.readFileSync('src/app/app/vendors/page.tsx', 'utf8')).toContain('<bdi dir="ltr">');
     expect(fs.readFileSync('src/app/app/bills/invoices/page.tsx', 'utf8')).toMatch(/id="inv-q"[^>]*basis-full sm:basis-auto/);
   });
-  it('All bills and Enter a bill: filters, statuses and every bill action message have Arabic (batch 13)', () => {
+  it('All bills, Enter a bill and bill detail: filters, payment sources, statuses and every bill action message have Arabic (batch 13)', () => {
     const src = fs.readFileSync('src/app/app/bills/actions.ts', 'utf8');
     const msgs = [...src.matchAll(/(?:fail|ok|getT\(\)\))\('([^']+)'/g)].map((m) => m[1]);
     expect(msgs.length).toBeGreaterThanOrEqual(25);
     expect(src).not.toMatch(/(?:fail|ok)\(`/);
-    const keys = [...LIST_FILTERS.map((f) => f.label), ...Object.values(BILL_STATUS), ...msgs];
+    const keys = [...LIST_FILTERS.map((f) => f.label), ...Object.values(BILL_STATUS), ...Object.values(BILL_SOURCE), ...msgs];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
     expect(fs.readFileSync('src/app/app/bills/list/page.tsx', 'utf8')).not.toContain("t('Open')");
   });
