@@ -9,12 +9,12 @@ export default async function TenantsPage({ searchParams }: PageProps<'/admin/te
   const { supabase } = await getAdminContext();
   const sp = await searchParams;
   const q = typeof sp.q === 'string' ? sp.q.trim().slice(0, 80) : '';
-  let query = supabase.from('organizations').select('id, name, business_type, status, created_at, subscriptions(status, trial_end)').order('created_at', { ascending: false }).limit(200);
+  let query = supabase.from('organizations').select('id, name, business_type, status, created_at, subscriptions(status, trial_end)').eq('is_demo', false).order('created_at', { ascending: false }).limit(200);
   if (q) query = query.ilike('name', `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
   const { data } = await query;
   return (
     <>
-      <PageHeader title="Customers" />
+      <PageHeader title="Customers" description="Demo businesses aren’t listed here; they’re on the Demo accounts page." />
       <form className="flex gap-2"><Input name="q" defaultValue={q} placeholder="Search business name" aria-label="Search business name" className="max-w-sm" /><button className={buttonClass('secondary')}>Search</button></form>
       {(data ?? []).length === 0 ? <EmptyState title={q ? 'No matching accounts' : 'No accounts yet'} /> : (
         <Card className="p-0">

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from 'pg';
-import { adminUrl, TEST_DB, as, sys, createUser, createOrg, expectDenied, closeDb, type TestUser } from './helpers';
+import { adminUrl, TEST_DB, as, sys, createUser, createOrg, createLegacyUnpaidOrg, expectDenied, closeDb, type TestUser } from './helpers';
 
 const service = { kind: 'service' as const };
 let owner: TestUser;
@@ -9,7 +9,7 @@ let A: string, B: string;
 beforeAll(async () => {
   owner = await createUser('tc-owner');
   A = await createOrg(owner, 'Trial A', 'retail', { subscribe: false });
-  B = await createOrg(owner, 'Trial B', 'retail', { subscribe: false });
+  B = await createLegacyUnpaidOrg(owner, 'Trial B');
 });
 afterAll(closeDb);
 

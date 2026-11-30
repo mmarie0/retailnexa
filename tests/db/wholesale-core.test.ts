@@ -106,10 +106,25 @@ describe('wholesale core (W1)', () => {
     const ids = (await sys<{ id: string }>(`select p.id from public.customer_payments p join public.customer_invoices i on i.id = p.invoice_id where i.customer_id = $1`, [cust])).map((r) => r.id);
     await expectDenied(call(acct, 'mark_payments_deposited', [org, ids, '2026-10-01'], ['uuid', 'uuid[]', 'date']), /after that deposit date/);
     expect(Number(await one(acct, 'mark_payments_deposited', [org, ids, '2026-11-10'], ['uuid', 'uuid[]', 'date']))).toBe(3);
-    // Removing the plan's last applied part reopens it.
-    const planParts = await sys<{ id: string }>(`select id from public.customer_payments where expected_payment_id = $1`, [e1.id]);
-    for (const p of planParts) await call(acct, 'delete_customer_payment', [org, p.id], ['uuid', 'uuid']);
-    expect((await sys(`select status from public.expected_payments where id = $1`, [e1.id]))[0].status).toBe('expected');
+    // Removing one part of a plan payment undoes the whole receipt and puts the promise back on the schedule (#183).
+    const planParts = await sys<{ id: string }>(`select id from public.customer_payments where expected_payment_id = $1 order by amount_cents`, [e1.id]);
+    expect(planParts.length).toBe(2);
+    // Both parts were just deposited: the undo is refused and nothing changes until the deposit is undone.
+    await expectDenied(call(acct, 'delete_customer_payment', [org, planParts[0].id], ['uuid', 'uuid']), /already deposited; undo the deposit first/);
+    expect((await sys(`select count(*)::int as n from public.customer_payments where expected_payment_id = $1 and deposit_date is not null`, [e1.id]))[0].n).toBe(2);
+    expect((await sys(`select status from public.expected_payments where id = $1`, [e1.id]))[0].status).toBe('received');
+    // Undoing the deposit needs receivables.manage; one click clears every part of the receipt, and only that receipt.
+    await expectDenied(call(rep, 'unmark_payment_deposited', [org, planParts[0].id], ['uuid', 'uuid']));
+    const otherDeposited = Number((await sys(`select count(*)::int as n from public.customer_payments where organization_id = $1 and deposit_date is not null and expected_payment_id is distinct from $2`, [org, e1.id]))[0].n);
+    expect(Number(await one(acct, 'unmark_payment_deposited', [org, planParts[1].id], ['uuid', 'uuid']))).toBe(2);
+    expect(Number((await sys(`select count(*)::int as n from public.customer_payments where organization_id = $1 and deposit_date is not null`, [org]))[0].n)).toBe(otherDeposited);
+    await call(acct, 'delete_customer_payment', [org, planParts[0].id], ['uuid', 'uuid']);
+    expect(await sys(`select id from public.customer_payments where expected_payment_id = $1`, [e1.id])).toEqual([]);
+    expect((await sys(`select status, received_on, amount_cents::int as a from public.expected_payments where id = $1`, [e1.id]))[0]).toEqual({ status: 'expected', received_on: null, a: 3000 });
+    await expectDenied(call(acct, 'delete_customer_payment', [org, planParts[1].id], ['uuid', 'uuid']), /not found/);
+    // A payment recorded by hand (not from a plan) isn't touched.
+    const hand = await sys<{ id: string }>(`select id from public.customer_payments where invoice_id = $1 and expected_payment_id is null`, [inv2]);
+    expect(hand.length).toBe(1);
   });
 
   it('an invoice with payments can’t be voided; voiding restocks and reopens the order', async () => {
@@ -163,6 +178,19 @@ describe('wholesale core (W1)', () => {
     await expectDenied(call(owner, 'set_item_image', [org, item, path], ['uuid', 'uuid', 'text']), /upload the photo first/);
     expect((await as(rep, `select name from storage.objects where bucket_id = 'item-images'`)).length).toBe(1);
     expect(await as(viewer, `select name from storage.objects where bucket_id = 'item-images'`)).toEqual([]);
+    // #187: a replaced photo can be deleted by a catalog manager; the photo in use can't; reps and other businesses can't delete.
+    const path2 = `${org}/${item2}/00000000-0000-4000-8000-000000000003.jpg`;
+    await as(owner, `insert into storage.objects (bucket_id, name) values ('item-images', $1)`, [path2]);
+    await call(owner, 'set_item_image', [org, item2, path2], ['uuid', 'uuid', 'text']);
+    const del = (u: TestUser, name: string) => as(u, `delete from storage.objects where bucket_id = 'item-images' and name = $1 returning name`, [name]);
+    expect(await del(rep, path)).toEqual([]);
+    expect(await del(owner, path2)).toEqual([]);
+    expect(await del(outsider, path)).toEqual([]);
+    expect(await del(owner, path)).toEqual([{ name: path }]);
+    // Removing the photo frees it for deletion too.
+    await call(owner, 'set_item_image', [org, item2, null], ['uuid', 'uuid', 'text']);
+    expect(await del(owner, path2)).toEqual([{ name: path2 }]);
+    expect(await sys(`select name from storage.objects where bucket_id = 'item-images' and name like $1`, [`${org}/${item2}/%`])).toEqual([]);
     // Popularity: invoiced quantities (not void), visible to reps without invoice access.
     const pop = await as<{ item_id: string; qty: string }>(rep, `select item_id, qty from public.item_popularity($1)`, [org]);
     expect(pop.map((r) => [r.item_id, Number(r.qty)]).sort()).toEqual([[item, 12], [item2, 2]].sort());
