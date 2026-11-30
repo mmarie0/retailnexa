@@ -4,9 +4,35 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { adminCan, getAdminContext } from '@/lib/auth/context';
 import { getStripe } from '@/lib/billing/stripe';
-import { agentCouponId, siteUrl } from '@/lib/env';
+import { agentCouponId, isStripeConfigured, siteUrl } from '@/lib/env';
+import { removeAgentCoupon } from '@/lib/billing/agent-coupon';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
+
+/**
+ * Take the partner coupon off this account's Stripe subscription (#185). Returns a warning to show
+ * when it couldn't, so the admin knows the discount is still there; null when nothing is left to do.
+ */
+async function dropPartnerCoupon(adminUserId: string, org: string, canRetry: boolean): Promise<string | null> {
+  const coupon = agentCouponId();
+  // Without Stripe or the coupon configured, no subscription can carry it.
+  if (!coupon || !isStripeConfigured()) return null;
+  try {
+    const stripe = getStripe();
+    // Stripe ids aren't readable through the API roles; read them server-side after the admin check.
+    const db = createAdminClient();
+    await removeAgentCoupon({
+      subscriptionFor: async (o) => (await db.from('subscriptions').select('stripe_subscription_id, status').eq('organization_id', o).maybeSingle()).data,
+      discounts: async (id) => (await stripe.subscriptions.retrieve(id, { expand: ['discounts'] })).discounts,
+      keepDiscounts: async (id, keep, idempotencyKey) => { await stripe.subscriptions.update(id, { discounts: keep.map((d) => ({ discount: d })) }, { idempotencyKey }); },
+      audit: async (o, id) => { await db.from('audit_logs').insert({ organization_id: o, actor_user_id: adminUserId, actor_type: 'platform_admin', action: 'sales_agent.discount_removed', target_type: 'subscription', target_id: id }); },
+    }, org, coupon);
+    return null;
+  } catch (e) {
+    console.error('[agents] removing partner coupon failed', e);
+    return `Saved, but the 50% partner discount is still on that account’s Stripe subscription. ${canRetry ? 'Save again to retry, or remove it in Stripe.' : 'Remove it in Stripe.'}`;
+  }
+}
 
 const resetTo = () => `${siteUrl()}/auth/confirm?next=/reset-password`;
 
@@ -52,10 +78,15 @@ export async function updateAgent(_p: ActionState, form: FormData): Promise<Acti
     }).safeParse(Object.fromEntries(form));
     if (!f.success) return fail('Check the highlighted fields.', Object.fromEntries(f.error.issues.map((i) => [String(i.path[0]), i.message])));
     const v = f.data;
-    const { error } = await ctx.supabase.rpc('admin_save_sales_agent', { p_user: v.id, p_name: v.name, p_phone: v.phone || null, p_ref_code: v.ref_code, p_active: form.getAll('active').includes('true'), p_notes: v.notes || null });
+    const active = form.getAll('active').includes('true');
+    const { data: before } = await ctx.supabase.from('sales_agents').select('discount_org_id').eq('user_id', v.id).maybeSingle();
+    const { error } = await ctx.supabase.rpc('admin_save_sales_agent', { p_user: v.id, p_name: v.name, p_phone: v.phone || null, p_ref_code: v.ref_code, p_active: active, p_notes: v.notes || null });
     if (error) throw error;
     revalidatePath(`/admin/agents/${v.id}`);
-    return ok('Saved.');
+    // An inactive agent's discount ends: take the coupon off their account's live subscription (#185).
+    // Runs on every save while inactive, so saving again retries a failed removal.
+    const warning = !active && before?.discount_org_id ? await dropPartnerCoupon(ctx.user.id, before.discount_org_id, true) : null;
+    return warning ? fail(warning) : ok('Saved.');
   } catch (e) { return failFrom(e); }
 }
 
@@ -95,9 +126,14 @@ export async function setAgentDiscount(_p: ActionState, form: FormData): Promise
     if (!adminCan(ctx.role, 'entitlements')) return fail('Your admin role can’t do that.');
     const f = z.object({ id: z.string().uuid(), org: z.string().uuid().or(z.literal('')) }).safeParse(Object.fromEntries(form));
     if (!f.success) return fail('Pick an account.');
+    const { data: before } = await ctx.supabase.from('sales_agents').select('discount_org_id').eq('user_id', f.data.id).maybeSingle();
     const { error } = await ctx.supabase.rpc('admin_set_agent_discount', { p_agent: f.data.id, p_org: f.data.org || null });
     if (error) throw error;
     revalidatePath(`/admin/agents/${f.data.id}`);
+    // The old account loses the discount when it's moved or cleared, so one agent never has two (#185).
+    const old = before?.discount_org_id as string | null | undefined;
+    const warning = old && old !== (f.data.org || null) ? await dropPartnerCoupon(ctx.user.id, old, false) : null;
+    if (warning) return fail(warning);
     return ok(f.data.org ? 'Discount account saved. New checkouts for it get 50% off Wholesale.' : 'Discount account cleared.');
   } catch (e) { return failFrom(e); }
 }
