@@ -102,7 +102,7 @@ export default async function AgentPage({ params, searchParams }: PageProps<'/ad
             <Field label="Name" htmlFor="n"><Input id="n" name="name" defaultValue={a.name} required maxLength={120} /></Field>
             <Field label="Phone" htmlFor="p"><Input id="p" name="phone" defaultValue={a.phone ?? ''} maxLength={40} /></Field>
             <Field label="Referral code" htmlFor="c" hint="Changing it stops the old link from working."><Input id="c" name="ref_code" defaultValue={a.ref_code} required maxLength={20} className="uppercase" /></Field>
-            <label className="flex items-center gap-2 self-end text-[15px]"><input type="hidden" name="active" value="false" /><input type="checkbox" name="active" value="true" defaultChecked={a.is_active} className="size-4 accent-[#3f63de]" />Active (untick to turn off their partner page and discount)</label>
+            <label className="flex items-center gap-2 self-end text-[15px]"><input type="hidden" name="active" value="false" /><input type="checkbox" name="active" value="true" defaultChecked={a.is_active} className="size-4 accent-[#3f63de]" />Active (untick to turn off their partner page and remove the 50% discount from their account’s subscription)</label>
             <div className="sm:col-span-2"><Field label="Private notes" htmlFor="no"><Textarea id="no" name="notes" rows={2} maxLength={2000} defaultValue={a.notes ?? ''} /></Field></div>
             <div><SubmitButton size="sm">Save</SubmitButton></div>
           </ActionForm>
