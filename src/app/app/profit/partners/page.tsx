@@ -10,10 +10,12 @@ import { ReadOnlyNotice } from '../../read-only-notice';
 import { Stat } from '../../_dashboard/tiles';
 import { ProfitTabs } from '../tabs';
 import { addDistribution, payShare, removeDistributionItem, savePartners } from '../actions';
+import { PAY_METHOD as METHOD } from '@/lib/profit/partners';
+import { getLocale, getT } from '@/lib/i18n/server';
+import { dateLocale, tn } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Partners' };
-const METHOD = { check: 'Check', ach: 'Bank transfer (ACH)', cash: 'Cash', zelle: 'Zelle', other: 'Other' } as const;
-const mon = (d: string) => new Date(`${d.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+const monIn = (dl: string) => (d: string) => new Date(`${d.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', month: 'long', year: 'numeric' });
 type Partner = { id: string; name: string; pct: number; is_active: boolean; sort: number };
 type Dist = { id: string; month: string; dist_date: string; total_cents: number; note: string | null };
 type Share = { id: string; distribution_id: string; partner_id: string; pct: number; share_cents: number };
@@ -22,7 +24,8 @@ type Pay = { id: string; share_id: string; paid_on: string; amount_cents: number
 /** #104 Partners: split %, distributions ledger (this year and all time), paying each partner. */
 export default async function PartnersPage() {
   const ctx = await getOrgContext();
-  if (!can(ctx, 'profit.view')) return <Notice tone="warning">You don’t have access to profit.</Notice>;
+  const t = await getT(), lang = await getLocale(), dl = dateLocale(lang), mon = monIn(dl), fd = (d: string) => fmtDate(d, dl);
+  if (!can(ctx, 'profit.view')) return <Notice tone="warning">{t('You don’t have access to profit.')}</Notice>;
   const supabase = await getSupabase();
   const [{ data: tz }, { data: seesAll }, { data: ps }, { data: ds }, { data: ss }, { data: pays }] = await Promise.all([
     supabase.from('organizations').select('timezone').eq('id', ctx.org.id).maybeSingle(),
@@ -32,7 +35,7 @@ export default async function PartnersPage() {
     supabase.from('distribution_shares').select('id, distribution_id, partner_id, pct, share_cents').eq('organization_id', ctx.org.id).limit(1000),
     supabase.from('distribution_payments').select('id, share_id, paid_on, amount_cents, method, reference').eq('organization_id', ctx.org.id).order('paid_on').limit(1000),
   ]);
-  if (seesAll !== true) return <><ProfitTabs active="/app/profit/partners" /><Notice tone="warning">Partner figures are business-wide, so only people who see every store can open them.</Notice></>;
+  if (seesAll !== true) return <><ProfitTabs active="/app/profit/partners" /><Notice tone="warning">{t('Partner figures are business-wide, so only people who see every store can open them.')}</Notice></>;
   const today = todayIn(tz?.timezone), year = today.slice(0, 4);
   const partners = ((ps ?? []) as Partner[]).map((p) => ({ ...p, pct: Number(p.pct) }));
   const dists = ((ds ?? []) as Dist[]).map((d) => ({ ...d, total_cents: Number(d.total_cents) }));
@@ -45,8 +48,8 @@ export default async function PartnersPage() {
   const totals = partners.map((p) => {
     const mine = shares.filter((s) => s.partner_id === p.id);
     const ytd = mine.filter((s) => distYear.get(s.distribution_id) === year);
-    const t = (xs: Share[]) => ({ share: xs.reduce((a, s) => a + s.share_cents, 0), paid: xs.reduce((a, s) => a + (paidBy.get(s.id) ?? 0), 0) });
-    return { ...p, ytd: t(ytd), all: t(mine) };
+    const tot = (xs: Share[]) => ({ share: xs.reduce((a, s) => a + s.share_cents, 0), paid: xs.reduce((a, s) => a + (paidBy.get(s.id) ?? 0), 0) });
+    return { ...p, ytd: tot(ytd), all: tot(mine) };
   });
   const manage = can(ctx, 'org.manage') && ctx.access.canWrite;
   const activeTotal = partners.filter((p) => p.is_active).reduce((a, p) => a + p.pct, 0);
@@ -55,25 +58,25 @@ export default async function PartnersPage() {
 
   return (
     <>
-      <h1 className="text-[26px] font-extrabold tracking-[-.02em]">Partners</h1>
+      <h1 className="text-[26px] font-extrabold tracking-[-.02em]">{t('Partners')}</h1>
       <ProfitTabs active="/app/profit/partners" />
       <ReadOnlyNotice show={can(ctx, 'org.manage') && !ctx.access.canWrite} />
       <div className="grid grid-cols-2 gap-3">
-        <Stat block="sunset" label={`Distributed in ${year}`} value={formatMoney(ytdTotal)} sub={`${dists.filter((d) => d.dist_date.startsWith(year)).length} distributions`} />
-        <Stat label="All time" value={formatMoney(dists.reduce((a, d) => a + d.total_cents, 0))} sub={`${dists.length} distributions`} />
+        <Stat block="sunset" label={t('Distributed in {v0}', { v0: year })} value={formatMoney(ytdTotal)} sub={tn(t, lang, dists.filter((d) => d.dist_date.startsWith(year)).length, '{n} distribution', '{n} distributions')} />
+        <Stat label={t('All time')} value={formatMoney(dists.reduce((a, d) => a + d.total_cents, 0))} sub={tn(t, lang, dists.length, '{n} distribution', '{n} distributions')} />
       </div>
 
       {totals.length > 0 && (
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[560px] text-[14.5px]">
-            <thead className="text-start text-xs uppercase tracking-[.06em] text-muted"><tr><th className="px-4 py-2.5">Partner</th><th className="px-2 text-end">Share</th><th className="px-2 text-end">{year} share</th><th className="px-2 text-end">{year} paid</th><th className="px-4 text-end">All time paid</th></tr></thead>
+            <thead className="text-start text-xs uppercase tracking-[.06em] text-muted rtl:normal-case rtl:tracking-normal"><tr><th className="px-4 py-2.5">{t('Partner')}</th><th className="px-2 text-end">{t('Share')}</th><th className="px-2 text-end">{t('{v0} share', { v0: year })}</th><th className="px-2 text-end">{t('{v0} paid', { v0: year })}</th><th className="px-4 text-end">{t('All time paid')}</th></tr></thead>
             <tbody>
               {totals.map((p) => (
                 <tr key={p.id} className="border-t border-line">
-                  <td className="px-4 py-2 font-semibold">{p.name} {!p.is_active && <Badge>Inactive</Badge>}</td>
+                  <td className="px-4 py-2 font-semibold">{p.name} {!p.is_active && <Badge>{t('Inactive')}</Badge>}</td>
                   <td className="num px-2 text-end">{p.pct.toFixed(2)}%</td>
                   <td className="num px-2 text-end">{formatMoney(p.ytd.share)}</td>
-                  <td className="num px-2 text-end">{formatMoney(p.ytd.paid)}{p.ytd.share > p.ytd.paid ? <span className="block text-xs text-late">{formatMoney(p.ytd.share - p.ytd.paid)} left</span> : null}</td>
+                  <td className="num px-2 text-end">{formatMoney(p.ytd.paid)}{p.ytd.share > p.ytd.paid ? <span className="block text-xs text-late">{t('{v0} left', { v0: formatMoney(p.ytd.share - p.ytd.paid) })}</span> : null}</td>
                   <td className="num px-4 text-end">{formatMoney(p.all.paid)}</td>
                 </tr>
               ))}
@@ -84,38 +87,38 @@ export default async function PartnersPage() {
 
       {manage && (
         <Card>
-          <h2 className="text-lg font-bold">Partners and shares</h2>
-          <p className="mt-1 text-sm text-muted">Active partners must add up to 100%{partners.length ? ` (now ${activeTotal.toFixed(2)}%)` : ''}. Leave a name blank to remove that partner; anyone already paid stays on record as inactive.</p>
+          <h2 className="text-lg font-bold">{t('Partners and shares')}</h2>
+          <p className="mt-1 text-sm text-muted">{partners.length ? t('Active partners must add up to 100% (now {v0}%).', { v0: activeTotal.toFixed(2) }) : t('Active partners must add up to 100%.')} {t('Leave a name blank to remove that partner; anyone already paid stays on record as inactive.')}</p>
           <ActionForm action={savePartners} className="mt-3 flex flex-col gap-2">
             {rows.map((p, i) => (
               <div key={p?.id ?? `new-${i}`} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2">
                 <input type="hidden" name={`id-${i}`} value={p?.id ?? ''} />
-                <Field label={i === 0 ? 'Name' : ''} htmlFor={`pn-${i}`}><Input id={`pn-${i}`} name={`name-${i}`} defaultValue={p?.name ?? ''} maxLength={80} aria-label={`Partner ${i + 1} name`} /></Field>
-                <Field label={i === 0 ? 'Share %' : ''} htmlFor={`pp-${i}`}><Input id={`pp-${i}`} name={`pct-${i}`} inputMode="decimal" className="num" defaultValue={p ? p.pct.toFixed(2) : ''} aria-label={`Partner ${i + 1} share percent`} /></Field>
-                <label className="flex items-center gap-1.5 pb-2.5 text-sm"><input type="checkbox" name={`active-${i}`} defaultChecked={p ? p.is_active : true} className="size-4 accent-[#3f63de]" />Active</label>
+                <Field label={i === 0 ? t('Name') : ''} htmlFor={`pn-${i}`}><Input id={`pn-${i}`} name={`name-${i}`} defaultValue={p?.name ?? ''} maxLength={80} aria-label={t('Partner {v0} name', { v0: i + 1 })} /></Field>
+                <Field label={i === 0 ? t('Share %') : ''} htmlFor={`pp-${i}`}><Input id={`pp-${i}`} name={`pct-${i}`} inputMode="decimal" className="num" defaultValue={p ? p.pct.toFixed(2) : ''} aria-label={t('Partner {v0} share percent', { v0: i + 1 })} /></Field>
+                <label className="flex items-center gap-1.5 pb-2.5 text-sm"><input type="checkbox" name={`active-${i}`} defaultChecked={p ? p.is_active : true} className="size-4 accent-[#3f63de]" />{t('Active')}</label>
               </div>
             ))}
-            <div><SubmitButton>Save partners</SubmitButton></div>
+            <div><SubmitButton>{t('Save partners')}</SubmitButton></div>
           </ActionForm>
         </Card>
       )}
 
       {manage && partners.some((p) => p.is_active) && (
         <Card>
-          <h2 className="text-lg font-bold">Record a distribution</h2>
-          <p className="mt-1 text-sm text-muted">Split among active partners: {partners.filter((p) => p.is_active).map((p) => `${p.name} ${p.pct.toFixed(2)}%`).join(', ')}. Leftover cents go to the biggest share.</p>
+          <h2 className="text-lg font-bold">{t('Record a distribution')}</h2>
+          <p className="mt-1 text-sm text-muted">{t('Split among active partners: {v0}. Leftover cents go to the biggest share.', { v0: partners.filter((p) => p.is_active).map((p) => `${p.name} ${p.pct.toFixed(2)}%`).join(t(', ')) })}</p>
           <ActionForm action={addDistribution} className="mt-3 grid gap-3 sm:grid-cols-4">
-            <Field label="For month" htmlFor="d-month"><Input id="d-month" name="month" type="month" defaultValue={today.slice(0, 7)} max={today.slice(0, 7)} required /></Field>
-            <Field label="Date" htmlFor="d-date"><Input id="d-date" name="dist_date" type="date" defaultValue={today} required /></Field>
-            <Field label="Total" htmlFor="d-total"><Input id="d-total" name="total" inputMode="decimal" className="num" required placeholder="10000.00" /></Field>
-            <Field label="Note (optional)" htmlFor="d-note"><Input id="d-note" name="note" maxLength={300} /></Field>
-            <div className="sm:col-span-4"><SubmitButton>Record and split</SubmitButton></div>
+            <Field label={t('For month')} htmlFor="d-month"><Input id="d-month" name="month" type="month" defaultValue={today.slice(0, 7)} max={today.slice(0, 7)} required /></Field>
+            <Field label={t('Date')} htmlFor="d-date"><Input id="d-date" name="dist_date" type="date" defaultValue={today} required /></Field>
+            <Field label={t('Total')} htmlFor="d-total"><Input id="d-total" name="total" inputMode="decimal" className="num" required placeholder="10000.00" /></Field>
+            <Field label={t('Note (optional)')} htmlFor="d-note"><Input id="d-note" name="note" maxLength={300} /></Field>
+            <div className="sm:col-span-4"><SubmitButton>{t('Record and split')}</SubmitButton></div>
           </ActionForm>
         </Card>
       )}
 
-      <Eyebrow>Distributions</Eyebrow>
-      {dists.length === 0 ? <EmptyState title="No distributions yet">{manage ? 'Set up partners, then record what you take out.' : null}</EmptyState> : (
+      <Eyebrow>{t('Distributions')}</Eyebrow>
+      {dists.length === 0 ? <EmptyState title={t('No distributions yet')}>{manage ? t('Set up partners, then record what you take out.') : null}</EmptyState> : (
         <ul className="flex flex-col gap-3">
           {dists.map((d) => {
             const mine = shares.filter((s) => s.distribution_id === d.id).sort((a, b) => b.pct - a.pct);
@@ -124,7 +127,7 @@ export default async function PartnersPage() {
               <li key={d.id}>
                 <Card className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="font-bold">{mon(d.month)} <span className="font-normal text-muted">· {fmtDate(d.dist_date)}{d.note ? ` · ${d.note}` : ''}</span></p>
+                    <p className="font-bold">{mon(d.month)} <span className="font-normal text-muted">· {fd(d.dist_date)}{d.note ? ` · ${d.note}` : ''}</span></p>
                     <p className="num text-[20px] font-medium">{formatMoney(d.total_cents)}</p>
                   </div>
                   <ul className="flex flex-col divide-y divide-line text-[14.5px]">
@@ -133,27 +136,27 @@ export default async function PartnersPage() {
                       return (
                         <li key={s.id} className="flex flex-col gap-1 py-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span>{name.get(s.partner_id) ?? 'Partner'} <span className="text-muted">{s.pct.toFixed(2)}%</span></span>
-                            <span className="num">{formatMoney(s.share_cents)} {left === 0 ? <Badge tone="good">Paid</Badge> : <span className="text-sm text-muted">{formatMoney(left)} left</span>}</span>
+                            <span>{name.get(s.partner_id) ?? t('Partner')} <span className="text-muted">{s.pct.toFixed(2)}%</span></span>
+                            <span className="num">{formatMoney(s.share_cents)} {left === 0 ? <Badge tone="good">{t('Paid')}</Badge> : <span className="text-sm text-muted">{t('{v0} left', { v0: formatMoney(left) })}</span>}</span>
                           </div>
                           {payments.filter((p) => p.share_id === s.id).map((p) => (
                             <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 ps-3 text-sm text-muted">
-                              <span>{fmtDate(p.paid_on)} · {METHOD[p.method] ?? p.method}{p.reference ? ` #${p.reference}` : ''}</span>
+                              <span>{fd(p.paid_on)} · {METHOD[p.method] ? t(METHOD[p.method]) : p.method}{p.reference ? ` #${p.reference}` : ''}</span>
                               <span className="flex items-center gap-2"><span className="num">{formatMoney(p.amount_cents)}</span>
-                                {manage && <ActionForm action={removeDistributionItem} className="contents"><input type="hidden" name="kind" value="payment" /><input type="hidden" name="id" value={p.id} /><SubmitButton variant="ghost" size="sm" aria-label={`Remove the ${formatMoney(p.amount_cents)} payment`}>Remove</SubmitButton></ActionForm>}
+                                {manage && <ActionForm action={removeDistributionItem} className="contents"><input type="hidden" name="kind" value="payment" /><input type="hidden" name="id" value={p.id} /><SubmitButton variant="ghost" size="sm" aria-label={t('Remove the {v0} payment', { v0: formatMoney(p.amount_cents) })}>{t('Remove')}</SubmitButton></ActionForm>}
                               </span>
                             </div>
                           ))}
                           {manage && left > 0 && (
                             <details>
-                              <summary className="cursor-pointer text-sm font-semibold text-accent-strong">Pay {name.get(s.partner_id) ?? 'partner'}</summary>
+                              <summary className="cursor-pointer text-sm font-semibold text-accent-strong">{t('Pay {v0}', { v0: name.get(s.partner_id) ?? t('partner') })}</summary>
                               <ActionForm action={payShare} className="mt-2 grid gap-2 sm:grid-cols-4">
                                 <input type="hidden" name="share_id" value={s.id} />
-                                <Field label="Amount" htmlFor={`sp-${s.id}-a`}><Input id={`sp-${s.id}-a`} name="amount" inputMode="decimal" className="num" defaultValue={(left / 100).toFixed(2)} required /></Field>
-                                <Field label="Date" htmlFor={`sp-${s.id}-d`}><Input id={`sp-${s.id}-d`} name="paid_on" type="date" defaultValue={today} max={today} required /></Field>
-                                <Field label="How" htmlFor={`sp-${s.id}-m`}><Select id={`sp-${s.id}-m`} name="method" defaultValue="check">{Object.entries(METHOD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-                                <Field label="Check # (optional)" htmlFor={`sp-${s.id}-r`}><Input id={`sp-${s.id}-r`} name="reference" maxLength={100} /></Field>
-                                <div className="sm:col-span-4"><SubmitButton size="sm">Save payment</SubmitButton></div>
+                                <Field label={t('Amount')} htmlFor={`sp-${s.id}-a`}><Input id={`sp-${s.id}-a`} name="amount" inputMode="decimal" className="num" defaultValue={(left / 100).toFixed(2)} required /></Field>
+                                <Field label={t('Date')} htmlFor={`sp-${s.id}-d`}><Input id={`sp-${s.id}-d`} name="paid_on" type="date" defaultValue={today} max={today} required /></Field>
+                                <Field label={t('How')} htmlFor={`sp-${s.id}-m`}><Select id={`sp-${s.id}-m`} name="method" defaultValue="check">{Object.entries(METHOD).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</Select></Field>
+                                <Field label={t('Check # (optional)')} htmlFor={`sp-${s.id}-r`}><Input id={`sp-${s.id}-r`} name="reference" maxLength={100} /></Field>
+                                <div className="sm:col-span-4"><SubmitButton size="sm">{t('Save payment')}</SubmitButton></div>
                               </ActionForm>
                             </details>
                           )}
@@ -162,7 +165,7 @@ export default async function PartnersPage() {
                     })}
                   </ul>
                   {manage && !anyPaid && (
-                    <ActionForm action={removeDistributionItem}><input type="hidden" name="kind" value="distribution" /><input type="hidden" name="id" value={d.id} /><SubmitButton variant="ghost" size="sm">Remove this distribution</SubmitButton></ActionForm>
+                    <ActionForm action={removeDistributionItem}><input type="hidden" name="kind" value="distribution" /><input type="hidden" name="id" value={d.id} /><SubmitButton variant="ghost" size="sm">{t('Remove this distribution')}</SubmitButton></ActionForm>
                   )}
                 </Card>
               </li>

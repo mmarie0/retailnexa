@@ -13,6 +13,7 @@ import { Stat } from '../../_dashboard/tiles';
 import { payrollPaid, scheduledPayroll } from '../../_dashboard/data';
 import { loadBalances } from '../../bills/balances/_load';
 import { ProfitTabs } from '../tabs';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Profit calculator' };
 const cents = (v: unknown, d: number) => (typeof v === 'string' && v.trim() ? parseDollarsToCents(v) ?? d : d);
@@ -20,8 +21,9 @@ const cents = (v: unknown, d: number) => (typeof v === 'string' && v.trim() ? pa
 /** #104 Profit calculator: "cash you can take" (the owner's formula). Nothing is saved; the numbers live in the address bar. */
 export default async function CalculatorPage({ searchParams }: PageProps<'/app/profit/calculator'>) {
   const ctx = await getOrgContext();
+  const t = await getT();
   if (!can(ctx, 'profit.view') || !can(ctx, 'bills.view') || !can(ctx, 'payroll.view')) {
-    return <><ProfitTabs active="/app/profit/calculator" /><Notice tone="warning">The calculator needs access to profit, bills and payroll.</Notice></>;
+    return <><ProfitTabs active="/app/profit/calculator" /><Notice tone="warning">{t('The calculator needs access to profit, bills and payroll.')}</Notice></>;
   }
   const sp = await searchParams;
   const supabase = await getSupabase();
@@ -37,7 +39,7 @@ export default async function CalculatorPage({ searchParams }: PageProps<'/app/p
     loadBalances(ctx),
   ]);
   const templates = ((tpls.data ?? []) as (Omit<TemplateRow, 'amount_cents'> & { lines: { amount_cents: number }[] })[])
-    .map(({ lines, ...t }) => ({ ...t, amount_cents: lines.reduce((a, l) => a + Number(l.amount_cents), 0) }));
+    .map(({ lines, ...tpl }) => ({ ...tpl, amount_cents: lines.reduce((a, l) => a + Number(l.amount_cents), 0) }));
   const names = new Map((vendors.data ?? []).map((v) => [v.id as string, v.name as string]));
   const rows = (bills.data ?? []) as BillRow[];
   const unpaidThisMonth = totals(monthItems(ym, rows, templates, names, today)).left;
@@ -53,25 +55,25 @@ export default async function CalculatorPage({ searchParams }: PageProps<'/app/p
 
   return (
     <>
-      <h1 className="text-[26px] font-extrabold tracking-[-.02em]">Profit calculator</h1>
+      <h1 className="text-[26px] font-extrabold tracking-[-.02em]">{t('Profit calculator')}</h1>
       <ProfitTabs active="/app/profit/calculator" />
       <form action="/app/profit/calculator" className="grid gap-3 sm:grid-cols-4">
-        <Field label="Cash in the safe" htmlFor="c-safe"><Input id="c-safe" name="safe" inputMode="decimal" className="num" defaultValue={$(input.safe)} /></Field>
-        <Field label="Bank balance" htmlFor="c-bank"><Input id="c-bank" name="bank" inputMode="decimal" className="num" defaultValue={$(input.bank)} /></Field>
-        <Field label="Keep at least" htmlFor="c-res" hint="Your own cushion; leave 0 if none"><Input id="c-res" name="reserve" inputMode="decimal" className="num" defaultValue={$(input.reserve)} /></Field>
-        <div className="self-end"><SubmitButton>Work it out</SubmitButton></div>
+        <Field label={t('Cash in the safe')} htmlFor="c-safe"><Input id="c-safe" name="safe" inputMode="decimal" className="num" defaultValue={$(input.safe)} /></Field>
+        <Field label={t('Bank balance')} htmlFor="c-bank"><Input id="c-bank" name="bank" inputMode="decimal" className="num" defaultValue={$(input.bank)} /></Field>
+        <Field label={t('Keep at least')} htmlFor="c-res" hint={t('Your own cushion; leave 0 if none')}><Input id="c-res" name="reserve" inputMode="decimal" className="num" defaultValue={$(input.reserve)} /></Field>
+        <div className="self-end"><SubmitButton>{t('Work it out')}</SubmitButton></div>
       </form>
-      <Stat hero block={r.short ? 'coral' : 'sunset'} label="Cash you can take" value={formatMoney(r.take)} sub={r.short ? `You’re ${formatMoney(r.short)} short of what’s set aside.` : 'After everything below is covered.'} />
+      <Stat hero block={r.short ? 'coral' : 'sunset'} label={t('Cash you can take')} value={formatMoney(r.take)} sub={r.short ? t('You’re {v0} short of what’s set aside.', { v0: formatMoney(r.short) }) : t('After everything below is covered.')} />
       <Card>
         <dl className="text-[15px]">
-          <div className="flex justify-between gap-3 py-1.5 font-semibold"><dt>Safe + bank</dt><dd className="num">{formatMoney(r.cash)}</dd></div>
-          {line(`Keep: the larger of your reserve and bills due ${next.slice(5)}/1–15 (${formatMoney(nextMonthEarlyBills)})`, r.hold)}
-          {line('Still unpaid on this month’s bills', unpaidThisMonth)}
-          {line(`Payroll not run yet this month (scheduled ${formatMoney(sched)}, paid ${formatMoney(paid.cents)})`, unrunPayroll)}
-          {line('What you owe other stores', owedToStores)}
+          <div className="flex justify-between gap-3 py-1.5 font-semibold"><dt>{t('Safe + bank')}</dt><dd className="num">{formatMoney(r.cash)}</dd></div>
+          {line(t('Keep: the larger of your reserve and bills due {v0}/1–15 ({v1})', { v0: next.slice(5), v1: formatMoney(nextMonthEarlyBills) }), r.hold)}
+          {line(t('Still unpaid on this month’s bills'), unpaidThisMonth)}
+          {line(t('Payroll not run yet this month (scheduled {v0}, paid {v1})', { v0: formatMoney(sched), v1: formatMoney(paid.cents) }), unrunPayroll)}
+          {line(t('What you owe other stores'), owedToStores)}
         </dl>
       </Card>
-      <p className="text-sm text-muted">Nothing here is saved. Bills include recurring bills not created yet. A guide, not tax or accounting advice.</p>
+      <p className="text-sm text-muted">{t('Nothing here is saved. Bills include recurring bills not created yet. A guide, not tax or accounting advice.')}</p>
     </>
   );
 }
