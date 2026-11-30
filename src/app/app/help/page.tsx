@@ -28,7 +28,7 @@ export default async function AppHelpPage() {
             <details id={`help-${h.id}`} className="rounded-[16px] bg-card shadow-[var(--shadow-card)] [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
                 <span><span className="block font-semibold">{h.title}</span><span className="text-sm text-muted">{h.what}</span></span>
-                <span aria-hidden className="text-muted">›</span>
+                <span aria-hidden className="rtl-flip inline-block text-muted">›</span>
               </summary>
               <div className="flex flex-col gap-2 px-4 pb-4">
                 <ol className="list-decimal ps-5 text-[15px]">{h.steps.map((s) => <li key={s} className="py-0.5">{s}</li>)}</ol>

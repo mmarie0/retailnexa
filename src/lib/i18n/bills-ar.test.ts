@@ -17,6 +17,7 @@ import { TABS as BANK_TABS } from '@/app/app/bank/tabs';
 import { ROW_ERRORS, rowError } from '@/app/app/bank/statement-importer';
 import { BANK_FIELDS } from '@/lib/bank/import';
 import { tn } from './config';
+import { parseLines as parseLinesAr } from '@/lib/bills/balances';
 import { FILTERS as LIST_FILTERS } from '@/app/app/bills/list/page';
 import { STATUS_LABEL as BILL_STATUS } from '@/app/app/bills/format';
 import { SOURCE_LABEL as BILL_SOURCE } from '@/app/app/bills/[id]/page';
@@ -74,6 +75,20 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     expect(fromAction.length).toBeGreaterThanOrEqual(6);
     const keys = [...Object.values(MOVE_KIND), ...Object.values(MOVE_HELP), ...fromAction, 'Card sales settled', 'Amount', 'Taken from', 'Put into'];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
+  });
+  it('location balances: every action message, field error and line-parse error has Arabic (audit Low 7291459540)', () => {
+    const src = fs.readFileSync('src/app/app/bills/balances/actions.ts', 'utf8');
+    const fromAction = [...[...src.matchAll(/(?:fail|ok|min\(1,)\s*\(?'([^']+)'/g), ...src.matchAll(/: '([A-Z][^']+)' \}/g)].map((m) => m[1]),
+      ...[...src.matchAll(/\? '([A-Z][^']+)' : '([A-Z][^']+)'/g)].flatMap((m) => [m[1], m[2]])];
+    expect(fromAction).toEqual(expect.arrayContaining(['Balance added.', 'Payment recorded.', 'Must add up to the amount', 'After the date', 'Who is it with?']));
+    expect(fromAction.filter((k) => !(k in AR))).toEqual([]);
+    const t = makeT(AR);
+    expect(parseLinesAr('just words', (x) => Number(x) || null, t).error).toBe('السطر 1: اكتب الوصف ثم المبلغ (مثل «باروكات 120.00»).');
+    expect(parseLinesAr(Array(51).fill('Wigs 1').join('\n'), (x) => Number(x) || null, t).error).toBe(AR['Up to 50 lines.']);
+  });
+  it('location balances: "Mark collected" and the Open filter don’t reuse words with another meaning', () => {
+    expect(AR['Mark collected']).not.toMatch(/تعليم/);
+    expect(fs.readFileSync('src/app/app/bills/balances/page.tsx', 'utf8')).toContain(`<option value="open">{t('Not settled')}</option>`);
   });
   it('bank: tabs, statuses, import columns, row errors and action messages have Arabic (batch 7)', () => {
     const src = fs.readFileSync('src/app/app/bank/actions.ts', 'utf8');
