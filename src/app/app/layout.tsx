@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LocaleRoot } from '@/lib/i18n/locale-root';
 import { Tx } from '@/components/tx';
 import { cookies } from 'next/headers';
 import { THEME_COOKIE, themeFrom } from '@/lib/themes';
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const notice = ctx.access.notice;
   const theme = themeFrom((await cookies()).get(THEME_COOKIE)?.value);
   return (
+    <LocaleRoot>
     <AppShell theme={theme} areas={areas} more={more} orgName={ctx.org.name} orgSwitcher={switcher} email={ctx.user.email} today={today} fabPerms={fabPerms}>
       {orgRow?.is_demo && <Notice tone="info">{t('Demo account: every name and number here is made up.')}</Notice>}
       {notice && (
@@ -45,5 +47,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       )}
       {children}
     </AppShell>
+  </LocaleRoot>
   );
 }

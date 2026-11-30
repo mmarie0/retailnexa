@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LocaleRoot } from '@/lib/i18n/locale-root';
 import { getAgentContext } from '@/lib/auth/context';
 import { Logo } from '@/components/ui';
 import { LanguageSwitch } from '@/components/language-switch';
@@ -12,6 +13,7 @@ export default async function PartnerLayout({ children }: { children: React.Reac
   const t = await getT();
   const { agent, orgs } = await getAgentContext();
   return (
+    <LocaleRoot>
     <div className="mx-auto min-h-dvh max-w-[920px] px-4 pb-16">
       <header className="flex flex-wrap items-center justify-between gap-3 py-4">
         <Link href="/partner" className="flex items-center gap-2"><Logo /><span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent-strong">{t('Partner')}</span></Link>
@@ -24,5 +26,6 @@ export default async function PartnerLayout({ children }: { children: React.Reac
       </header>
       <main id="main" className="flex min-w-0 flex-col gap-[18px]">{children}</main>
     </div>
+  </LocaleRoot>
   );
 }
