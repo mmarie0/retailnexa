@@ -153,14 +153,28 @@ export async function adjustStock(_p: ActionState, form: FormData): Promise<Acti
   } catch (e) { return failFrom(e); }
 }
 
+/**
+ * #187: delete a photo nobody points at any more (replaced, removed, or its item deleted). The storage
+ * policy only allows it for catalog managers and only once no item uses it. Best effort: the photo change
+ * already succeeded, so a failed cleanup is logged, not shown.
+ */
+async function removeItemPhoto(sb: Awaited<ReturnType<typeof getSupabase>>, old: string | null, current: string | null) {
+  if (!old || old === current) return;
+  const { error } = await sb.storage.from('item-images').remove([old]);
+  if (error) console.error('[item photo cleanup]', error.message);
+}
+
 export async function deleteItem(_p: ActionState, form: FormData): Promise<ActionState> {
   const t = await getT();
   try {
     const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
     const id = uuid.safeParse(form.get('id'));
     if (!id.success) return fail(t('That item wasn’t found.'));
-    const { data, error } = await (await getSupabase()).rpc('delete_item', { p_org: ctx.org.id, p_id: id.data });
+    const sb = await getSupabase();
+    const { data: before } = await sb.from('items').select('image_path').eq('organization_id', ctx.org.id).eq('id', id.data).maybeSingle();
+    const { data, error } = await sb.rpc('delete_item', { p_org: ctx.org.id, p_id: id.data });
     if (error) throw error;
+    if (data === 'deleted') await removeItemPhoto(sb, before?.image_path ?? null, null);
     done();
     return ok(data === 'deleted' ? 'Deleted.' : 'This item is on orders or invoices, so it was made inactive instead.');
   } catch (e) { return failFrom(e); }
@@ -419,8 +433,11 @@ export async function setItemImage(itemId: string, path: string | null): Promise
   try {
     const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
     if (!uuid.safeParse(itemId).success || (path !== null && !path.startsWith(`${ctx.org.id}/${itemId}/`))) return fail(t('That photo doesn’t belong to this item.'));
-    const { error } = await (await getSupabase()).rpc('set_item_image', { p_org: ctx.org.id, p_item: itemId, p_path: path });
+    const sb = await getSupabase();
+    const { data: before } = await sb.from('items').select('image_path').eq('organization_id', ctx.org.id).eq('id', itemId).maybeSingle();
+    const { error } = await sb.rpc('set_item_image', { p_org: ctx.org.id, p_item: itemId, p_path: path });
     if (error) throw error;
+    await removeItemPhoto(sb, before?.image_path ?? null, path);
     done();
     return ok(path ? 'Photo saved.' : 'Photo removed.');
   } catch (e) { return failFrom(e); }
