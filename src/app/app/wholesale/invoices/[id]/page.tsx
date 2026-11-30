@@ -11,7 +11,7 @@ import { DEPOSITABLE, PAY_METHODS, fmtQty, methodLabel, termsLabel, withBalances
 import { fmtDate } from '../../../bills/format';
 import { loadCustomers, loadReceivables, loadSettings, wsContext } from '../../_data';
 import { InvoiceBadge, money } from '../../_ui';
-import { deletePayment, recordPayment, voidInvoice } from '../../actions';
+import { deletePayment, recordPayment, undoDeposit, voidInvoice } from '../../actions';
 import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Invoice' };
@@ -95,6 +95,7 @@ export default async function InvoicePage({ params }: PageProps<'/app/wholesale/
                   <span className="block text-xs text-muted">{DEPOSITABLE.includes(p.method) ? (p.deposit_date ? t('Deposited {v0}', { v0: fmtDate(p.deposit_date) }) : t('Not deposited yet')) : ''}{p.expected_payment_id ? t(' · from payment plan') : ''}</span>
                 </span>
                 <span className="flex items-center gap-2"><span className="num font-semibold">{money(p.amount_cents)}</span>
+                  {manage && p.deposit_date && <ActionForm action={undoDeposit} className="contents" quiet><input type="hidden" name="id" value={p.id} /><SubmitButton variant="ghost" size="sm" aria-label={t('Undo the deposit of the {v0} payment', { v0: fmtDate(p.paid_on) })}>{t('Undo deposit')}</SubmitButton></ActionForm>}
                   {manage && <ActionForm action={deletePayment} className="contents" quiet><input type="hidden" name="id" value={p.id} />{p.expected_payment_id
                     ? <SubmitButton variant="ghost" size="sm" title={t('Removes every part of this plan payment and puts it back on the payment schedule.')} aria-label={t('Undo the {v0} plan payment and put it back on the schedule', { v0: fmtDate(p.paid_on) })}>{t('Undo receipt')}</SubmitButton>
                     : <SubmitButton variant="ghost" size="sm" aria-label={t('Remove the {v0} payment', { v0: fmtDate(p.paid_on) })}>{t('Remove')}</SubmitButton>}</ActionForm>}

@@ -109,6 +109,15 @@ describe('wholesale core (W1)', () => {
     // Removing one part of a plan payment undoes the whole receipt and puts the promise back on the schedule (#183).
     const planParts = await sys<{ id: string }>(`select id from public.customer_payments where expected_payment_id = $1 order by amount_cents`, [e1.id]);
     expect(planParts.length).toBe(2);
+    // Both parts were just deposited: the undo is refused and nothing changes until the deposit is undone.
+    await expectDenied(call(acct, 'delete_customer_payment', [org, planParts[0].id], ['uuid', 'uuid']), /already deposited; undo the deposit first/);
+    expect((await sys(`select count(*)::int as n from public.customer_payments where expected_payment_id = $1 and deposit_date is not null`, [e1.id]))[0].n).toBe(2);
+    expect((await sys(`select status from public.expected_payments where id = $1`, [e1.id]))[0].status).toBe('received');
+    // Undoing the deposit needs receivables.manage; one click clears every part of the receipt, and only that receipt.
+    await expectDenied(call(rep, 'unmark_payment_deposited', [org, planParts[0].id], ['uuid', 'uuid']));
+    const otherDeposited = Number((await sys(`select count(*)::int as n from public.customer_payments where organization_id = $1 and deposit_date is not null and expected_payment_id is distinct from $2`, [org, e1.id]))[0].n);
+    expect(Number(await one(acct, 'unmark_payment_deposited', [org, planParts[1].id], ['uuid', 'uuid']))).toBe(2);
+    expect(Number((await sys(`select count(*)::int as n from public.customer_payments where organization_id = $1 and deposit_date is not null`, [org]))[0].n)).toBe(otherDeposited);
     await call(acct, 'delete_customer_payment', [org, planParts[0].id], ['uuid', 'uuid']);
     expect(await sys(`select id from public.customer_payments where expected_payment_id = $1`, [e1.id])).toEqual([]);
     expect((await sys(`select status, received_on, amount_cents::int as a from public.expected_payments where id = $1`, [e1.id]))[0]).toEqual({ status: 'expected', received_on: null, a: 3000 });
