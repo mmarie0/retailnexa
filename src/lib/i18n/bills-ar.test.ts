@@ -20,6 +20,7 @@ import { tn } from './config';
 import { FILTERS as LIST_FILTERS } from '@/app/app/bills/list/page';
 import { STATUS_LABEL as BILL_STATUS } from '@/app/app/bills/format';
 import { SOURCE_LABEL as BILL_SOURCE } from '@/app/app/bills/[id]/page';
+import { STATUS as STMT_STATUS } from '@/app/app/bills/statements/[id]/page';
 import { HELP as MOVE_HELP, KIND_LABEL as MOVE_KIND } from '@/app/app/deposits/movement-form';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
@@ -132,8 +133,11 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     const msgs = [...src.matchAll(/(?:fail|ok|getT\(\)\))\('([^']+)'/g)].map((m) => m[1]);
     expect(msgs.length).toBeGreaterThanOrEqual(25);
     expect(src).not.toMatch(/(?:fail|ok)\(`/);
-    const keys = [...LIST_FILTERS.map((f) => f.label), ...Object.values(BILL_STATUS), ...Object.values(BILL_SOURCE), ...msgs];
+    const keys = [...LIST_FILTERS.map((f) => f.label), ...Object.values(BILL_STATUS), ...Object.values(BILL_SOURCE), ...Object.values(STMT_STATUS).map(([, l]) => l), ...msgs];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
     expect(fs.readFileSync('src/app/app/bills/list/page.tsx', 'utf8')).not.toContain("t('Open')");
+  });
+  it('every Eyebrow drops letter-spacing and uppercase in RTL, since spacing breaks Arabic letter joining (audit Low on #233)', () => {
+    expect(fs.readFileSync('src/components/ui.tsx', 'utf8')).toMatch(/function Eyebrow[\s\S]{0,200}rtl:normal-case rtl:tracking-normal/);
   });
 });
