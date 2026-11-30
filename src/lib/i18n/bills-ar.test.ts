@@ -140,4 +140,10 @@ describe('Bills in Arabic (#221 batch 2)', () => {
   it('every Eyebrow drops letter-spacing and uppercase in RTL, since spacing breaks Arabic letter joining (audit Low on #233)', () => {
     expect(fs.readFileSync('src/components/ui.tsx', 'utf8')).toMatch(/function Eyebrow[\s\S]{0,200}rtl:normal-case rtl:tracking-normal/);
   });
+  it('Bank tabs stay on one row and scroll at 390px instead of wrapping a label (QA Low on #234)', () => {
+    const src = fs.readFileSync('src/app/app/bank/tabs.tsx', 'utf8');
+    expect(src).toContain('overflow-x-auto');
+    expect(src).toContain('whitespace-nowrap');
+    expect(src).not.toContain('flex-wrap');
+  });
 });
