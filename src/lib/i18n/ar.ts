@@ -1016,6 +1016,7 @@ export const AR: Dict = {
   'Start your {v0}-day free trial': 'ابدأ تجربتك المجانية لمدة {v0} أيام',
   'Create your account': 'أنشئ حسابك',
   'Paid plans and free trials aren’t open yet. Nothing is charged until you choose a plan.': 'الخطط المدفوعة والتجربة المجانية غير متاحة بعد. لن يُخصم أي مبلغ حتى تختار خطة.',
+  'Until then, a new business can only see its billing page, unless RetailNexa support turns on access for it. Contact us to ask.': 'وحتى ذلك الحين، لا يرى النشاط التجاري الجديد إلا صفحة الفوترة، ما لم يفعّل دعم RetailNexa الوصول له. تواصل معنا لطلب ذلك.',
   'Add a payment method to start your free trial.': 'أضف وسيلة دفع لبدء تجربتك المجانية.',
   'Payments aren’t connected yet, so plans and free trials can’t start. Nothing is charged.': 'الدفع غير مفعّل بعد، لذلك لا يمكن بدء الخطط أو التجربة المجانية. لن يُخصم أي مبلغ.',
   'this form was already used for another payout; refresh the page and try again': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى',

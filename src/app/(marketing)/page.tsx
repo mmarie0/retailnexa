@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
+import { CLOSED_ACCESS, PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
 import { KpiTile } from '@/components/data/kpi-tile';
 import { buttonClass } from '@/components/ui';
 import { comparableDate, pctChange, sumRange } from '@/lib/finance/metrics';
@@ -85,7 +85,7 @@ export default function Home() {
           ] : [
             ['Create your account', 'Tell us your business name, whether you run retail, wholesale or both, and your first location.'],
             ['Look around', 'Try the live demo with made-up data to see every screen before you commit.'],
-            ['Choose a plan when payments open', 'Paid plans and free trials aren’t open yet. Nothing is charged until you choose a plan.'],
+            ['Choose a plan when payments open', `${PAYMENTS_CLOSED} ${CLOSED_ACCESS}`],
           ]).map(([t, b], i) => (
             <li key={t} className="flex gap-4">
               <span className="num flex size-10 flex-none items-center justify-center rounded-full bg-accent-soft font-extrabold text-indigo">{i + 1}</span>
