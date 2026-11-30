@@ -7,7 +7,7 @@ import { PERIODS } from '@/lib/accounting/periods';
 import { balanceSheet, incomeStatement, type LedgerRow } from '@/lib/accounting/statements';
 import { cashFlow, type BalanceRow } from '@/lib/accounting/cash-flow';
 
-const PAGES = ['page.tsx', 'nav.tsx', 'statement-ui.tsx', 'sales-tax/page.tsx', 'balance-sheet/page.tsx', 'profit-loss/page.tsx', 'cash-flow/page.tsx', 'trial-balance/page.tsx'].map((f) => `src/app/app/accounting/${f}`);
+const PAGES = ['page.tsx', 'nav.tsx', 'statement-ui.tsx', 'sales-tax/page.tsx', 'journal/page.tsx', 'balance-sheet/page.tsx', 'profit-loss/page.tsx', 'cash-flow/page.tsx', 'trial-balance/page.tsx'].map((f) => `src/app/app/accounting/${f}`);
 // The standard chart of accounts every business starts with (supabase/migrations/20261110000100_ledger.sql).
 const STANDARD = ['Cash on hand', 'Bank account', 'Card payments in transit', 'Accounts receivable', 'Inventory', 'Accounts payable', 'Sales tax payable', 'Payroll liabilities',
   'Customer credits', 'Owner', 'Owner draws / distributions', 'Retained earnings', 'Sales', 'Discounts and returns', 'Other income', 'Cost of goods sold',

@@ -33,7 +33,6 @@
  "src/app/admin/mfa/mfa-client.tsx",
  "src/app/admin/mfa/page.tsx",
  "src/app/app/_soon.tsx",
- "src/app/app/accounting/journal/page.tsx",
  "src/app/app/app-nav.tsx",
  "src/app/app/audit/page.tsx",
  "src/app/app/billing/billing-forms.tsx",
