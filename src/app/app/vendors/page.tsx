@@ -163,7 +163,7 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
                         : v.is_active ? <Badge tone="good">{t('Active')}</Badge> : <Badge>{t('Turned off')}</Badge>}
                     </span>
                     <span className="flex flex-wrap gap-x-2 text-[13px] text-muted">
-                      <span>{t('Net {v0}', { v0: v.payment_terms_days })}</span>
+                      <span>{tn(t, lang, Number(v.payment_terms_days), 'Net {n}', 'Net {n}')}</span>
                       <span>· {v.pay_method && PAY_METHODS[v.pay_method] ? t(PAY_METHODS[v.pay_method]) : t('Payment method not set')}</span>
                       {showMoney && (s.pastDue > 0 ? <span className="font-semibold text-late">· {t('{v0} past due', { v0: formatMoney(s.pastDue) })}</span>
                         : s.next ? <span>· {t('next due {v0}', { v0: fmtDate(s.next, dl) })}</span> : null)}

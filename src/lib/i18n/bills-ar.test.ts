@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
+import { makeT } from './config';
 import { DESC } from '@/app/app/bills/more/page';
 import { visibleMore } from '@/app/app/nav';
 import { FREQS } from '@/app/app/bills/reps/page';
@@ -15,7 +16,7 @@ import { STATUS as BANK_STATUS } from '@/app/app/bank/page';
 import { TABS as BANK_TABS } from '@/app/app/bank/tabs';
 import { ROW_ERRORS, rowError } from '@/app/app/bank/statement-importer';
 import { BANK_FIELDS } from '@/lib/bank/import';
-import { makeT } from './config';
+import { tn } from './config';
 import { HELP as MOVE_HELP, KIND_LABEL as MOVE_KIND } from '@/app/app/deposits/movement-form';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
@@ -111,5 +112,16 @@ describe('Bills in Arabic (#221 batch 2)', () => {
   });
   it('“Bill” reads as plain فاتورة', () => {
     expect(AR['Bill']).toBe('فاتورة');
+  });
+  it('vendor messages and payment terms are Arabic (#232 audit Lows)', () => {
+    const t = makeT(AR), net = (n: number) => tn(t, 'ar', n, 'Net {n}', 'Net {n}');
+    expect([net(0), net(1), net(7), net(30)]).toEqual(['الدفع خلال 0 يوم', 'الدفع خلال يوم واحد', 'الدفع خلال 7 أيام', 'الدفع خلال 30 يومًا']);
+    expect(tn(makeT(null), 'en', 30, 'Net {n}', 'Net {n}')).toBe('Net 30');
+    expect('You already have a vendor with that name.' in AR && 'Added {v0}.' in AR).toBe(true);
+    expect(fs.readFileSync('src/app/app/bills/actions.ts', 'utf8')).not.toMatch(/ok\(`Added \$\{/);
+  });
+  it('Vendors calendar label keeps “(.ics)” left-to-right, and Invoices search gets its own row on phones (QA S4s)', () => {
+    expect(fs.readFileSync('src/app/app/vendors/page.tsx', 'utf8')).toContain('<bdi dir="ltr">');
+    expect(fs.readFileSync('src/app/app/bills/invoices/page.tsx', 'utf8')).toMatch(/id="inv-q"[^>]*basis-full sm:basis-auto/);
   });
 });
