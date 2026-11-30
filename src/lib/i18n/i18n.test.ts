@@ -6,6 +6,7 @@ import { makeT } from './config';
 import { allTsx, untranslatedText } from './scan';
 import NOT_YET from './not-yet-arabic.json';
 import { AREAS, BILLS_MORE, BOTTOM } from '../../app/app/nav';
+import { PERMISSIONS, PERMISSION_HINTS, ROLE_LABELS } from '../auth/permissions';
 
 /** Every literal t('…') phrase in the app, read from the source files. */
 function phrases(): Set<string> {
@@ -33,6 +34,15 @@ describe('Arabic', () => {
     const labels = [...AREAS.flatMap((a) => [a.label, ...Object.values(a.labelFor ?? {}), ...a.pages.map((p) => p.label)]), ...BILLS_MORE.map((p) => p.label)];
     expect(labels.filter((l) => !(l in AR))).toEqual([]);
     expect(Object.keys(BOTTOM)).toEqual(['retail', 'wholesale', 'both']);
+  });
+  it('translates every permission, permission hint and role name (shown on the Team page)', () => {
+    const labels = [...Object.values(PERMISSIONS).map((p) => p.label), ...Object.values(PERMISSION_HINTS), ...Object.values(ROLE_LABELS)];
+    expect(labels.filter((l) => !(l! in AR))).toEqual([]);
+  });
+  it('the commission permission says it covers everyone else, and that reps always see their own (#211)', () => {
+    expect(PERMISSIONS['commissions.view'].label).toBe('View everyone’s commissions');
+    expect(PERMISSION_HINTS['commissions.view']).toMatch(/always see their own commission/);
+    expect(makeT(AR)('View everyone’s commissions')).not.toBe('View everyone’s commissions');
   });
   it('keeps every {placeholder} in the translation', () => {
     // A placeholder glued to a word ("bill{v1}") is an English plural ending and may be dropped in Arabic.
