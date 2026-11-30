@@ -56,8 +56,24 @@ describe('commission rows in the audit log (#200)', () => {
     }
   });
 
-  it('managers and the rep themselves read no commission audit rows', async () => {
-    for (const u of [mgr, rep]) expect(await commissionRows(u)).toEqual([]);
+  it('managers read no commission audit rows', async () => {
+    expect(await commissionRows(mgr)).toEqual([]);
+  });
+
+  it('the rep reads the history of their own terms and payouts, but not the rep record with its notes (#79 follow-up)', async () => {
+    const types = [...new Set((await as<{ target_type: string }>(rep, `select target_type from public.audit_logs where organization_id = $1`, [org])).map((r) => r.target_type))].sort();
+    expect(types).toEqual(['commission_payouts', 'sales_rep_terms']);
+    const text = JSON.stringify(await commissionRows(rep));
+    expect(text).toContain('paid early');
+    expect(text).not.toContain('secret note');
+    // Another rep's rows stay hidden: a second rep with their own payout sees only their own.
+    const other = await createUser('cap-rep2');
+    await addMember(owner, org, other, 'sales_rep');
+    const r2 = await one(owner, `select public.save_sales_rep($1, null, $2::jsonb) as r`, [org, j({ name: 'Bo', user_id: other.id, rate_pct: 5, basis: 'sales', earn_on: 'invoiced' })]);
+    const mine = await as<{ target_id: string }>(other, `select target_id from public.audit_logs where organization_id = $1`, [org]);
+    expect(mine.length).toBe(1);
+    expect((await sys<{ rep_id: string }>(`select rep_id from public.sales_rep_terms where id = $1`, [mine[0].target_id]))[0].rep_id).toBe(r2);
+    expect(JSON.stringify(await commissionRows(other))).not.toContain('paid early');
   });
 
   it('a member the owner grants commissions.manage sees them', async () => {
