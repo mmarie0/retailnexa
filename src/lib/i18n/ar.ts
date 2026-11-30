@@ -861,4 +861,7 @@ export const AR: Dict = {
   'Tick the box to confirm you paid this amount.': 'حدد المربع لتأكيد أنك دفعت هذا المبلغ.',
   'Confirm the payout': 'أكّد الدفعة',
   'refresh the page and try again': 'حدّث الصفحة وحاول مرة أخرى',
+  'Removes every part of this plan payment and puts it back on the payment schedule.': 'يزيل كل أجزاء دفعة الخطة هذه ويعيدها إلى جدول الدفعات.',
+  'Undo the {v0} plan payment and put it back on the schedule': 'تراجع عن دفعة الخطة بتاريخ {v0} وأعدها إلى الجدول',
+  'Undo receipt': 'تراجع عن الاستلام',
 };
