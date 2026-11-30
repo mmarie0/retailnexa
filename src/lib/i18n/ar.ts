@@ -338,6 +338,7 @@ export const AR: Dict = {
   'Open orders': 'الطلبات المفتوحة',
   'Stock on hand': 'المخزون المتوفر',
   'At cost · {v0} at price': 'بالتكلفة · {v0} بسعر البيع',
+  'At wholesale price': 'بسعر الجملة',
   'GP {v0} · {v1}% margin': 'إجمالي الربح {v0} · هامش {v1}%',
   'No invoices yet': 'لا توجد فواتير بعد',
   'No invoices yet.': 'لا توجد فواتير بعد.',
@@ -865,4 +866,5 @@ export const AR: Dict = {
   'Paid plans and free trials aren’t open yet. Nothing is charged until you choose a plan.': 'الخطط المدفوعة والتجربة المجانية غير متاحة بعد. لن يُخصم أي مبلغ حتى تختار خطة.',
   'Add a payment method to start your free trial.': 'أضف وسيلة دفع لبدء تجربتك المجانية.',
   'Payments aren’t connected yet, so plans and free trials can’t start. Nothing is charged.': 'الدفع غير مفعّل بعد، لذلك لا يمكن بدء الخطط أو التجربة المجانية. لن يُخصم أي مبلغ.',
+  'this form was already used for another payout; refresh the page and try again': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى',
 };
