@@ -1,5 +1,6 @@
-export const fmtDate = (d: string) =>
-  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+/** `dl` is a dateLocale() tag (#221); English when left out. */
+export const fmtDate = (d: string, dl = 'en-US') =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 
 export type BillStatus = 'draft' | 'approved' | 'paid' | 'void';
 export const STATUS_LABEL: Record<BillStatus, string> = { draft: 'Draft', approved: 'Unpaid', paid: 'Paid', void: 'Void' };

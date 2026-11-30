@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { DESC } from '@/app/app/bills/more/page';
 import { visibleMore } from '@/app/app/nav';
+import { FREQS } from '@/app/app/bills/reps/page';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
 const BUILT_IN_CODE = [
@@ -23,8 +24,12 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     const keys = [...visibleMore(() => true).map((p) => p.label), ...Object.values(DESC)];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
+  it('every rep visit frequency has Arabic (batch 3)', () => {
+    expect(FREQS.filter((k) => !(k in AR))).toEqual([]);
+    expect('1 line' in AR).toBe(true);
+  });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
-    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx'])
+    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
   });
   it('“Bill” reads as plain فاتورة', () => {
