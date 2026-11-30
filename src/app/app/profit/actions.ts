@@ -8,6 +8,8 @@ import { parseCsv } from '@/lib/sales/csv';
 import { todayIn } from '@/lib/time';
 import { parseProfitSheet } from '@/lib/profit/partners';
 import { parseDollarsToCents } from '@/lib/money';
+import { getLocale, getT } from '@/lib/i18n/server';
+import { tn } from '@/lib/i18n/config';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
 /** Partners, distributions and manual profit: owners and admins (org.manage + profit.view). The database checks again. */
@@ -52,7 +54,7 @@ export async function importProfit(_p: ActionState, form: FormData): Promise<Act
     const { error } = await supabase.rpc('save_profit_months', { p_org: g.ctx.org.id, p: rows });
     if (error) throw error;
     done();
-    return ok(`Saved ${rows.length} month${rows.length === 1 ? '' : 's'}.`);
+    return ok(tn(await getT(), await getLocale(), rows.length, 'Saved {n} month.', 'Saved {n} months.'));
   } catch (e) { return failFrom(e); }
 }
 

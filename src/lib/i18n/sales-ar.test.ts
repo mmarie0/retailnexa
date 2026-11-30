@@ -36,3 +36,22 @@ describe('Arabic: Sales', () => {
     }
   });
 });
+
+/** #221 batch 9: Profit by month, its tabs and the Year-end report. */
+describe('Arabic: Profit', () => {
+  it('tabs, Excel sheet names, chosen-in-code text and the profit-month actions’ messages have Arabic', async () => {
+    const { TABS } = await import('@/app/app/profit/tabs');
+    const src = fs.readFileSync('src/app/app/profit/actions.ts', 'utf8').split('export async function savePartners')[0];
+    const fromAction = [...src.matchAll(/fail\('([^']+)'/g), ...src.matchAll(/ok\(cents === null \? '([^']+)' : '([^']+)'\)/g), ...src.matchAll(/: '([A-Z][^']+)' \}/g)].flatMap((m) => m.slice(1));
+    expect(fromAction.length).toBeGreaterThanOrEqual(8);
+    const yearEnd = fs.readFileSync('src/app/app/profit/year-end/page.tsx', 'utf8');
+    const sheets = [...yearEnd.matchAll(/&& '([^']+)'/g), ...yearEnd.matchAll(/^\s+'([^']+)',$/gm)].map((m) => m[1]);
+    expect(sheets.length).toBe(6);
+    const keys = [...TABS.map((x) => x.label), ...fromAction, ...sheets, 'Some parts are left out because you can’t see bills or payroll.', 'Some parts are left out because you can’t see bills.',
+      'Some parts are left out because you can’t see payroll.', '{v0} is projected: sales on pace and payroll as scheduled.', '{v0} is entered by hand.', 'Saved {n} months.|few'];
+    expect(keys.filter((k) => !(k in AR))).toEqual([]);
+  });
+  it('Profit pages build no English month names in code', () => {
+    for (const f of ['src/app/app/profit/page.tsx', 'src/app/app/profit/year-end/page.tsx']) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/'en-US'/);
+  });
+});
