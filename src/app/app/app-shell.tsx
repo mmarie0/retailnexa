@@ -100,7 +100,7 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
             {menuOpen && (
               <nav id="navmenu" aria-label={t('All pages')} onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setMenuOpen(false); }} className="absolute start-0 top-[calc(100%+8px)] z-[45] max-h-[calc(100dvh-180px)] w-[min(300px,calc(100vw-32px))] overflow-y-auto rounded-2xl bg-card p-2 shadow-[0_14px_36px_rgba(40,60,140,.24)]">
                 <div className="px-3 pb-2 pt-1.5">
-                  <p className="truncate font-bold">{orgName}</p>
+                  <p dir="auto" className="truncate text-start font-bold">{orgName}</p>
                   {orgSwitcher}
                 </div>
                 {areas.filter((a) => a.pages.length > 0).map((a) => (

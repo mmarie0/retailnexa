@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { THEME_COOKIE, themeFrom } from '@/lib/themes';
 import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { isPermission } from '@/lib/auth/permissions';
-import { Notice, Select, buttonClass } from '@/components/ui';
+import { Notice, Select, buttonClass, cx } from '@/components/ui';
 import { AppShell } from './app-shell';
 import { FAB, visibleAreas, visibleMore } from './nav';
 import { switchOrganization } from './org-actions';
@@ -27,10 +27,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const switcher = ctx.orgs.length > 1 ? (
     <form action={switchOrganization} className="mt-2 flex gap-2">
-      <Select name="org" defaultValue={ctx.org.id} aria-label={t('Switch business')} className="py-1.5 text-sm">
-        {ctx.orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      {/* #222: dir="auto" lays a Latin name out left-to-right even in Arabic, so in RTL its start stays
+          visible and any clipping happens at its end; the name takes the free width, the button never shrinks it. */}
+      <Select name="org" defaultValue={ctx.org.id} aria-label={t('Switch business')} dir="auto" className="min-w-0 flex-1 py-1.5 text-sm">
+        {ctx.orgs.map((o) => <option key={o.id} value={o.id} dir="auto">{o.name}</option>)}
       </Select>
-      <button className={buttonClass('secondary', 'sm')}>{t('Go')}</button>
+      <button className={cx(buttonClass('secondary', 'sm'), 'shrink-0')}>{t('Go')}</button>
     </form>
   ) : undefined;
 
