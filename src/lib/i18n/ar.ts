@@ -341,6 +341,7 @@ export const AR: Dict = {
   'Open orders': 'الطلبات المفتوحة',
   'Stock on hand': 'المخزون المتوفر',
   'At cost · {v0} at price': 'بالتكلفة · {v0} بسعر البيع',
+  'At wholesale price': 'بسعر الجملة',
   'GP {v0} · {v1}% margin': 'إجمالي الربح {v0} · هامش {v1}%',
   'No invoices yet': 'لا توجد فواتير بعد',
   'No invoices yet.': 'لا توجد فواتير بعد.',
