@@ -27,6 +27,8 @@ export interface DueItem {
   kind: Kind;
   name: string;
   detail: string;
+  /** A recurring bill whose vendor is missing: `detail` is our own fallback word 'Recurring', not a vendor name (audit on #228). */
+  noVendor?: boolean;
   dueDate: string;
   amountCents: number;
   paidCents: number;
@@ -97,7 +99,7 @@ export function monthItems(ym: string, bills: BillRow[], templates: TemplateRow[
       if (due.startsWith(ym)) {
         out.push({
           id: `tpl:${t.id}:${billDate}`, billId: null, templateId: t.id, kind: vendorKind?.get(t.vendor_id) ?? 'bill',
-          name: t.name, detail: vendorName.get(t.vendor_id) ?? 'Recurring', dueDate: due,
+          name: t.name, detail: vendorName.get(t.vendor_id) ?? 'Recurring', noVendor: !vendorName.has(t.vendor_id), dueDate: due,
           amountCents: t.amount_cents, paidCents: 0, leftCents: t.amount_cents, stage: 'scheduled', dot: dotFor(due, t.amount_cents, today),
         });
       }

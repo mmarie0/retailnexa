@@ -63,7 +63,8 @@ export function DueView({ ym, curYm, today, K, F, bills, templates, vendorName, 
   const fmax = Math.max(1, ...fc.map((x) => Math.max(x.total, x.budget ?? 0)));
 
   // A recurring bill with no vendor has the fallback detail 'Recurring' from monthItems(); that word is ours, a vendor name isn't.
-  const det = (i: DueItem) => (i.billId === null && i.detail === 'Recurring' ? t('Recurring') : i.detail);
+  // Use the flag, not the text, so a vendor actually named "Recurring" keeps its name (audit on #228).
+  const det = (i: DueItem) => (i.noVendor ? t('Recurring') : i.detail);
   const shown = items.filter((i) => (F === 'unpaid' ? i.leftCents > 0 : F === 'paid' ? i.leftCents === 0 : true));
   const row = (i: DueItem) => (
     <li key={i.id} className="flex items-center gap-3 rounded-[14px] bg-card px-3.5 py-3 shadow-[var(--shadow-card)]">

@@ -88,7 +88,6 @@
  "src/app/app/staff/stubs/page.tsx",
  "src/app/app/staff/week-fields.tsx",
  "src/app/app/upkeep/page.tsx",
- "src/app/app/vendors/page.tsx",
  "src/app/invite/[token]/page.tsx",
  "src/components/data/trend-chart.tsx",
  "src/components/marketing/feature-grid.tsx",

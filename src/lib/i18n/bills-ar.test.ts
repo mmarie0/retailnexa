@@ -6,6 +6,7 @@ import { visibleMore } from '@/app/app/nav';
 import { FREQS } from '@/app/app/bills/reps/page';
 import { FREQ } from '@/app/app/bills/recurring/page';
 import { QUICK_FIXED } from '@/lib/bills/due';
+import { PAY_METHODS, SORTS } from '@/app/app/vendors/page';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
 const BUILT_IN_CODE = [
@@ -37,8 +38,12 @@ describe('Bills in Arabic (#221 batch 2)', () => {
   it('invoices: text chosen in code has Arabic (batch 4)', () => {
     expect(['Review', 'Edit details', 'Upload photos or PDFs of your vendor invoices above.', 'Someone with upload rights can add invoices.', '1 invoice'].filter((k) => !(k in AR))).toEqual([]);
   });
+  it('vendors: payment methods, sort labels and text chosen in code have Arabic (batch 5)', () => {
+    const keys = [...Object.values(PAY_METHODS), ...SORTS.map(([, l]) => l), 'Add your first supplier below.', 'An owner or admin can add vendors.', 'Payment method not set', 'No contact details on file.', 'Rep schedule: which days each vendor comes', '1 vendor'];
+    expect(keys.filter((k) => !(k in AR))).toEqual([]);
+  });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
-    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx'])
+    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx', 'src/app/app/vendors/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
   });
   it('Due bars place budget markers from the inline start, so they mirror in Arabic (audit on #227)', () => {
@@ -47,7 +52,11 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     expect(src.match(/insetInlineStart:/g)?.length).toBe(2);
   });
   it('the "Recurring" fallback for a recurring bill with no vendor is translated', () => {
-    expect(fs.readFileSync('src/app/app/bills/due-view.tsx', 'utf8')).toContain("t('Recurring')");
+    const src = fs.readFileSync('src/app/app/bills/due-view.tsx', 'utf8');
+    expect(src).toContain("t('Recurring')");
+    // The fallback is chosen by the noVendor flag, never by matching the display text (audit on #228).
+    expect(src).toContain('i.noVendor');
+    expect(src).not.toMatch(/detail === 'Recurring'/);
     expect('Recurring' in AR).toBe(true);
   });
   it('“Bill” reads as plain فاتورة', () => {
