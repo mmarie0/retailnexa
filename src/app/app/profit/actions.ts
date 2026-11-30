@@ -67,14 +67,14 @@ export async function savePartners(_p: ActionState, form: FormData): Promise<Act
       const name = String(form.get(`name-${i}`) ?? '').trim();
       if (!name) continue;
       const pct = Number(String(form.get(`pct-${i}`) ?? '').replace('%', '').trim());
-      if (!Number.isFinite(pct) || pct < 0 || pct > 100 || Math.round(pct * 100) !== pct * 100) return fail(`${name}: share is 0 to 100 percent, two decimals at most.`);
+      if (!Number.isFinite(pct) || pct < 0 || pct > 100 || Math.round(pct * 100) !== pct * 100) return fail((await getT())('{v0}: share is 0 to 100 percent, two decimals at most.', { v0: name }));
       const id = String(form.get(`id-${i}`) ?? '');
       rows.push({ id: z.string().uuid().safeParse(id).success ? id : null, name: name.slice(0, 80), pct, active: form.get(`active-${i}`) === 'on' });
     }
     const names = rows.map((r) => r.name.trim().toLowerCase());
     if (new Set(names).size !== names.length) return fail('Each partner needs a different name.');
     const total = rows.filter((r) => r.active).reduce((a, r) => a + Math.round(r.pct * 100), 0);
-    if (rows.some((r) => r.active) && total !== 10000) return fail(`Active partners add up to ${(total / 100).toFixed(2)}%. They need to add up to 100%.`);
+    if (rows.some((r) => r.active) && total !== 10000) return fail((await getT())('Active partners add up to {v0}%. They need to add up to 100%.', { v0: (total / 100).toFixed(2) }));
     const { error } = await (await getSupabase()).rpc('save_partners', { p_org: g.ctx.org.id, p: rows });
     if (error) throw error;
     done();

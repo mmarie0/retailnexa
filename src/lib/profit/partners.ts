@@ -70,3 +70,6 @@ export function parseProfitSheet(rows: string[][], today: string) {
   });
   return { rows: out, errors };
 }
+
+/** How a partner share was paid (distribution_payments.method). Shown through t() (#221). */
+export const PAY_METHOD = { check: 'Check', ach: 'Bank transfer (ACH)', cash: 'Cash', zelle: 'Zelle', other: 'Other' } as const;
