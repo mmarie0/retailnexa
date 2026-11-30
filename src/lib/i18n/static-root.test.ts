@@ -13,4 +13,9 @@ describe('marketing pages stay static (#190)', () => {
     for (const f of ['src/app/app/layout.tsx', 'src/app/(auth)/layout.tsx', 'src/app/partner/layout.tsx', 'src/app/onboarding/layout.tsx', 'src/app/admin/layout.tsx', 'src/app/account/layout.tsx', 'src/app/invite/layout.tsx'])
       expect(fs.readFileSync(f, 'utf8'), f).toMatch(/<LocaleRoot>/);
   });
+  it('the Arabic font applies on first paint, before <html lang> is set after load (#216 follow-up)', () => {
+    // The server-rendered section wrapper carries lang="ar"; <html> stays lang="en" until HtmlLang runs.
+    const css = fs.readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toMatch(/\[lang='ar'\][^{]*\{[^}]*Noto Sans Arabic/);
+  });
 });

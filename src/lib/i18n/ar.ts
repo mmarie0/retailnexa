@@ -660,6 +660,7 @@ export const AR: Dict = {
   'Undo the {v0} plan payment and put it back on the schedule': 'تراجع عن دفعة الخطة بتاريخ {v0} وأعدها إلى الجدول',
   'Undo receipt': 'تراجع عن الاستلام',
   'This payment is already deposited; undo the deposit first.': 'هذه الدفعة مودعة بالفعل؛ تراجع عن الإيداع أولًا.',
+  'Only checks and cash can have their deposit undone.': 'لا يمكن التراجع عن الإيداع إلا للشيكات والنقد.',
   'Not deposited yet': 'لم يُودع بعد',
   ' · from payment plan': ' · من خطة الدفع',
   'Remove the {v0} payment': 'إزالة دفعة {v0}',

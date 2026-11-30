@@ -28,7 +28,9 @@ export async function createDemoAccounts(_p: ActionState): Promise<ActionState> 
     const made: string[] = [];
     for (const d of DEMOS) {
       // Only a demo whose seed finished counts (#188). One whose seed failed partway stays marked
-      // as a demo (so it never counts as a customer) and a fresh one is made in its place.
+      // as a demo (so it never counts as a customer) and a fresh one is made in its place. Demo
+      // businesses don't count toward the superadmin's 5-business limit (migration 1400), so
+      // leftovers can't block this; nothing is deleted automatically.
       const have = pickDemo(owned, d.type);
       let org = have?.id;
       if (!org) {
