@@ -134,6 +134,14 @@ export const AR: Dict = {
   'Partner': 'الشريك',
   'Demo': 'تجريبي',
 
+  // ---- Error and not-found pages
+  'Something went wrong': 'حدث خطأ ما',
+  'Try again': 'حاول مرة أخرى',
+  'Go to the start page': 'الذهاب إلى صفحة البداية',
+  'This page couldn’t load. Nothing you entered was lost unless you were saving. Try again; if it keeps happening, contact us and mention the reference below.': 'تعذّر تحميل هذه الصفحة. لم يُفقد شيء مما أدخلته إلا إذا كنت تحفظ في تلك اللحظة. حاول مرة أخرى؛ وإذا تكرر ذلك فتواصل معنا واذكر الرقم المرجعي أدناه.',
+  'Reference: {v0}': 'الرقم المرجعي: {v0}',
+  'Page not found': 'الصفحة غير موجودة',
+  'This page doesn’t exist, or you don’t have access to it.': 'هذه الصفحة غير موجودة، أو ليست لديك صلاحية للوصول إليها.',
   // ---- Log in, sign up, password
   'Log in': 'تسجيل الدخول',
   'Logging in…': 'جارٍ تسجيل الدخول…',
