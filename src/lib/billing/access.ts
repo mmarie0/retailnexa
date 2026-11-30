@@ -28,6 +28,8 @@ export interface AccessInput {
   now: Date;
   /** End of a staff-granted billing waiver ("billing.exempt" override), if any. Mirrors private.billing_waived. */
   billingWaivedUntil?: Date | null;
+  /** False while Stripe isn't connected: no trial or card can be promised (#198). Defaults to true. */
+  paymentsOpen?: boolean;
 }
 
 export interface Access {
@@ -68,8 +70,12 @@ export function computeAccess(input: AccessInput): Access {
   return access('full', { tone: 'info', message: `Billing is waived by RetailNexa support until ${until}.` });
 }
 
-function billingAccess({ subscription: s, now }: AccessInput): Access {
-  if (!s) return access('billing_only', { tone: 'info', message: 'Add a payment method to start your free trial.' });
+function billingAccess({ subscription: s, now, paymentsOpen = true }: AccessInput): Access {
+  if (!s) {
+    return access('billing_only', paymentsOpen
+      ? { tone: 'info', message: 'Add a payment method to start your free trial.' }
+      : { tone: 'info', message: 'Payments aren’t connected yet, so plans and free trials can’t start. Nothing is charged.' });
+  }
 
   switch (s.status) {
     case 'trialing': {

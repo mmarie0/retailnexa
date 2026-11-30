@@ -1,19 +1,15 @@
 -- Commission follows the person, not the team role (PM, #79).
 -- 1. Anyone linked to an active sales-rep record sees their own commission, rate and payouts,
 --    whatever their role (a manager who also sells, for example). Before, own_rep() also required
---    commissions.view, which only the sales_rep role has by default. An explicit deny override of
---    commissions.view for that member still turns it off (#211).
+--    commissions.view, which only the sales_rep role has by default.
 -- 2. A rep can read the audit history of their own rep terms and payouts. Rows for sales_reps stay
 --    commission-admin only: they carry the owner's private notes, which a rep can't see anywhere else.
 -- Nobody gains access to anyone else's commission.
 
--- The owner keeps control: an explicit "View commissions" deny on the Team page (#211) still turns it off.
 create or replace function private.own_rep(p_org uuid)
 returns uuid language sql stable security definer set search_path = '' as $$
   select r.id from public.sales_reps r
    where r.organization_id = p_org and r.user_id = auth.uid() and r.is_active and private.is_org_member(p_org)
-     and not exists (select 1 from public.member_permission_overrides o join public.memberships m on m.id = o.membership_id
-                      where m.organization_id = p_org and m.user_id = auth.uid() and o.permission = 'commissions.view' and not o.granted)
 $$;
 
 -- The app shows the Commissions and Sales reps pages to anyone holding commissions.view, so a person

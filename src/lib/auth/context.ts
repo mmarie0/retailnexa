@@ -1,4 +1,5 @@
 import 'server-only';
+import { paymentsOpen } from '@/lib/billing/open';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -133,7 +134,7 @@ export const getOrgContext = cache(async (): Promise<OrgContext> => {
     orgs,
     permissions: new Set(((perms.data as string[] | null) ?? []).filter(isPermission)),
     subscription,
-    access: computeAccess({ orgStatus: org.status, subscription, now, billingWaivedUntil: toDate(waiver?.expires_at ?? null) }),
+    access: computeAccess({ orgStatus: org.status, subscription, now, billingWaivedUntil: toDate(waiver?.expires_at ?? null), paymentsOpen: paymentsOpen() }),
     entitlements: entitlements(
       subscription && ['trialing', 'active', 'past_due'].includes(subscription.status) ? subscription.products : [],
       (overrides.data ?? []).map((o) => ({ feature: o.feature, enabled: o.enabled, expiresAt: toDate(o.expires_at) })),

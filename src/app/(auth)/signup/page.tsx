@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SignupForm } from '../forms';
 import { TRIAL_DAYS } from '@/lib/billing/plans';
+import { PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
 import { getT } from '@/lib/i18n/server';
 
-export const metadata: Metadata = { title: 'Start your free trial' };
+export const metadata: Metadata = { title: 'Sign up' };
 
 export default async function SignupPage({ searchParams }: PageProps<'/signup'>) {
   const t = await getT();
@@ -15,7 +16,8 @@ export default async function SignupPage({ searchParams }: PageProps<'/signup'>)
   const next = `/onboarding${plan.size ? `?${plan}` : ''}`;
   return (
     <>
-      <h1 className="text-2xl font-extrabold">{t('Start your')} {TRIAL_DAYS}{t('-day free trial')}</h1>
+      <h1 className="text-2xl font-extrabold">{paymentsOpen() ? t('Start your {v0}-day free trial', { v0: TRIAL_DAYS }) : t('Create your account')}</h1>
+      {!paymentsOpen() && <p className="mt-1 text-muted">{t(PAYMENTS_CLOSED)}</p>}
       <p className="mb-6 mt-1 text-muted">{t('Already have an account?')} <Link href="/login" className="font-semibold text-accent-strong">{t('Log in')}</Link></p>
       <SignupForm next={next} />
     </>

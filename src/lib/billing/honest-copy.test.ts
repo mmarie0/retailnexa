@@ -1,0 +1,68 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { computeAccess } from './access';
+import { PAYMENTS_CLOSED, billingStepLabel } from './copy';
+import { paymentsOpen } from './open';
+import { TRIAL_DAYS } from './plans';
+import { helpArticles } from '@/content/help';
+
+// #198: while Stripe isn't connected, nothing may promise a trial, a card checkout or a charge date.
+const STRIPE = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_RETAIL', 'STRIPE_PRICE_RETAIL_EXTRA_LOCATION', 'STRIPE_PRICE_WHOLESALE'];
+const saved = Object.fromEntries(STRIPE.map((k) => [k, process.env[k]]));
+afterEach(() => { for (const k of STRIPE) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
+const PROMISE = /trial ends|add a card|first payment|day \d+|\d+-day|nothing is charged for/i;
+
+describe('payments open or closed (#198)', () => {
+  it('payments are open only when every Stripe setting is present', () => {
+    for (const k of STRIPE) delete process.env[k];
+    expect(paymentsOpen()).toBe(false);
+    for (const k of STRIPE) process.env[k] = 'x';
+    expect(paymentsOpen()).toBe(true);
+    delete process.env.STRIPE_PRICE_WHOLESALE;
+    expect(paymentsOpen()).toBe(false);
+  });
+
+  it('a business with no subscription is not told to start a trial while payments are closed', () => {
+    const now = new Date('2026-12-01T12:00:00Z');
+    const closed = computeAccess({ orgStatus: 'active', subscription: null, now, paymentsOpen: false });
+    expect(closed.state).toBe('billing_only');
+    expect(closed.notice?.message).not.toMatch(/trial\.|payment method/i);
+    expect(closed.notice?.message).toMatch(/aren’t connected yet.*Nothing is charged/);
+    // Open (and the default) keeps today's wording.
+    expect(computeAccess({ orgStatus: 'active', subscription: null, now }).notice?.message).toBe('Add a payment method to start your free trial.');
+  });
+
+  it('help articles promise no trial or card checkout while payments are closed', () => {
+    const closed = helpArticles(false);
+    const text = closed.flatMap((a) => [a.title, a.summary, ...a.body]).join('\n');
+    expect(text).not.toMatch(PROMISE);
+    expect(text).toContain(PAYMENTS_CLOSED);
+    // Open: the trial article uses the real trial length.
+    expect(helpArticles(true).find((a) => a.slug === 'start-your-trial')!.body.join(' ')).toContain(`${TRIAL_DAYS}-day trial`);
+    expect(closed.map((a) => a.slug)).toEqual(helpArticles(true).map((a) => a.slug));
+  });
+
+  it('no screen hard-codes the trial length; it comes from TRIAL_DAYS', () => {
+    const hits: string[] = [];
+    const walk = (d: string) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.tsx?$/.test(e.name) && !/\.test\.|i18n\/ar\.ts$/.test(p)) {
+          const s = fs.readFileSync(p, 'utf8');
+          if (/\b\d+-day (free )?trial|charged for \d+ days|\d+ days after a failed payment/i.test(s)) hits.push(path.relative(process.cwd(), p));
+        }
+      }
+    };
+    walk(path.join(process.cwd(), 'src'));
+    expect(hits).toEqual([]);
+  });
+
+  it('the overview checklist promises no trial while payments are closed', () => {
+    expect(billingStepLabel(false)).not.toMatch(/trial/i);
+    expect(billingStepLabel(true)).toBe('Choose a plan and start your trial');
+    const page = fs.readFileSync(path.join(process.cwd(), 'src/app/app/page.tsx'), 'utf8');
+    expect(page).not.toContain("'Choose a plan and start your trial'");
+  });
+});

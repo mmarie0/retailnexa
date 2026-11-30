@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { paymentsOpen } from '@/lib/billing/open';
 import Link from 'next/link';
 import { LoginForm } from '../forms';
 import { safeNext } from '@/lib/auth/redirect';
@@ -20,7 +21,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   return (
     <>
       <h1 className="text-2xl font-extrabold">{t('Log in')}</h1>
-      <p className="mb-6 mt-1 text-muted">{t('New here?')} <Link href="/signup" className="font-semibold text-accent-strong">{t('Start a free trial')}</Link></p>
+      <p className="mb-6 mt-1 text-muted">{t('New here?')} <Link href="/signup" className="font-semibold text-accent-strong">{paymentsOpen() ? t('Start a free trial') : t('Create your account')}</Link></p>
       {error && <div className="mb-4"><Notice tone={sp.error === 'confirmed_elsewhere' ? 'good' : 'warning'}>{error}</Notice></div>}
       <LoginForm next={safeNext(sp.next)} />
     </>

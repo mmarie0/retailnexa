@@ -39,7 +39,9 @@ export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { 
       <div className="rounded-xl bg-soft p-4">
         <p className="num text-2xl font-extrabold">{formatMoney(total)}<span className="text-base font-medium text-muted"> /month + tax</span></p>
         <p className="mt-1 text-sm text-muted">
-          {trialEligible
+          {!paymentsReady
+            ? 'Prices once payments open. You can’t start a plan here yet.'
+            : trialEligible
             ? `You pay $0 today. Your first payment is taken when your ${TRIAL_DAYS}-day trial ends unless you cancel first.`
             : 'Your first payment is taken today. The free trial is available once per owner.'}
         </p>
