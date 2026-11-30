@@ -11,6 +11,11 @@ import { UPLOAD_ERRORS } from '@/app/app/bills/invoices/uploader';
 import { LABEL as AGING_LABEL } from '@/app/app/bills/aging/page';
 import { STATUS as BALANCE_STATUS } from '@/app/app/bills/balances/page';
 import { DIRECTION_LABEL, METHODS } from '@/lib/bills/balances';
+import { STATUS as BANK_STATUS } from '@/app/app/bank/page';
+import { TABS as BANK_TABS } from '@/app/app/bank/tabs';
+import { ROW_ERRORS, rowError } from '@/app/app/bank/statement-importer';
+import { BANK_FIELDS } from '@/lib/bank/import';
+import { makeT } from './config';
 import { HELP as MOVE_HELP, KIND_LABEL as MOVE_KIND } from '@/app/app/deposits/movement-form';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
@@ -65,6 +70,19 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     const keys = [...Object.values(MOVE_KIND), ...Object.values(MOVE_HELP), ...fromAction, 'Card sales settled', 'Amount', 'Taken from', 'Put into'];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
+  it('bank: tabs, statuses, import columns, row errors and action messages have Arabic (batch 7)', () => {
+    const src = fs.readFileSync('src/app/app/bank/actions.ts', 'utf8');
+    const fromAction = [...src.matchAll(/(?:fail|done|min\(1,|max\(2000,)\s*\(?'([^']+)'/g)].map((m) => m[1]);
+    expect(fromAction.length).toBeGreaterThanOrEqual(8);
+    const keys = [...BANK_TABS.map((x) => x.label), ...Object.values(BANK_STATUS).map((x) => x.label), ...BANK_FIELDS.map((f) => f.label), ...ROW_ERRORS, ...fromAction,
+      'That file is larger than 3 MB. Export a shorter date range.', 'That file has no data rows.', 'No bank payments this month', 'No checks this month', 'Outstanding 1 day', 'No fee yet', 'All accounted for', 'Imported 1 line', 'Import 1 line', '1 day apart', 'Money in from…', 'Money out for…'];
+    expect(keys.filter((k) => !(k in AR))).toEqual([]);
+  });
+  it('bank: a row error with a value keeps the value and translates the words', () => {
+    const t = makeT(AR);
+    expect(rowError(t, '“13/45/2026” is not a date')).toBe('«13/45/2026» ليس تاريخًا');
+    expect(rowError(t, 'amount is zero')).toBe(AR['amount is zero']);
+  });
   it('invoices: review/discard messages have Arabic, and the file link says "Open file", not the status word "Open" (audit on #229)', () => {
     const src = fs.readFileSync('src/app/app/bills/invoices/actions.ts', 'utf8');
     const msgs = [...src.matchAll(/(?:ok|fail)\('([^']+)'/g), ...src.matchAll(/\? '([^']+)' : '([^']+)'/g)].flatMap((m) => m.slice(1));
@@ -75,7 +93,7 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     expect(page).not.toContain("t('Open')");
   });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
-    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx', 'src/app/app/vendors/page.tsx', 'src/app/app/bills/balances/page.tsx', 'src/app/app/deposits/page.tsx'])
+    for (const f of ['src/app/app/bills/due-view.tsx', 'src/app/app/bills/due-client.tsx', 'src/app/app/bills/reps/page.tsx', 'src/app/app/bills/statements/page.tsx', 'src/app/app/bills/recurring/page.tsx', 'src/app/app/bills/invoices/page.tsx', 'src/app/app/vendors/page.tsx', 'src/app/app/bills/balances/page.tsx', 'src/app/app/deposits/page.tsx', 'src/app/app/bank/page.tsx', 'src/app/app/bank/checks/page.tsx', 'src/app/app/bank/card-deposits/page.tsx'])
       expect(fs.readFileSync(f, 'utf8').match(/toLocaleDateString\('en-US'/g), f).toBeNull();
   });
   it('Due bars place budget markers from the inline start, so they mirror in Arabic (audit on #227)', () => {
