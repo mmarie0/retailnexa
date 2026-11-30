@@ -59,7 +59,6 @@
  "src/app/app/bills/list/page.tsx",
  "src/app/app/bills/new/bill-form.tsx",
  "src/app/app/bills/new/page.tsx",
- "src/app/app/bills/recurring/page.tsx",
  "src/app/app/bills/statements/[id]/page.tsx",
  "src/app/app/customize/page.tsx",
  "src/app/app/deposits/movement-form.tsx",
