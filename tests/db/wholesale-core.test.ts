@@ -163,6 +163,19 @@ describe('wholesale core (W1)', () => {
     await expectDenied(call(owner, 'set_item_image', [org, item, path], ['uuid', 'uuid', 'text']), /upload the photo first/);
     expect((await as(rep, `select name from storage.objects where bucket_id = 'item-images'`)).length).toBe(1);
     expect(await as(viewer, `select name from storage.objects where bucket_id = 'item-images'`)).toEqual([]);
+    // #187: a replaced photo can be deleted by a catalog manager; the photo in use can't; reps and other businesses can't delete.
+    const path2 = `${org}/${item2}/00000000-0000-4000-8000-000000000003.jpg`;
+    await as(owner, `insert into storage.objects (bucket_id, name) values ('item-images', $1)`, [path2]);
+    await call(owner, 'set_item_image', [org, item2, path2], ['uuid', 'uuid', 'text']);
+    const del = (u: TestUser, name: string) => as(u, `delete from storage.objects where bucket_id = 'item-images' and name = $1 returning name`, [name]);
+    expect(await del(rep, path)).toEqual([]);
+    expect(await del(owner, path2)).toEqual([]);
+    expect(await del(outsider, path)).toEqual([]);
+    expect(await del(owner, path)).toEqual([{ name: path }]);
+    // Removing the photo frees it for deletion too.
+    await call(owner, 'set_item_image', [org, item2, null], ['uuid', 'uuid', 'text']);
+    expect(await del(owner, path2)).toEqual([{ name: path2 }]);
+    expect(await sys(`select name from storage.objects where bucket_id = 'item-images' and name like $1`, [`${org}/${item2}/%`])).toEqual([]);
     // Popularity: invoiced quantities (not void), visible to reps without invoice access.
     const pop = await as<{ item_id: string; qty: string }>(rep, `select item_id, qty from public.item_popularity($1)`, [org]);
     expect(pop.map((r) => [r.item_id, Number(r.qty)]).sort()).toEqual([[item, 12], [item2, 2]].sort());
