@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { computeAccess } from './access';
-import { PAYMENTS_CLOSED } from './copy';
+import { PAYMENTS_CLOSED, billingStepLabel } from './copy';
 import { paymentsOpen } from './open';
 import { TRIAL_DAYS } from './plans';
 import { helpArticles } from '@/content/help';
@@ -57,5 +57,12 @@ describe('payments open or closed (#198)', () => {
     };
     walk(path.join(process.cwd(), 'src'));
     expect(hits).toEqual([]);
+  });
+
+  it('the overview checklist promises no trial while payments are closed', () => {
+    expect(billingStepLabel(false)).not.toMatch(/trial/i);
+    expect(billingStepLabel(true)).toBe('Choose a plan and start your trial');
+    const page = fs.readFileSync(path.join(process.cwd(), 'src/app/app/page.tsx'), 'utf8');
+    expect(page).not.toContain("'Choose a plan and start your trial'");
   });
 });

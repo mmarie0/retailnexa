@@ -190,6 +190,11 @@ export const AR: Dict = {
 
   // ---- Retail overview
   'Customize this page': 'تخصيص هذه الصفحة',
+  'Choose a plan and start your trial': 'اختر خطة وابدأ فترتك التجريبية',
+  'Check your billing status': 'راجع حالة الفوترة',
+  'Add your locations ({n} so far)': 'أضف فروعك ({n} حتى الآن)',
+  'Invite your team': 'ادعُ فريقك',
+  'Review what each role can see': 'راجع ما يمكن لكل دور رؤيته',
   'Your Overview is empty.': 'صفحة النظرة العامة فارغة.',
   'Add some boxes': 'أضف بعض المربعات',
   'Quick actions': 'إجراءات سريعة',

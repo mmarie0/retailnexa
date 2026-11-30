@@ -5,6 +5,8 @@ import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { Badge, Card, Eyebrow, Notice, cx } from '@/components/ui';
 import { ROLE_LABELS } from '@/lib/auth/permissions';
 import { formatMoney } from '@/lib/billing/plans';
+import { billingStepLabel } from '@/lib/billing/copy';
+import { paymentsOpen } from '@/lib/billing/open';
 import { todayIn } from '@/lib/time';
 import { salesWindows, summarizeBills, summarizeSales } from '@/lib/dashboard/summary';
 import {
@@ -62,10 +64,11 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
   const range = rangeFor(sp.r, today, sp.from, sp.to);
 
   const steps = [
-    { done: !!ctx.subscription, label: 'Choose a plan and start your trial', href: '/app/billing', show: can(ctx, 'billing.manage') },
-    { done: (locations ?? 0) > 0, label: `Add your locations (${locations ?? 0} so far)`, href: '/app/settings/locations', show: can(ctx, 'locations.manage') },
-    { done: (members ?? 0) > 1, label: 'Invite your team', href: '/app/settings/team', show: can(ctx, 'members.manage') },
-    { done: false, label: 'Review what each role can see', href: '/help/roles-and-permissions', show: can(ctx, 'roles.manage') },
+    // While payments are closed a business only gets here with a billing waiver, so it counts as done (#198).
+    { done: !!ctx.subscription || (!paymentsOpen() && ctx.access.canWrite), label: t(billingStepLabel(paymentsOpen())), href: '/app/billing', show: can(ctx, 'billing.manage') },
+    { done: (locations ?? 0) > 0, label: t('Add your locations ({n} so far)', { n: locations ?? 0 }), href: '/app/settings/locations', show: can(ctx, 'locations.manage') },
+    { done: (members ?? 0) > 1, label: t('Invite your team'), href: '/app/settings/team', show: can(ctx, 'members.manage') },
+    { done: false, label: t('Review what each role can see'), href: '/help/roles-and-permissions', show: can(ctx, 'roles.manage') },
   ].filter((s) => s.show);
   const visibleAnnouncements = (announcements ?? []).filter((a) => !a.audience || a.audience === ctx.org.businessType || ctx.org.businessType === 'both');
   const monthName = new Date(`${today}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long' });
