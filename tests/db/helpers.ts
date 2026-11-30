@@ -82,6 +82,19 @@ export async function createOrg(
   return row.id;
 }
 
+/**
+ * Fixture: another unpaid business for an owner who already has one, as owners could make before #199
+ * (create_organization now refuses it). The owner is a platform admin only for the duration of the call.
+ */
+export async function createLegacyUnpaidOrg(owner: TestUser, name: string, type: 'retail' | 'wholesale' | 'both' = 'retail') {
+  await sys(`insert into public.platform_admins (user_id, role, mfa_required) values ($1, 'support', false)`, [owner.id]);
+  try {
+    return await createOrg(owner, name, type, { subscribe: false });
+  } finally {
+    await sys(`delete from public.platform_admins where user_id = $1`, [owner.id]);
+  }
+}
+
 /** Superuser fixture: give an org a subscription in a given state (bypasses Stripe). */
 export async function setSubscription(
   org: string, status: string,

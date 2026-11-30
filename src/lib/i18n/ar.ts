@@ -861,4 +861,6 @@ export const AR: Dict = {
   'Tick the box to confirm you paid this amount.': 'حدد المربع لتأكيد أنك دفعت هذا المبلغ.',
   'Confirm the payout': 'أكّد الدفعة',
   'refresh the page and try again': 'حدّث الصفحة وحاول مرة أخرى',
+  'Finish setting up billing for {v0} before adding another business.': 'أكمل إعداد الفوترة لـ {v0} قبل إضافة نشاط تجاري آخر.',
+  'your other business': 'نشاطك التجاري الآخر',
 };

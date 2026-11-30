@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { as, sys, createUser, createOrg, addMember, expectDenied, closeDb, type TestUser } from './helpers';
+import { as, sys, createUser, createOrg, createLegacyUnpaidOrg, addMember, expectDenied, closeDb, type TestUser } from './helpers';
 
 const service = { kind: 'service' as const };
 let owner: TestUser, mgrA: TestUser, mgrAB: TestUser;
@@ -46,7 +46,7 @@ describe('#80 a blocked checkout never releases the trial claim', () => {
   it('keeps the claim while another checkout holds the lock or a session exists', async () => {
     const u = await createUser('ssd-trial');
     const X = await createOrg(u, 'Trial X', 'retail', { subscribe: false });
-    const Y = await createOrg(u, 'Trial Y', 'retail', { subscribe: false });
+    const Y = await createLegacyUnpaidOrg(u, 'Trial Y');
     await sys(`insert into public.billing_accounts (organization_id, stripe_customer_id) values ($1, 'cus_ssd_x')`, [X]);
     expect((await as<{ h: string }>(service, `select public.claim_trial($1, $2) as h`, [u.id, X]))[0].h).toBe(X);
     // request 1 holds the checkout lock; request 2 (double-click) is blocked and tries to release
