@@ -341,6 +341,7 @@ export const AR: Dict = {
   'Open orders': 'الطلبات المفتوحة',
   'Stock on hand': 'المخزون المتوفر',
   'At cost · {v0} at price': 'بالتكلفة · {v0} بسعر البيع',
+  'At wholesale price': 'بسعر الجملة',
   'GP {v0} · {v1}% margin': 'إجمالي الربح {v0} · هامش {v1}%',
   'No invoices yet': 'لا توجد فواتير بعد',
   'No invoices yet.': 'لا توجد فواتير بعد.',
@@ -863,4 +864,5 @@ export const AR: Dict = {
   'refresh the page and try again': 'حدّث الصفحة وحاول مرة أخرى',
   'Finish setting up billing for {v0} before adding another business.': 'أكمل إعداد الفوترة لـ {v0} قبل إضافة نشاط تجاري آخر.',
   'your other business': 'نشاطك التجاري الآخر',
+  'this form was already used for another payout; refresh the page and try again': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى',
 };

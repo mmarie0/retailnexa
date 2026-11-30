@@ -5,7 +5,7 @@ import { committed, reorderSuggestion, scheduleGroups, standing, stockValue, wit
 import { fmtDate } from '../bills/format';
 import { Stat } from '../_dashboard/tiles';
 import { Icon } from '../app-shell';
-import { loadCustomers, loadExpected, loadItems, loadOpenLines, loadOrders, loadReceivables } from './_data';
+import { canSeeCost, loadCustomers, loadExpected, loadItems, loadOpenLines, loadOrders, loadReceivables } from './_data';
 import { OrderBadge, money, money0 } from './_ui';
 import { getT } from '@/lib/i18n/server';
 
@@ -63,7 +63,9 @@ export async function WholesaleOverview({ ctx, today, compact = false }: { ctx: 
         {see.money && <Stat block="blue" label={t('Owed to you')} value={money0(owed)} sub={overdue ? t('{v0} overdue', { v0: money0(overdue) }) : t('Nothing overdue')} href="/app/wholesale/invoices" />}
         {see.money && <Stat label={t('Sales this month')} value={money0(sales)} sub={sales ? t('GP {v0} · {v1}% margin', { v0: money0(gp), v1: pct(gp, sales) ?? 0 }) : t('No invoices yet')} />}
         {see.orders && <Stat label={t('Open orders')} value={String(toShip.length)} sub={t('{v0} quote{v1}', { v0: openOrders.length - toShip.length, v1: openOrders.length - toShip.length === 1 ? '' : 's' })} href="/app/wholesale/orders" />}
-        {see.stock && <Stat label={t('Stock on hand')} value={money0(value.cost)} sub={t('At cost · {v0} at price', { v0: money0(value.price) })} href="/app/wholesale/inventory" />}
+        {see.stock && (canSeeCost(ctx)
+          ? <Stat label={t('Stock on hand')} value={money0(value.cost)} sub={t('At cost · {v0} at price', { v0: money0(value.price) })} href="/app/wholesale/inventory" />
+          : <Stat label={t('Stock on hand')} value={money0(value.price)} sub={t('At wholesale price')} href="/app/wholesale/inventory" />)}
       </div>
       {rec.truncated && <p className="text-sm text-muted">{t('Showing the first 20,000 invoices or payments; totals may be low.')}</p>}
 
