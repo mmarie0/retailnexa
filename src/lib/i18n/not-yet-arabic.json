@@ -54,7 +54,6 @@
  "src/app/app/bills/[id]/page.tsx",
  "src/app/app/bills/aging/page.tsx",
  "src/app/app/bills/balances/page.tsx",
- "src/app/app/bills/invoices/page.tsx",
  "src/app/app/bills/invoices/uploader.tsx",
  "src/app/app/bills/list/page.tsx",
  "src/app/app/bills/new/bill-form.tsx",

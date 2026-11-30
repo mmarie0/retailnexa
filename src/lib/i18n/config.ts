@@ -44,4 +44,4 @@ export function tn(t: T, l: Locale, n: number, one: string, other: string): stri
 }
 
 /** Every `other` key passed to tn(): each needs all AR_PLURALS forms in ar.ts. */
-export const PLURAL_KEYS = ['{n} days with sales', '{n} items due', '{n} orders due', '{n} bills due', '{n} items', '{n} orders', '{n} bills', '{n} lines', '{n} recurring bills are due.'] as const;
+export const PLURAL_KEYS = ['{n} days with sales', '{n} items due', '{n} orders due', '{n} bills due', '{n} items', '{n} orders', '{n} bills', '{n} lines', '{n} recurring bills are due.', '{n} invoices'] as const;
