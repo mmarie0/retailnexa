@@ -1310,4 +1310,14 @@ export const AR: Dict = {
   'Orders (merchandise)': 'الطلبيات (بضائع)',
   'Bills (rent, utilities, services)': 'الفواتير (الإيجار والمرافق والخدمات)',
   'Notes': 'ملاحظات',
+  // #221 batch 5: invoice uploader.
+  'Upload invoices': 'رفع الفواتير',
+  'Photos or PDFs, up to 10 MB each, 25 at a time.': 'صور أو ملفات PDF، حتى 10 ميغابايت لكل ملف، و25 ملفًا في المرة.',
+  'Uploaded': 'تم الرفع',
+  'Waiting': 'في الانتظار',
+  'Only photos (JPEG, PNG, WebP, HEIC) and PDFs': 'الصور (JPEG وPNG وWebP وHEIC) وملفات PDF فقط',
+  'Bigger than 10 MB': 'أكبر من 10 ميغابايت',
+  'The upload didn’t go through. Try again.': 'لم يكتمل الرفع. حاول مرة أخرى.',
+  'You don’t have permission to upload invoices.': 'ليست لديك صلاحية رفع الفواتير.',
+  'Upload a photo (JPEG, PNG, WebP, HEIC) or a PDF up to 10 MB.': 'ارفع صورة (JPEG أو PNG أو WebP أو HEIC) أو ملف PDF حتى 10 ميغابايت.',
 };

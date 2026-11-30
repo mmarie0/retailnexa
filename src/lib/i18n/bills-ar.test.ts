@@ -7,6 +7,7 @@ import { FREQS } from '@/app/app/bills/reps/page';
 import { FREQ } from '@/app/app/bills/recurring/page';
 import { QUICK_FIXED } from '@/lib/bills/due';
 import { PAY_METHODS, SORTS } from '@/app/app/vendors/page';
+import { UPLOAD_ERRORS } from '@/app/app/bills/invoices/uploader';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
 const BUILT_IN_CODE = [
@@ -40,6 +41,12 @@ describe('Bills in Arabic (#221 batch 2)', () => {
   });
   it('vendors: payment methods, sort labels and text chosen in code have Arabic (batch 5)', () => {
     const keys = [...Object.values(PAY_METHODS), ...SORTS.map(([, l]) => l), 'Add your first supplier below.', 'An owner or admin can add vendors.', 'Payment method not set', 'No contact details on file.', 'Rep schedule: which days each vendor comes', '1 vendor'];
+    expect(keys.filter((k) => !(k in AR))).toEqual([]);
+  });
+  it('invoice uploader: its own errors and the upload action’s messages have Arabic (batch 5)', () => {
+    const fromAction = [...fs.readFileSync('src/app/app/bills/invoices/actions.ts', 'utf8').matchAll(/message: '([^']+)'/g)].map((m) => m[1]);
+    expect(fromAction.length).toBeGreaterThanOrEqual(2);
+    const keys = [...UPLOAD_ERRORS, ...fromAction, 'Uploaded', 'Uploading…', 'Waiting', 'Upload invoices', 'Your account is read-only right now, so changes can’t be saved. Check the billing page.'];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
   it('Due dates and month names follow the language, not a fixed en-US', () => {
