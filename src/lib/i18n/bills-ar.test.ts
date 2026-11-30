@@ -16,7 +16,7 @@ import { STATUS as BANK_STATUS } from '@/app/app/bank/page';
 import { TABS as BANK_TABS } from '@/app/app/bank/tabs';
 import { ROW_ERRORS, rowError } from '@/app/app/bank/statement-importer';
 import { BANK_FIELDS } from '@/lib/bank/import';
-import { tn } from './config';
+import { ltr, tn } from './config';
 import { parseLines as parseLinesAr } from '@/lib/bills/balances';
 import { FILTERS as LIST_FILTERS } from '@/app/app/bills/list/page';
 import { STATUS_LABEL as BILL_STATUS } from '@/app/app/bills/format';
@@ -155,10 +155,23 @@ describe('Bills in Arabic (#221 batch 2)', () => {
   it('every Eyebrow drops letter-spacing and uppercase in RTL, since spacing breaks Arabic letter joining (audit Low on #233)', () => {
     expect(fs.readFileSync('src/components/ui.tsx', 'utf8')).toMatch(/function Eyebrow[\s\S]{0,200}rtl:normal-case rtl:tracking-normal/);
   });
-  it('Bank tabs stay on one row and scroll at 390px instead of wrapping a label (QA Low on #234)', () => {
-    const src = fs.readFileSync('src/app/app/bank/tabs.tsx', 'utf8');
-    expect(src).toContain('overflow-x-auto');
-    expect(src).toContain('whitespace-nowrap');
-    expect(src).not.toContain('flex-wrap');
+  it('Bank, Profit, Accounting and Bill status tabs stay on one row and scroll at 390px instead of wrapping a label (QA Lows on #234, #236)', () => {
+    const css = fs.readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toMatch(/\.pill-row \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
+    expect(css).toMatch(/\.pill-row > \* \{[^}]*white-space: nowrap;/);
+    for (const f of ['src/app/app/bank/tabs.tsx', 'src/app/app/profit/tabs.tsx', 'src/app/app/accounting/nav.tsx', 'src/app/app/bills/list/page.tsx']) {
+      const nav = fs.readFileSync(f, 'utf8').match(/<nav [^>]*className="([^"]+)"/)![1];
+      expect(nav, f).toContain('pill-row');
+      expect(nav, f).not.toContain('flex-wrap');
+    }
+  });
+  it('Profit: Calculator amounts stay in one LTR piece inside Arabic text, and the Report picker has a clear label (QA Lows on #236)', () => {
+    const t = makeT(AR);
+    expect(t('You’re {v0} short of what’s set aside.', { v0: ltr('$0.00') })).toContain('\u2066$0.00\u2069');
+    const calc = fs.readFileSync('src/app/app/profit/calculator/page.tsx', 'utf8');
+    expect(calc).toContain('v1: ltr(formatMoney(nextMonthEarlyBills))');
+    expect(calc).toContain('{ v0: ltr(formatMoney(sched)), v1: ltr(formatMoney(paid.cents)) }');
+    expect(fs.readFileSync('src/app/app/profit/report/page.tsx', 'utf8')).toContain("label={t('Report for')}");
+    expect(AR['Report for'].length).toBeGreaterThan(4);
   });
 });

@@ -52,7 +52,7 @@ export default async function ReportPage({ searchParams }: PageProps<'/app/profi
       <ProfitTabs active="/app/profit/report" />
       <form action="/app/profit/report" className="no-print flex flex-wrap items-end gap-2">
         <Field label={t('Year')} htmlFor="r-y"><Select id="r-y" name="y" defaultValue={String(year)}>{[0, 1, 2, 3].map((i) => <option key={i} value={thisYear - i}>{thisYear - i}</option>)}</Select></Field>
-        <Field label={t('For')} htmlFor="r-p"><Select id="r-p" name="partner" defaultValue={one?.id ?? ''}><option value="">{t('Whole business')}</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
+        <Field label={t('Report for')} htmlFor="r-p"><Select id="r-p" name="partner" defaultValue={one?.id ?? ''}><option value="">{t('Whole business')}</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
         <SubmitButton variant="secondary">{t('Show')}</SubmitButton>
         <PrintButton label={t('Print or save as PDF')} />
       </form>

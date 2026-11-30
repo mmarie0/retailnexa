@@ -146,3 +146,9 @@ body:has(main [data-fab-hide], main details[open] form, main form :focus, main #
    uses it; :lang(ar) body covers anything portaled to <body> once <html lang> is set after load (#216). */
 [lang='ar'], :lang(ar) body { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, var(--font-sans, system-ui), sans-serif; }
 [dir='rtl'] .rtl-flip { transform: scaleX(-1); }
+
+/* Tab pills (Profit, Bank, Accounting, Bill status): one row that scrolls sideways on narrow phones
+   instead of wrapping a label inside its pill (QA Lows on #234 and #236). */
+.pill-row { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.pill-row::-webkit-scrollbar { display: none; }
+.pill-row > * { flex-shrink: 0; white-space: nowrap; }

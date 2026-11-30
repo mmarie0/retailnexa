@@ -54,7 +54,7 @@ export default async function BillsPage({ searchParams }: PageProps<'/app/bills/
           <Card><p className="text-sm text-muted">{t('Overdue')}</p><p className={cx('num text-2xl font-bold', overdueTotal > 0 && 'text-late')}>{formatMoney(overdueTotal)}</p></Card>
         </div>
       )}
-      <nav aria-label={t('Bill status')} className="flex flex-wrap gap-1 self-start rounded-full bg-soft p-1">
+      <nav aria-label={t('Bill status')} className="pill-row gap-1 self-start rounded-full bg-soft p-1">
         {FILTERS.map((f) => (
           <Link key={f.key} href={`/app/bills/list?status=${f.key}`} aria-current={f.key === filter.key ? 'page' : undefined}
             className={cx('rounded-full px-3.5 py-1.5 text-sm font-semibold', f.key === filter.key ? 'bg-card text-ink shadow-[var(--shadow-card)]' : 'text-muted hover:text-ink')}>
