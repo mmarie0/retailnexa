@@ -864,6 +864,8 @@ export const AR: Dict = {
   'Tick the box to confirm you paid this amount.': 'حدد المربع لتأكيد أنك دفعت هذا المبلغ.',
   'Confirm the payout': 'أكّد الدفعة',
   'refresh the page and try again': 'حدّث الصفحة وحاول مرة أخرى',
+  'Finish setting up billing for {v0} before adding another business.': 'أكمل إعداد الفوترة لـ {v0} قبل إضافة نشاط تجاري آخر.',
+  'your other business': 'نشاطك التجاري الآخر',
   'Step 1 of 2. Next you’ll choose a plan and add a card. Nothing is charged for {v0} days.': 'الخطوة 1 من 2. بعد ذلك تختار خطة وتضيف بطاقة. لن يُخصم أي مبلغ لمدة {v0} أيام.',
   'Step 1 of 2. Paid plans and free trials aren’t open yet, so you won’t be asked for a card and nothing is charged.': 'الخطوة 1 من 2. الخطط المدفوعة والتجربة المجانية غير متاحة بعد، لذلك لن نطلب منك بطاقة ولن يُخصم أي مبلغ.',
   'Start your {v0}-day free trial': 'ابدأ تجربتك المجانية لمدة {v0} أيام',

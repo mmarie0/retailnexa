@@ -33,7 +33,13 @@ export async function createOrganization(_p: ActionState, form: FormData): Promi
     p_location_name: parsed.data.location_name || null,
     p_timezone: parsed.data.timezone,
   });
-  if (error) return fail(friendlyError(error));
+  if (error) {
+    // #199: another business waits until the ones you own are paid, trialing or waived; name the one to fix.
+    if (error.code === '55000' && /finish setting up billing/.test(error.message)) {
+      return fail(t('Finish setting up billing for {v0} before adding another business.', { v0: error.details || t('your other business') }));
+    }
+    return fail(friendlyError(error));
+  }
   await setActiveOrgCookie(orgId as string);
   // Credit the business to the sales agent whose link brought them here (best effort; never blocks signup).
   const ref = (await cookies()).get(REF_COOKIE)?.value;
