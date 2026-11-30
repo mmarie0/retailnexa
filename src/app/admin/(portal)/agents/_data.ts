@@ -3,7 +3,7 @@ import type { AgentClient } from '@/lib/partners';
 
 /** Accounts credited to agents, shaped like agent_clients() (admin read through RLS). */
 export async function agentBooks(supabase: SupabaseClient, agentId?: string): Promise<Map<string, AgentClient[]>> {
-  let q = supabase.from('organizations').select('id, name, business_type, status, created_at, sales_agent_id, sales_agent_source, sales_agent_since, subscriptions(status, products, extra_locations, trial_end, current_period_end, cancel_at_period_end)').not('sales_agent_id', 'is', null);
+  let q = supabase.from('organizations').select('id, name, business_type, status, created_at, sales_agent_id, sales_agent_source, sales_agent_since, subscriptions(status, products, extra_locations, trial_end, current_period_end, cancel_at_period_end)').not('sales_agent_id', 'is', null).eq('is_demo', false);
   if (agentId) q = q.eq('sales_agent_id', agentId);
   const { data, error } = await q.order('created_at', { ascending: false }).limit(5000);
   if (error) throw error;
