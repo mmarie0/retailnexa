@@ -480,13 +480,14 @@ export async function recordPayout(_p: ActionState, form: FormData): Promise<Act
   const t = await getT();
   try {
     const ctx = await guard('commissions.manage'); if (isState(ctx)) return ctx;
-    const f = z.object({ rep_id: uuid, paid_on: date, method: z.enum(['check', 'cash', 'ach', 'zelle', 'payroll', 'other']), reference: text(60), note: text(300) }).safeParse(fields(form));
+    const f = z.object({ rep_id: uuid, paid_on: date, method: z.enum(['check', 'cash', 'ach', 'zelle', 'payroll', 'other']), reference: text(60), note: text(300), idempotency_key: uuid }).safeParse(fields(form));
     if (!f.success) return fail(t('Pick the rep, the date and how you paid.'));
+    if (form.get('confirm') !== 'yes') return fail(t('Tick the box to confirm you paid this amount.'), { confirm: t('Confirm the payout') });
     const amount = money(form.get('amount'));
     if (!amount) return fail(t('Amount looks like 250.00.'), { amount: 'Enter an amount' });
     const v = f.data;
     const { error } = await (await getSupabase()).rpc('record_commission_payout', {
-      p_org: ctx.org.id, p_rep: v.rep_id, p_paid_on: v.paid_on, p_amount_cents: amount, p_method: v.method, p_reference: v.reference || null, p_note: v.note || null,
+      p_org: ctx.org.id, p_rep: v.rep_id, p_paid_on: v.paid_on, p_amount_cents: amount, p_method: v.method, p_reference: v.reference || null, p_note: v.note || null, p_idempotency_key: v.idempotency_key,
     });
     if (error) throw error;
     done();

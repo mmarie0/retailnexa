@@ -7,7 +7,7 @@ import { Card, Field, Input, LinkButton, PageHeader, Select } from '@/components
 import { SubmitButton } from '@/components/submit-button';
 import { fmtQty } from '@/lib/wholesale/ledger';
 import { fmtDate } from '../../../bills/format';
-import { loadCustomers, loadOrders, loadReps, wsContext } from '../../_data';
+import { loadCustomers, loadOrders, loadRepNames, wsContext } from '../../_data';
 import { OrderBadge, money } from '../../_ui';
 import { invoiceOrder, setOrderRep, setOrderStatus, setPicked } from '../../actions';
 import { getT } from '@/lib/i18n/server';
@@ -28,7 +28,7 @@ export default async function OrderPage({ params }: PageProps<'/app/wholesale/or
   if (!o) notFound();
   const c = customers.find((x) => x.id === o.customer_id);
   const credit = (can(ctx, 'commissions.manage') || can(ctx, 'wholesale.customers.manage')) && ctx.access.canWrite;
-  const reps = credit || can(ctx, 'commissions.view') ? await loadReps(ctx.org.id) : [];
+  const reps = await loadRepNames(ctx.org.id);
   const repName = reps.find((r) => r.id === o.rep_id)?.name;
   const open = ['open', 'picking', 'ready'].includes(o.status);
   const edit = can(ctx, 'wholesale.orders.create') && ctx.access.canWrite && open;

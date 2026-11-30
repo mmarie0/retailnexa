@@ -97,7 +97,8 @@ export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
 
 export const ROLE_DEFAULTS: Record<MemberRole, readonly Permission[]> = {
   owner: ALL_PERMISSIONS,
-  admin: ALL_PERMISSIONS.filter((p) => p !== 'billing.manage' && p !== 'roles.manage'),
+  // Commission (rates, earnings, payouts) is the owner's; the owner can grant it to a member on the Team page.
+  admin: ALL_PERMISSIONS.filter((p) => p !== 'billing.manage' && p !== 'roles.manage' && p !== 'commissions.view' && p !== 'commissions.manage'),
   manager: [
     'org.view', 'members.view', 'locations.view', 'dashboard.view',
     'sales.view', 'sales.import', 'cash.view', 'cash.create',
@@ -112,7 +113,7 @@ export const ROLE_DEFAULTS: Record<MemberRole, readonly Permission[]> = {
     'bills.view', 'bills.create', 'bills.approve', 'vendors.view', 'vendors.costs_view',
     'invoices.view', 'invoices.upload', 'accounting.view', 'accounting.post', 'accounting.close',
     'bank.view', 'reports.view', 'reports.export', 'profit.view', 'payroll.view',
-    'inventory.view', 'commissions.view', 'audit.view', 'data.export', 'billing.view', 'ai.ask',
+    'inventory.view', 'audit.view', 'data.export', 'billing.view', 'ai.ask',
     'wholesale.receivables.view', 'wholesale.receivables.manage',
   ],
   sales_rep: [

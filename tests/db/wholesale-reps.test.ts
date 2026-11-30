@@ -58,13 +58,14 @@ describe('sales reps and commission', () => {
     expect(all.map((r) => [r.name, Number(r.earned_cents), Number(r.invoiced_sales_cents)])).toEqual([['Ana', 300, 3000], ['Ben', 400, 6000]]);
     const march = await summary(owner, '2026-03-01', '2026-03-31');
     expect(march.map((r) => [r.name, Number(r.earned_cents)])).toEqual([['Ana', 300], ['Ben', 0]]);
-    await as(owner, `select public.record_commission_payout($1, $2, '2026-04-30', 250, 'check', '1001', null)`, [org, rA]);
-    await expectDenied(as(mgr, `select public.record_commission_payout($1, $2, '2026-04-30', 250, 'check', null, null)`, [org, rA]));
-    await expectDenied(as(owner, `select public.record_commission_payout($1, $2, '2099-01-01', 250, 'check', null, null)`, [org, rA]), /future/);
+    await as(owner, `select public.record_commission_payout($1, $2, '2026-04-30', 250, 'check', '1001', null, gen_random_uuid())`, [org, rA]);
+    await expectDenied(as(mgr, `select public.record_commission_payout($1, $2, '2026-04-30', 250, 'check', null, null, gen_random_uuid())`, [org, rA]));
+    await expectDenied(as(owner, `select public.record_commission_payout($1, $2, '2099-01-01', 250, 'check', null, null, gen_random_uuid())`, [org, rA]), /future/);
     expect((await summary(owner)).map((r) => [r.name, Number(r.paid_out_cents), Number(r.balance_cents)])).toEqual([['Ana', 250, 50], ['Ben', 0, 400]]);
     // Ana sees only Ana, everywhere.
     expect((await summary(repUser)).map((r) => r.name)).toEqual(['Ana']);
-    expect((await as(repUser, `select name from public.sales_reps where organization_id = $1`, [org])).map((r) => r.name)).toEqual(['Ana']);
+    // Names are visible for order entry (#192); rates and terms aren't.
+    expect((await as(repUser, `select name from public.sales_rep_details($1)`, [org])).map((r) => r.name)).toEqual(['Ana']);
     expect((await as(repUser, `select amount_cents from public.commission_payouts where organization_id = $1`, [org])).length).toBe(1);
     expect(await as(rep2User, `select amount_cents from public.commission_payouts where organization_id = $1`, [org])).toEqual([]);
     expect(await as(repUser, `select * from public.rep_commission_lines($1, $2, '2026-01-01', '2026-12-31')`, [org, rB])).toEqual([]);
