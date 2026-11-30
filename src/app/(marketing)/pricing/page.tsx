@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PageIntro } from '@/components/marketing/feature-grid';
 import { PricingCalculator } from './calculator';
 import { TRIAL_DAYS } from '@/lib/billing/plans';
+import { PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
 
 export const metadata: Metadata = { title: 'Pricing' };
 
@@ -14,16 +15,17 @@ const FAQ = [
 ];
 
 export default function PricingPage() {
+  const open = paymentsOpen();
   return (
     <>
       <PageIntro title="Simple monthly pricing">
-        <p>Pick retail, wholesale or both. Every plan starts with a {TRIAL_DAYS}-day free trial.</p>
+        <p>{open ? `Pick retail, wholesale or both. Every plan starts with a ${TRIAL_DAYS}-day free trial.` : `Pick retail, wholesale or both. ${PAYMENTS_CLOSED}`}</p>
       </PageIntro>
-      <section className="mx-auto max-w-6xl px-4"><PricingCalculator /></section>
+      <section className="mx-auto max-w-6xl px-4"><PricingCalculator paymentsOpen={open} /></section>
       <section className="mx-auto max-w-3xl px-4 pt-20">
         <h2 className="text-2xl font-extrabold">Questions about billing</h2>
         <dl className="mt-6 divide-y divide-line border-y border-line">
-          {FAQ.map(([q, a]) => (
+          {FAQ.filter(([q]) => open || !q.includes('free trial')).map(([q, a]) => (
             <div key={q} className="py-5"><dt className="font-bold">{q}</dt><dd className="mt-1 text-muted">{a}</dd></div>
           ))}
         </dl>

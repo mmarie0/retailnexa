@@ -143,8 +143,6 @@ export const AR: Dict = {
   'Forgot your password?': 'نسيت كلمة المرور؟',
   'New here?': 'جديد هنا؟',
   'Start a free trial': 'ابدأ تجربة مجانية',
-  'Start your': 'ابدأ',
-  '-day free trial': ' أيام تجربة مجانية',
   'Already have an account?': 'لديك حساب بالفعل؟',
   'Your name': 'اسمك',
   'Enter your name': 'أدخل اسمك',
@@ -189,7 +187,6 @@ export const AR: Dict = {
   'Time zone': 'المنطقة الزمنية',
   'Setting up…': 'جارٍ الإعداد…',
   'Continue to billing': 'المتابعة إلى الفوترة',
-  'Step 1 of 2. Next you’ll choose a plan and add a card. Nothing is charged for 7 days.': 'الخطوة 1 من 2. بعد ذلك تختار خطة وتضيف بطاقة. لن يُخصم أي مبلغ لمدة 7 أيام.',
 
   // ---- Retail overview
   'Customize this page': 'تخصيص هذه الصفحة',
@@ -861,4 +858,11 @@ export const AR: Dict = {
   'Tick the box to confirm you paid this amount.': 'حدد المربع لتأكيد أنك دفعت هذا المبلغ.',
   'Confirm the payout': 'أكّد الدفعة',
   'refresh the page and try again': 'حدّث الصفحة وحاول مرة أخرى',
+  'Step 1 of 2. Next you’ll choose a plan and add a card. Nothing is charged for {v0} days.': 'الخطوة 1 من 2. بعد ذلك تختار خطة وتضيف بطاقة. لن يُخصم أي مبلغ لمدة {v0} أيام.',
+  'Step 1 of 2. Paid plans and free trials aren’t open yet, so you won’t be asked for a card and nothing is charged.': 'الخطوة 1 من 2. الخطط المدفوعة والتجربة المجانية غير متاحة بعد، لذلك لن نطلب منك بطاقة ولن يُخصم أي مبلغ.',
+  'Start your {v0}-day free trial': 'ابدأ تجربتك المجانية لمدة {v0} أيام',
+  'Create your account': 'أنشئ حسابك',
+  'Paid plans and free trials aren’t open yet. Nothing is charged until you choose a plan.': 'الخطط المدفوعة والتجربة المجانية غير متاحة بعد. لن يُخصم أي مبلغ حتى تختار خطة.',
+  'Add a payment method to start your free trial.': 'أضف وسيلة دفع لبدء تجربتك المجانية.',
+  'Payments aren’t connected yet, so plans and free trials can’t start. Nothing is charged.': 'الدفع غير مفعّل بعد، لذلك لا يمكن بدء الخطط أو التجربة المجانية. لن يُخصم أي مبلغ.',
 };

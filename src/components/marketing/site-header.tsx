@@ -13,7 +13,8 @@ const NAV = [
   { href: '/demo', label: 'Live demo' },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ paymentsOpen = true }: { paymentsOpen?: boolean }) {
+  const cta = paymentsOpen ? 'Start free trial' : 'Create your account';
   const path = usePathname();
   const [open, setOpen] = useState(false);
   return (
@@ -30,7 +31,7 @@ export function SiteHeader() {
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
           <Link href="/login" className={buttonClass('ghost', 'sm')}>Log in</Link>
-          <Link href="/signup" className={buttonClass('primary', 'sm')}>Start free trial</Link>
+          <Link href="/signup" className={buttonClass('primary', 'sm')}>{cta}</Link>
         </div>
         <button className={cx(buttonClass('secondary', 'sm'), 'lg:hidden')} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((o) => !o)}>
           {open ? 'Close' : 'Menu'}
@@ -43,7 +44,7 @@ export function SiteHeader() {
           ))}
           <div className="mt-3 flex gap-2">
             <Link href="/login" className={cx(buttonClass('secondary'), 'flex-1')}>Log in</Link>
-            <Link href="/signup" className={cx(buttonClass('primary'), 'flex-1')}>Start free trial</Link>
+            <Link href="/signup" className={cx(buttonClass('primary'), 'flex-1')}>{cta}</Link>
           </div>
         </nav>
       )}
