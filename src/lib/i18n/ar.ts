@@ -863,4 +863,6 @@ export const AR: Dict = {
   'Confirm the payout': 'أكّد الدفعة',
   'refresh the page and try again': 'حدّث الصفحة وحاول مرة أخرى',
   'this form was already used for another payout; refresh the page and try again': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى',
+  // Database errors reach the screen capitalized and ending in a period (friendlyError), so that's the key that matches.
+  'This form was already used for another payout; refresh the page and try again.': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى.',
 };
