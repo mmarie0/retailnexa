@@ -73,7 +73,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/app/bil
       <div className="grid grid-cols-2 gap-2.5">
         <Link href={qs({ view: 'review' })} className="hover:opacity-90">
           <Block tone={needs ? 'coral' : 'blue'} className="flex flex-col gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-[.08em]">{t('Needs review')}</span>
+            <span className="text-[11px] font-bold uppercase tracking-[.08em] rtl:normal-case rtl:tracking-normal">{t('Needs review')}</span>
             <span className="num text-[28px] font-medium leading-none">{needs ?? 0}</span>
           </Block>
         </Link>
@@ -141,7 +141,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/app/bil
                             {i.bill_id && <Link href={`/app/bills/${i.bill_id}`} className="font-semibold text-accent-strong">· {t('Bill')}</Link>}
                           </span>
                         </div>
-                        {url && <a href={url} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-full bg-soft px-3 py-1.5 text-sm font-semibold text-accent-strong">{t('Open')}</a>}
+                        {url && <a href={url} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-full bg-soft px-3 py-1.5 text-sm font-semibold text-accent-strong">{t('Open file')}</a>}
                       </div>
                       {editable && (
                         <details open={i.status === 'needs_review' && view === 'review'}>

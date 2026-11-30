@@ -11,38 +11,41 @@ import { createVendor, updateVendor } from '../bills/actions';
 import { fmtDate } from '../bills/format';
 import { Stat } from '../_dashboard/tiles';
 import { ReadOnlyNotice } from '../read-only-notice';
+import { getLocale, getT } from '@/lib/i18n/server';
+import { dateLocale, tn, type T } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Vendors' };
 
 type Vendor = { id: string; name: string; contact_name: string | null; email: string | null; phone: string | null; payment_terms_days: number; pay_method: string | null; kind: string | null; notes: string | null; is_active: boolean };
 type Bill = { vendor_id: string; bill_date: string; due_date: string; status: 'draft' | 'approved' | 'paid' | 'void'; total_cents: number; paid_cents: number; recurring_bill_id: string | null };
-const PAY_METHODS: Record<string, string> = { check: 'Check', ach: 'ACH / bank transfer', card: 'Credit card', cash: 'Cash', other: 'Other' };
-const SORTS = [['owed', 'Amount owed'], ['late', 'Overdue first'], ['next', 'Next due'], ['total', 'Total spend'], ['name', 'A–Z']] as const;
-const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const PAY_METHODS: Record<string, string> = { check: 'Check', ach: 'ACH / bank transfer', card: 'Credit card', cash: 'Cash', other: 'Other' };
+export const SORTS = [['owed', 'Amount owed'], ['late', 'Overdue first'], ['next', 'Next due'], ['total', 'Total spend'], ['name', 'A–Z']] as const;
+// #221: weekday names in the page language. 2026-11-01 is a Sunday.
+const weekdays = (dl: string) => [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(Date.UTC(2026, 10, 1 + i)).toLocaleDateString(dl, { timeZone: 'UTC', weekday: 'long' }));
 
-function VendorFields({ v }: { v?: Vendor }) {
+function VendorFields({ v, t }: { v?: Vendor; t: T }) {
   const p = v?.id ?? 'new';
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Name" htmlFor={`${p}-name`}><Input id={`${p}-name`} name="name" defaultValue={v?.name} required maxLength={120} /></Field>
-      <Field label="Contact person" htmlFor={`${p}-contact`}><Input id={`${p}-contact`} name="contact_name" defaultValue={v?.contact_name ?? ''} maxLength={120} /></Field>
-      <Field label="Email" htmlFor={`${p}-email`}><Input id={`${p}-email`} name="email" type="email" defaultValue={v?.email ?? ''} /></Field>
-      <Field label="Phone" htmlFor={`${p}-phone`}><Input id={`${p}-phone`} name="phone" defaultValue={v?.phone ?? ''} maxLength={40} /></Field>
-      <Field label="Payment terms (days)" htmlFor={`${p}-terms`} hint="Used to suggest a due date on new bills.">
+      <Field label={t('Name')} htmlFor={`${p}-name`}><Input id={`${p}-name`} name="name" defaultValue={v?.name} required maxLength={120} /></Field>
+      <Field label={t('Contact person')} htmlFor={`${p}-contact`}><Input id={`${p}-contact`} name="contact_name" defaultValue={v?.contact_name ?? ''} maxLength={120} /></Field>
+      <Field label={t('Email')} htmlFor={`${p}-email`}><Input id={`${p}-email`} name="email" type="email" defaultValue={v?.email ?? ''} /></Field>
+      <Field label={t('Phone')} htmlFor={`${p}-phone`}><Input id={`${p}-phone`} name="phone" defaultValue={v?.phone ?? ''} maxLength={40} /></Field>
+      <Field label={t('Payment terms (days)')} htmlFor={`${p}-terms`} hint={t('Used to suggest a due date on new bills.')}>
         <Input id={`${p}-terms`} name="payment_terms_days" type="number" min={0} max={365} defaultValue={v?.payment_terms_days ?? 30} required />
       </Field>
-      <Field label="Usually paid by" htmlFor={`${p}-method`}>
+      <Field label={t('Usually paid by')} htmlFor={`${p}-method`}>
         <Select id={`${p}-method`} name="pay_method" defaultValue={v?.pay_method ?? ''}>
-          <option value="">Not set</option>{Object.entries(PAY_METHODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          <option value="">{t('Not set')}</option>{Object.entries(PAY_METHODS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
         </Select>
       </Field>
-      <Field label="Put under" htmlFor={`${p}-kind`} hint="Where this vendor's bills go in the Due view.">
+      <Field label={t('Put under')} htmlFor={`${p}-kind`} hint={t('Where this vendor’s bills go in the Due view.')}>
         <Select id={`${p}-kind`} name="kind" defaultValue={v?.kind ?? ''}>
-          <option value="">Automatic (from the name)</option><option value="order">Orders (merchandise)</option><option value="bill">Bills (rent, utilities, services)</option>
+          <option value="">{t('Automatic (from the name)')}</option><option value="order">{t('Orders (merchandise)')}</option><option value="bill">{t('Bills (rent, utilities, services)')}</option>
         </Select>
       </Field>
       <div className="sm:col-span-2">
-        <Field label="Notes" htmlFor={`${p}-notes`}><Textarea id={`${p}-notes`} name="notes" defaultValue={v?.notes ?? ''} maxLength={2000} className="min-h-20" /></Field>
+        <Field label={t('Notes')} htmlFor={`${p}-notes`}><Textarea id={`${p}-notes`} name="notes" defaultValue={v?.notes ?? ''} maxLength={2000} className="min-h-20" /></Field>
       </div>
     </div>
   );
@@ -50,7 +53,8 @@ function VendorFields({ v }: { v?: Vendor }) {
 
 export default async function VendorsPage({ searchParams }: PageProps<'/app/vendors'>) {
   const ctx = await getOrgContext();
-  if (!can(ctx, 'vendors.view')) return <Notice tone="warning">You don’t have access to vendors.</Notice>;
+  const t = await getT(), lang = await getLocale(), dl = dateLocale(lang);
+  if (!can(ctx, 'vendors.view')) return <Notice tone="warning">{t('You don’t have access to vendors.')}</Notice>;
   const sp = await searchParams;
   const q = typeof sp.q === 'string' ? sp.q.trim().slice(0, 60) : '';
   const sort = SORTS.find(([k]) => k === sp.sort)?.[0] ?? 'owed';
@@ -106,42 +110,44 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
 
   return (
     <>
-      <PageHeader title="Vendors" description="The suppliers you buy from. Vendors can be turned off but not deleted, so their bill history stays intact."
-        actions={showMoney ? <a href="/app/vendors/calendar" download className="rounded-full bg-card px-3.5 py-2 text-sm font-semibold text-accent-strong shadow-[var(--shadow-card)]">Calendar (.ics)</a> : undefined} />
+      <PageHeader title={t('Vendors')} description={t('The suppliers you buy from. Vendors can be turned off but not deleted, so their bill history stays intact.')}
+        actions={showMoney ? <a href="/app/vendors/calendar" download className="rounded-full bg-card px-3.5 py-2 text-sm font-semibold text-accent-strong shadow-[var(--shadow-card)]">{t('Calendar (.ics)')}</a> : undefined} />
       <ReadOnlyNotice show={can(ctx, 'vendors.manage') && !ctx.access.canWrite} />
       {showMoney && vendors.length > 0 && (
         <div className="grid grid-cols-3 gap-2.5">
-          <Stat block="blue" label="You owe" value={formatMoney(sum('owed'))} />
-          <Stat block={sum('pastDue') > 0 ? 'coral' : undefined} label="Past due" value={formatMoney(sum('pastDue'))} />
-          <Stat label="Total spend" value={formatMoney(sum('total'))} />
+          <Stat block="blue" label={t('You owe')} value={formatMoney(sum('owed'))} />
+          <Stat block={sum('pastDue') > 0 ? 'coral' : undefined} label={t('Past due')} value={formatMoney(sum('pastDue'))} />
+          <Stat label={t('Total spend')} value={formatMoney(sum('total'))} />
         </div>
       )}
       {showMoney && (
         <Link href="/app/bills/reps" className="flex items-center justify-between gap-2 rounded-[14px] bg-accent-soft px-4 py-3 text-[15px] font-semibold text-accent-strong">
-          <span>{repsToday.length ? `Today (${WD[todayDow]}) usually: ${repsToday.slice(0, 3).map((r) => r.name).join(', ')}${repsToday.length > 3 ? '…' : ''}` : 'Rep schedule: which days each vendor comes'}</span><span aria-hidden>›</span>
+          <span>{repsToday.length
+            ? t('Today ({v0}) usually: {v1}', { v0: weekdays(dl)[todayDow], v1: `${repsToday.slice(0, 3).map((r) => r.name).join(lang === 'ar' ? '، ' : ', ')}${repsToday.length > 3 ? '…' : ''}` })
+            : t('Rep schedule: which days each vendor comes')}</span><span aria-hidden>›</span>
         </Link>
       )}
       {vendors.length > 0 && (
         <div className="flex flex-col gap-2.5">
           <form action="/app/vendors" className="flex gap-2" role="search">
             {sort !== 'owed' && <input type="hidden" name="sort" value={sort} />}
-            <label htmlFor="vq" className="sr-only">Search vendors</label>
-            <Input id="vq" name="q" type="search" placeholder="Search vendors" defaultValue={q} autoComplete="off" className="flex-1" />
-            <SubmitButton variant="secondary">Search</SubmitButton>
+            <label htmlFor="vq" className="sr-only">{t('Search vendors')}</label>
+            <Input id="vq" name="q" type="search" placeholder={t('Search vendors')} defaultValue={q} autoComplete="off" className="flex-1" />
+            <SubmitButton variant="secondary">{t('Search')}</SubmitButton>
           </form>
           {showMoney && (
-            <nav aria-label="Sort" className="flex flex-wrap gap-1.5">
+            <nav aria-label={t('Sort')} className="flex flex-wrap gap-1.5">
               {SORTS.map(([k, l]) => (
                 <Link key={k} href={qs({ sort: k })} aria-current={sort === k ? 'page' : undefined}
-                  className={cx('rounded-full px-3 py-1.5 text-sm font-semibold', sort === k ? 'bg-accent text-on-accent' : 'bg-card text-muted shadow-[var(--shadow-card)] hover:text-ink')}>{l}</Link>
+                  className={cx('rounded-full px-3 py-1.5 text-sm font-semibold', sort === k ? 'bg-accent text-on-accent' : 'bg-card text-muted shadow-[var(--shadow-card)] hover:text-ink')}>{t(l)}</Link>
               ))}
             </nav>
           )}
-          <p className="text-sm text-muted">{rows.length} vendor{rows.length === 1 ? '' : 's'}{q && <> matching “{q}” · <Link href={qs({ q: '' })} className="font-semibold text-accent-strong">clear</Link></>}</p>
+          <p className="text-sm text-muted">{tn(t, lang, rows.length, '1 vendor', '{n} vendors')}{q && <> {t('matching “{v0}”', { v0: q })} · <Link href={qs({ q: '' })} className="font-semibold text-accent-strong">{t('clear')}</Link></>}</p>
         </div>
       )}
       {vendors.length === 0 ? (
-        <EmptyState title="No vendors yet">{editable ? 'Add your first supplier below.' : can(ctx, 'vendors.manage') ? null : 'An owner or admin can add vendors.'}</EmptyState>
+        <EmptyState title={t('No vendors yet')}>{editable ? t('Add your first supplier below.') : can(ctx, 'vendors.manage') ? null : t('An owner or admin can add vendors.')}</EmptyState>
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map((v) => {
@@ -154,30 +160,30 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
                     <span className="flex flex-wrap items-baseline justify-between gap-3">
                       <span className="font-bold">{v.name}</span>
                       {showMoney ? <span className={cx('num font-semibold', s.pastDue > 0 && 'text-late')}>{formatMoney(s.owed)}</span>
-                        : v.is_active ? <Badge tone="good">Active</Badge> : <Badge>Turned off</Badge>}
+                        : v.is_active ? <Badge tone="good">{t('Active')}</Badge> : <Badge>{t('Turned off')}</Badge>}
                     </span>
                     <span className="flex flex-wrap gap-x-2 text-[13px] text-muted">
-                      <span>Net {v.payment_terms_days}</span>
-                      <span>· {v.pay_method ? PAY_METHODS[v.pay_method] : 'Payment method not set'}</span>
-                      {showMoney && (s.pastDue > 0 ? <span className="font-semibold text-late">· {formatMoney(s.pastDue)} past due</span>
-                        : s.next ? <span>· next due {fmtDate(s.next)}</span> : null)}
-                      {showMoney && <span>· {formatMoney(s.total)} total spend ({s.count} bill{s.count === 1 ? '' : 's'})</span>}
+                      <span>{t('Net {v0}', { v0: v.payment_terms_days })}</span>
+                      <span>· {v.pay_method && PAY_METHODS[v.pay_method] ? t(PAY_METHODS[v.pay_method]) : t('Payment method not set')}</span>
+                      {showMoney && (s.pastDue > 0 ? <span className="font-semibold text-late">· {t('{v0} past due', { v0: formatMoney(s.pastDue) })}</span>
+                        : s.next ? <span>· {t('next due {v0}', { v0: fmtDate(s.next, dl) })}</span> : null)}
+                      {showMoney && <span>· {t('{v0} total spend ({v1})', { v0: formatMoney(s.total), v1: tn(t, lang, s.count, '1 bill', '{n} bills') })}</span>}
                       {v.contact_name && <span>· {v.contact_name}</span>}
-                      {showMoney && !v.is_active && <span>· Turned off</span>}
+                      {showMoney && !v.is_active && <span>· {t('Turned off')}</span>}
                     </span>
                   </summary>
                   {editable ? (
                     <ActionForm action={updateVendor} className="mt-4 flex flex-col gap-3">
                       <input type="hidden" name="id" value={v.id} />
-                      <VendorFields v={v} />
+                      <VendorFields v={v} t={t} />
                       <label className="flex items-center gap-2 text-[15px]">
                         <input type="hidden" name="is_active" value="false" />
-                        <input type="checkbox" name="is_active" value="true" defaultChecked={v.is_active} className="size-4 accent-[#3f63de]" /> Active
+                        <input type="checkbox" name="is_active" value="true" defaultChecked={v.is_active} className="size-4 accent-[#3f63de]" /> {t('Active')}
                       </label>
-                      <SubmitButton className="self-start" variant="secondary" pendingText="Saving…">Save vendor</SubmitButton>
+                      <SubmitButton className="self-start" variant="secondary" pendingText={t('Saving…')}>{t('Save vendor')}</SubmitButton>
                     </ActionForm>
                   ) : (
-                    <p className="mt-3 text-muted">{[v.email, v.phone].filter(Boolean).join(' · ') || 'No contact details on file.'}</p>
+                    <p className="mt-3 text-muted">{[v.email, v.phone].filter(Boolean).join(' · ') || t('No contact details on file.')}</p>
                   )}
                 </details>
               </Card>
@@ -188,10 +194,10 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
       )}
       {editable && (
         <Card>
-          <h2 className="mb-4 text-lg font-bold">Add a vendor</h2>
+          <h2 className="mb-4 text-lg font-bold">{t('Add a vendor')}</h2>
           <ActionForm action={createVendor} className="flex flex-col gap-4">
-            <VendorFields />
-            <SubmitButton className="self-start" pendingText="Adding…">Add vendor</SubmitButton>
+            <VendorFields t={t} />
+            <SubmitButton className="self-start" pendingText={t('Adding…')}>{t('Add vendor')}</SubmitButton>
           </ActionForm>
         </Card>
       )}

@@ -63,6 +63,14 @@ describe('monthItems', () => {
     expect(monthItems('2026-11', [], [tpl({ next_date: '2026-12-01' })], names, today)).toEqual([]);
     expect(monthItems('2026-11', [], [tpl({ next_date: '2026-11-01', is_active: false })], names, today)).toEqual([]);
   });
+
+  it('flags a recurring bill with no vendor, but not a vendor actually named "Recurring" (audit on #228)', () => {
+    const t = tpl({ next_date: '2026-11-25' });
+    const [missing] = monthItems('2026-11', [], [{ ...t, vendor_id: 'gone' }], names, today);
+    expect([missing.detail, missing.noVendor]).toEqual(['Recurring', true]);
+    const [named] = monthItems('2026-11', [], [t], new Map([['v3', 'Recurring']]), today);
+    expect([named.detail, named.noVendor]).toEqual(['Recurring', false]);
+  });
 });
 
 describe('budgets and forecast', () => {
