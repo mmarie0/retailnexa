@@ -24,14 +24,22 @@ const couponOf = (d: CouponDiscount) => {
   return typeof c === 'string' ? c : c?.id ?? null;
 };
 
+export const removalKey = (subscriptionId: string, removedDiscountIds: string[]) => `agent-discount-removed:${subscriptionId}:${[...removedDiscountIds].sort().join(',')}`;
+
+/** Apply key: one per minute, so a double-click is deduped but a later re-apply (after a removal) really happens (#218). */
+export const applyKey = (subscriptionId: string, coupon: string, now = Date.now()) => `agent-discount:${subscriptionId}:${coupon}:${Math.floor(now / 60_000)}`;
+
 export async function removeAgentCoupon(deps: AgentCouponDeps, org: string, coupon: string): Promise<CouponRemoval> {
   const sub = await deps.subscriptionFor(org);
   if (!sub?.stripe_subscription_id || ['canceled', 'incomplete_expired'].includes(sub.status)) return 'no_subscription';
   const id = sub.stripe_subscription_id;
   const all = await deps.discounts(id);
   const keep = all.filter((d) => couponOf(d) !== coupon).map((d) => (typeof d === 'string' ? d : d.id));
-  if (keep.length === all.length) return 'not_on_subscription';
-  await deps.keepDiscounts(id, keep, `agent-discount-removed:${id}:${coupon}:${keep.join(',')}`);
+  const removed = all.filter((d) => typeof d !== 'string' && couponOf(d) === coupon).map((d) => (d as { id: string }).id);
+  if (!removed.length) return 'not_on_subscription';
+  // Keyed by the discount ids being removed (#218): a re-added coupon is a new discount with a new id,
+  // so a later removal is a new request and Stripe doesn't replay the old one.
+  await deps.keepDiscounts(id, keep, removalKey(id, removed));
   await deps.audit(org, id);
   return 'removed';
 }
