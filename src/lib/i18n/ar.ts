@@ -872,4 +872,6 @@ export const AR: Dict = {
   'Add a payment method to start your free trial.': 'أضف وسيلة دفع لبدء تجربتك المجانية.',
   'Payments aren’t connected yet, so plans and free trials can’t start. Nothing is charged.': 'الدفع غير مفعّل بعد، لذلك لا يمكن بدء الخطط أو التجربة المجانية. لن يُخصم أي مبلغ.',
   'this form was already used for another payout; refresh the page and try again': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى',
+  // Database errors reach the screen capitalized and ending in a period (friendlyError), so that's the key that matches.
+  'This form was already used for another payout; refresh the page and try again.': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى.',
 };
