@@ -37,7 +37,6 @@
  "src/app/app/audit/page.tsx",
  "src/app/app/billing/billing-forms.tsx",
  "src/app/app/billing/page.tsx",
- "src/app/app/customize/page.tsx",
  "src/app/app/help/page.tsx",
  "src/app/app/upkeep/page.tsx",
  "src/app/invite/[token]/page.tsx",
