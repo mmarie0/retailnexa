@@ -22,22 +22,36 @@ const item = (i: number) => ({
 const state = {
   perms: new Set<Permission>(),
   reads: [] as string[],
-  audit: [] as unknown[],
+  audit: [] as { action: string; metadata: Record<string, unknown> }[],
+  allow: true,
+  limits: [] as string[],
 };
 
-// Minimal PostgREST-like query: select/eq/order/in are recorded and ignored, range() slices, at most 1,000 rows.
+// Minimal PostgREST-like query: select/eq/order/in are recorded and ignored; gt() filters (rows are already in id
+// order), range() and limit() slice, at most 1,000 rows.
 function query(table: string, rows: () => Record<string, unknown>[]) {
   let from = 0;
   let to = 999;
   let single = false;
+  let gt: [string, unknown] | null = null;
   const q = {
     select: () => q, eq: () => q, order: () => q, in: () => q,
+    gt: (col: string, v: unknown) => { gt = [col, v]; return q; },
     range: (a: number, b: number) => { from = a; to = b; return q; },
+    limit: (n: number) => { from = 0; to = n - 1; return q; },
     single: () => { single = true; return q; }, maybeSingle: () => { single = true; return q; },
     then: (resolve: (v: unknown) => void) => {
       state.reads.push(table);
-      const all = rows();
+      let all = rows();
       if (single) return resolve({ data: all[0] ?? null, error: null });
+      if (gt) {
+        const [col, v] = gt;
+        // Rows are in id order, so the first row past the cursor is found by binary search (like an index).
+        let lo = 0;
+        let hi = all.length;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (String(all[mid][col]) > String(v)) hi = mid; else lo = mid + 1; }
+        all = all.slice(lo, lo + 1000);
+      }
       return resolve({ data: all.slice(from, Math.min(to, from + 999) + 1), error: null });
     },
   };
@@ -66,13 +80,17 @@ vi.mock('@/lib/auth/context', () => ({
   }),
 }));
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ from: () => ({ insert: async (row: unknown) => { state.audit.push(row); return { error: null }; } }) }),
+  createAdminClient: () => ({ from: () => ({ insert: async (row: (typeof state.audit)[number]) => { state.audit.push(row); return { error: null }; } }) }),
+}));
+vi.mock('@/lib/request', () => ({
+  rateLimit: async (bucket: string) => { state.limits.push(bucket); return state.allow; },
 }));
 
 const { GET } = await import('./route');
+const req = () => new Request('https://retailnexa.test/app/export');
 
 async function download() {
-  const res = await GET();
+  const res = await GET(req());
   const reader = res.body!.getReader();
   const dec = new TextDecoder();
   let text = '';
@@ -94,6 +112,9 @@ describe('GET /app/export streams (#264)', () => {
   beforeEach(() => {
     state.reads = [];
     state.audit = [];
+    state.limits = [];
+    state.allow = true;
+    vi.spyOn(console, 'info').mockImplementation(() => {});
   });
 
   it('a 50,001-item catalog downloads as one valid file well past 4.5 MB, in small chunks, with every cost', async () => {
@@ -121,8 +142,32 @@ describe('GET /app/export streams (#264)', () => {
     // Read in 1,000-row pages, plus the 51 cost pages.
     expect(state.reads.filter((t) => t === 'items')).toHaveLength(51);
     expect(state.reads.filter((t) => t === 'rpc:item_costs')).toHaveLength(51);
-    expect(state.audit).toHaveLength(1);
+    // #265 L1: one row when it starts, one when it ends, saying how it ended.
+    expect(state.audit.map((a) => a.action)).toEqual(['data.export_started', 'data.exported']);
+    expect(state.audit[1].metadata).toMatchObject({ ok: true, outcome: 'complete', bytes, truncated: [] });
+    // #265 L3: limited per person.
+    expect(state.limits).toEqual(['export:user:u1']);
   }, 60_000);
+
+  it('a cancelled download is logged as cancelled, not as a finished export (#265 L1)', async () => {
+    state.perms = new Set<Permission>(['data.export', 'inventory.view']);
+    const res = await GET(req());
+    const reader = res.body!.getReader();
+    await reader.read();
+    await reader.cancel();
+    expect(state.audit.map((a) => a.action)).toEqual(['data.export_started', 'data.exported']);
+    expect(state.audit[1].metadata).toMatchObject({ ok: false, outcome: 'cancelled' });
+  });
+
+  it('too many exports by one person go back to the export page with a notice, before reading or logging (#265 L3)', async () => {
+    state.perms = new Set(ROLE_DEFAULTS.owner);
+    state.allow = false;
+    const res = await GET(req());
+    expect(res.status).toBe(303);
+    expect(res.headers.get('location')).toBe('https://retailnexa.test/app/settings/export?busy=1');
+    expect(state.reads).toEqual([]);
+    expect(state.audit).toEqual([]);
+  });
 
   it('a role without wholesale access gets null for items and never reads cost or rep rates', async () => {
     state.perms = new Set(ROLE_DEFAULTS.viewer.filter((p) => p !== 'inventory.view'));
@@ -147,8 +192,9 @@ describe('GET /app/export streams (#264)', () => {
 
   it('refuses without data.export, before reading anything', async () => {
     state.perms = new Set<Permission>(['inventory.view']);
-    const res = await GET();
+    const res = await GET(req());
     expect(res.status).toBe(403);
     expect(state.reads).toEqual([]);
+    expect(state.limits).toEqual([]);
   });
 });
