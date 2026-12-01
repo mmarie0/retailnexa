@@ -4,10 +4,9 @@ import { initialActionState, type ActionState } from '@/lib/actions';
 import { FormMessage, cx, buttonClass } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { formatMoney, INCLUDED_STORES, monthlyTotalCents, normalizeSelection, PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
-import { TRIAL_OFFER } from '@/lib/billing/copy';
+import { checkoutButtonLabel, TRIAL_OFFER } from '@/lib/billing/copy';
 import { cancelSubscription, openPortal, resumeSubscription, startCheckout } from './actions';
 import { useT } from '@/lib/i18n/client';
-import { checkoutButtonLabel } from '@/lib/billing/copy';
 
 export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { defaults: { retail: boolean; wholesale: boolean }; trialEligible: boolean; paymentsReady?: boolean }) {
   const t = useT();

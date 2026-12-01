@@ -17,7 +17,7 @@ Checked against `main` @ `3218db6` (Nov 30, 2026). Rows 1, 7 and 14 were re-chec
 - **AI/OCR reading of invoices and screenshots** stays off until the owner approves, because it costs money.
 
 ## Owner decisions pending (the PM takes these to the owner)
-- **P1 / P3: decided (owner, Nov 30 / Dec 1, #79):** the first month is free, then $99.99/month, one plan for Retail, Wholesale or Both (30-day trial through Stripe Checkout). Default chosen for "one plan": no separate charge per store, up to 50 stores included; the owner can ask to bring a per-location charge back.
+- **P1 / P3: pending owner confirmation (#241, #240; not merged):** proposed: the first month is free, then $99.99/month, one plan for Retail, Wholesale or Both (30-day trial through Stripe Checkout). Default chosen for "one plan": no separate charge per store, up to 50 stores included; the owner can ask to bring a per-location charge back.
 - **#15 follow-up:** a business on a billing waiver isn't store-capped. After it subscribes, stores above its plan stay active and the Locations page warns. Nothing is switched off automatically.
 
 ## The owner's 16 items, in build order
