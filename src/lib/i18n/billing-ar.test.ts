@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { makeT } from './config';
+import { plainT } from './testing';
 import { PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { TRIAL_OFFER } from '@/lib/billing/copy';
 import { CHECKOUT_MSG, INVOICE_STATUS, STATUS } from '@/app/app/billing/page';
@@ -20,7 +21,7 @@ describe('Billing in Arabic (#221)', () => {
     expect(msgs.filter((k) => !(k in AR))).toEqual([]);
   });
   it('the trial wording says the same thing in Arabic: the offer, $0 today, first payment when the 30-day trial ends (#79)', () => {
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     const line = t('{v0}. You pay $0 today. Your first payment is taken when your {v1}-day trial ends unless you cancel first.', { v0: t(TRIAL_OFFER), v1: TRIAL_DAYS });
     expect(line).toContain('30 يومًا مجانًا، ثم 99.99 دولارًا شهريًا');
     expect(line).toContain('ومدتها 30 يومًا');

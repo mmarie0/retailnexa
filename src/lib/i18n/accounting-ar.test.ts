@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { makeT } from './config';
+import { plainT } from './testing';
 import { TABS, TYPE_LABEL } from '@/app/app/accounting/nav';
 import { PERIODS } from '@/lib/accounting/periods';
 import { balanceSheet, incomeStatement, type LedgerRow } from '@/lib/accounting/statements';
@@ -41,7 +42,7 @@ describe('Arabic: Accounting', () => {
     const end: BalanceRow[] = [{ id: 'inv', code: '1200', name: 'Inventory', type: 'asset', role: 'inventory', balance: 300 }];
     const l = cashFlow(start, end).operating.find((x) => x.id === 'inv')!;
     expect(l).toMatchObject({ label: 'Increase in inventory', move: 'Increase', account: 'Inventory' });
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     expect(t(`${l.move} in {v0}`, { v0: t(l.account!) })).toBe('زيادة في المخزون');
     for (const k of ['Increase in {v0}', 'Decrease in {v0}', 'Owner draws', 'Owner contributions', 'Net income', 'Operating activities', 'Investing activities', 'Financing activities']) expect(k in AR, k).toBe(true);
   });
