@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { PillRowFades } from './pill-row-fades';
+import { revealCurrent } from './page-tabs';
 import { applyOrder, fabFor, locate, type IconKey, type NavArea, type NavPage } from './nav';
 import { SideMenu } from './side-menu';
 import { useT } from '@/lib/i18n/client';
@@ -112,8 +113,7 @@ export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, em
   // #221: on a narrow screen the page tabs scroll sideways; bring the current one into view (both directions, RTL included).
   const tabsRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    const cur = tabsRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (cur && tabsRef.current!.scrollWidth > tabsRef.current!.clientWidth) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    if (tabsRef.current) revealCurrent(tabsRef.current);
   }, [here.page]);
 
   // The edge fades ("more tabs" cues, #235 QA Low, #246 QA S4) are set by PillRowFades, which watches these tabs too.

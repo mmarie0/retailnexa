@@ -6,6 +6,7 @@ import { SubmitButton } from '@/components/submit-button';
 import { formatMoney, monthlyTotalCents, normalizeSelection, PLANS, TRIAL_DAYS, MAX_EXTRA_LOCATIONS } from '@/lib/billing/plans';
 import { cancelSubscription, openPortal, resumeSubscription, startCheckout } from './actions';
 import { useT } from '@/lib/i18n/client';
+import { checkoutButtonLabel } from '@/lib/billing/copy';
 
 export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { defaults: { retail: boolean; wholesale: boolean; locations: number }; trialEligible: boolean; paymentsReady?: boolean }) {
   const t = useT();
@@ -56,7 +57,7 @@ export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { 
         </label>
       )}
       <SubmitButton disabled={!paymentsReady || (!retail && !wholesale)} pendingText={t('Opening secure checkout…')} className="self-start">
-        {trialEligible ? t('Add card and start free trial') : t('Continue to payment')}
+        {t(checkoutButtonLabel(paymentsReady, trialEligible))}
       </SubmitButton>
       <p className="text-sm text-muted">{t('Card details are entered on Stripe’s secure page and never reach RetailNexa.')}</p>
     </form>

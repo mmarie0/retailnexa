@@ -7,7 +7,8 @@ import { SubmitButton } from '@/components/submit-button';
 import { US_TIMEZONES } from '@/lib/timezones';
 import { useT } from '@/lib/i18n/client';
 
-const TYPES = [
+/** Labels and descriptions are English keys, shown through t() (QA S3 on #249). */
+export const TYPES = [
   { value: 'retail', label: 'Retail store', body: 'You sell to the public from one or more stores.' },
   { value: 'wholesale', label: 'Wholesale', body: 'You sell to other businesses from a warehouse.' },
   { value: 'both', label: 'Both', body: 'You run stores and a wholesale operation.' },
@@ -24,10 +25,10 @@ export function OnboardingForm({ defaultType, plan }: { defaultType: 'retail' | 
       <fieldset>
         <legend className="mb-2 text-sm font-semibold">{t('What do you run?')}</legend>
         <div className="grid gap-2 sm:grid-cols-3">
-          {TYPES.map((t) => (
-            <label key={t.value} className={cx('flex cursor-pointer flex-col gap-1 rounded-xl border-2 border-line p-3 has-[:checked]:border-accent-strong has-[:checked]:bg-accent-soft')}>
-              <span className="flex items-center gap-2 font-semibold"><input type="radio" name="business_type" value={t.value} defaultChecked={t.value === defaultType} className="accent-[#3f63de]" />{t.label}</span>
-              <span className="text-sm text-muted">{t.body}</span>
+          {TYPES.map((type) => (
+            <label key={type.value} className={cx('flex cursor-pointer flex-col gap-1 rounded-xl border-2 border-line p-3 has-[:checked]:border-accent-strong has-[:checked]:bg-accent-soft')}>
+              <span className="flex items-center gap-2 font-semibold"><input type="radio" name="business_type" value={type.value} defaultChecked={type.value === defaultType} className="accent-[#3f63de]" />{t(type.label)}</span>
+              <span className="text-sm text-muted">{t(type.body)}</span>
             </label>
           ))}
         </div>

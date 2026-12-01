@@ -8,3 +8,9 @@ export const CLOSED_ACCESS = 'Until then, a new business can only see its billin
 export function billingStepLabel(paymentsOpen: boolean): string {
   return paymentsOpen ? 'Choose a plan and start your trial' : 'Check your billing status';
 }
+
+/** The billing page's start-plan button (QA S3 on #249): no card or trial promise on a button that can't be pressed while payments are closed. */
+export function checkoutButtonLabel(paymentsOpen: boolean, trialEligible: boolean): string {
+  if (!paymentsOpen) return 'Plans aren’t open yet';
+  return trialEligible ? 'Add card and start free trial' : 'Continue to payment';
+}

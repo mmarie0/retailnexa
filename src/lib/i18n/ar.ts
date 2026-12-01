@@ -2838,4 +2838,10 @@ export const AR: Dict = {
   'Invite people and choose what each can see.': 'ادعُ الأشخاص واختر ما يمكن لكل منهم رؤيته.',
   'Invite by email and pick a role (manager, accountant, employee…).': 'ادعُ بالبريد الإلكتروني واختر دورًا (مدير، محاسب، موظف…).',
   'Limit a person to certain stores, or turn single permissions on or off.': 'اقصر الشخص على متاجر معيّنة، أو فعّل صلاحيات فردية أو أوقفها.',
+  // ---- QA follow-ups on #249
+  'Plans aren’t open yet': 'الخطط غير متاحة بعد',
+  'Retail store': 'متجر تجزئة',
+  'You sell to the public from one or more stores.': 'تبيع للجمهور من متجر واحد أو أكثر.',
+  'You sell to other businesses from a warehouse.': 'تبيع لأنشطة تجارية أخرى من مستودع.',
+  'You run stores and a wholesale operation.': 'تدير متاجر ونشاط بيع بالجملة.',
 };
