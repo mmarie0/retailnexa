@@ -58,8 +58,8 @@ describe('export sections (D5)', () => {
     const older = ['organizations', 'locations', 'memberships', 'subscriptions', 'subscription_events', 'audit_logs', 'accounts', 'accounting_periods',
       'journal_entries', 'journal_lines', 'vendors', 'bills', 'bill_lines', 'bill_payments', 'sales_days', 'sales_day_categories', 'sales_import_batches',
       'bill_payment_voids', 'bank_import_batches', 'bank_lines', 'recurring_bills', 'sales_reps'];
-    // Not the business's records: Stripe ids/checkout state, invite tokens, import bookkeeping, per-user layout, platform tables.
-    const excluded = ['billing_accounts', 'invitations', 'import_keys', 'import_runs', 'overview_layouts', 'feature_overrides',
+    // Not the business's records: Stripe ids/checkout state, invite tokens, import bookkeeping, per-user layout and menu order, platform tables.
+    const excluded = ['billing_accounts', 'invitations', 'import_keys', 'import_runs', 'overview_layouts', 'nav_preferences', 'feature_overrides',
       'support_access_grants', 'trial_claims'];
     const covered = new Set([...older, ...excluded, ...EXPORT_SECTIONS.map((s) => s.table)]);
     expect(tenant.filter((t) => !covered.has(t)).sort()).toEqual([]);

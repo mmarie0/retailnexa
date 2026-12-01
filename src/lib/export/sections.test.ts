@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROLE_DEFAULTS, type Permission } from '@/lib/auth/permissions';
-import { COMMISSION_PERMS, COST_PERMS, EXPORT_SECTIONS, allowedSection, withCost } from './sections';
+import { COMMISSION_PERMS, COST_PERMS, EXPORT_SECTIONS, allowedSection, exportNote, withCost, withPagedCost } from './sections';
 
 const has = (role: keyof typeof ROLE_DEFAULTS) => (p: Permission) => ROLE_DEFAULTS[role].includes(p);
 
@@ -33,5 +33,34 @@ describe('export sections (D5)', () => {
       { id: 'b', n: 2, cost_cents: null },
     ]);
     expect(withCost([{ id: 'a' }], null)).toEqual([{ id: 'a', cost_cents: null }]);
+  });
+
+  // A stub that behaves like PostgREST: at most 1,000 rows per call, whatever range is asked for.
+  const costSource = (n: number, calls: [number, number][] = []) => async (a: number, b: number) => {
+    calls.push([a, b]);
+    const to = Math.min(n - 1, b, a + 999);
+    return { data: Array.from({ length: Math.max(0, to - a + 1) }, (_, i) => ({ id: `i${a + i}`, cost_cents: a + i })), error: null };
+  };
+
+  it('pages item/order costs, so rows past the first 1,000 still get their cost (Auditor #262)', async () => {
+    const rows = Array.from({ length: 2500 }, (_, i) => ({ id: `i${i}` }));
+    const calls: [number, number][] = [];
+    const r = await withPagedCost(rows, costSource(2500, calls));
+    expect(r.truncated).toBe(false);
+    expect(r.rows!.filter((x) => x.cost_cents === null)).toEqual([]);
+    expect(r.rows![2499].cost_cents).toBe(2499);
+    expect(calls.map((c) => c[0])).toEqual([0, 1000, 2000]);
+  });
+
+  it('withPagedCost skips the read when the section is hidden and throws read errors', async () => {
+    const calls: [number, number][] = [];
+    expect(await withPagedCost(null, costSource(10, calls))).toEqual({ rows: null, truncated: false });
+    expect(calls).toEqual([]);
+    await expect(withPagedCost([{ id: 'a' }], async () => ({ data: null, error: new Error('nope') }))).rejects.toThrow('nope');
+  });
+
+  it('the note names cut-off sections (#263) and stays plain when nothing was cut', () => {
+    expect(exportNote([])).not.toMatch(/INCOMPLETE/);
+    expect(exportNote(['shifts', 'audit_log'])).toMatch(/INCOMPLETE.*audit_log, shifts/);
   });
 });

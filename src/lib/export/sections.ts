@@ -1,4 +1,5 @@
 import type { Permission } from '@/lib/auth/permissions';
+import { pageAll } from '@/lib/page-all';
 
 /**
  * D5: every tenant table that holds the business's own records, as an export section.
@@ -10,7 +11,7 @@ import type { Permission } from '@/lib/auth/permissions';
  * each exporting role). Cost columns that aren't granted come from item_costs() / order_costs() instead.
  *
  * Not exported on purpose: Stripe ids and checkout state (billing_accounts), invitation tokens, import keys,
- * per-user dashboard layouts, platform/admin tables and file contents (invoice files are listed with their
+ * per-user dashboard layouts and menu order, platform/admin tables and file contents (invoice files are listed with their
  * storage path; the files stay downloadable in the app).
  */
 export type ExportSection = {
@@ -100,4 +101,28 @@ export const allowedSection = (s: { perms: readonly Permission[] }, has: (p: Per
 export function withCost<T extends { id: unknown }>(rows: T[], costs: { id: unknown; cost_cents: number | string | null }[] | null): (T & { cost_cents: number | null })[] {
   const byId = new Map((costs ?? []).map((c) => [String(c.id), c.cost_cents == null ? null : Number(c.cost_cents)]));
   return rows.map((r) => ({ ...r, cost_cents: byId.get(String(r.id)) ?? null }));
+}
+
+/** Pages read per section (1,000 rows each), and for the audit log. Past these the file says the section is cut off (#263). */
+export const SECTION_PAGES = 200;
+export const AUDIT_PAGES = 10;
+
+type Reader = (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>;
+
+/**
+ * Cost for every row: item_costs() / order_costs() return at most 1,000 rows per call like any read, so they are
+ * paged (stable order by id) before merging. A single call left every row past the first 1,000 with a null cost.
+ */
+export async function withPagedCost<T extends { id: unknown }>(rows: T[] | null | undefined, read: Reader): Promise<{ rows: (T & { cost_cents: number | null })[] | null; truncated: boolean }> {
+  if (!rows) return { rows: null, truncated: false };
+  const costs = await pageAll<{ id: unknown; cost_cents: number | string | null }>(read, SECTION_PAGES);
+  return { rows: withCost(rows, costs), truncated: costs.truncated };
+}
+
+const BASE_NOTE = 'Amounts are integer cents. Sections are null when your role cannot see them. Invoice files are listed with their storage path; download the files themselves in the app.';
+
+/** The file's note; names any section that hit the row limit so a partial file never looks complete (#263). */
+export function exportNote(truncated: readonly string[]): string {
+  if (!truncated.length) return BASE_NOTE;
+  return `${BASE_NOTE} INCOMPLETE: these sections reached the export's row limit and are cut off: ${[...truncated].sort().join(', ')}. They are also listed under "truncated".`;
 }
