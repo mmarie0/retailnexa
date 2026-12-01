@@ -44,6 +44,10 @@ export const SHIPPED_PLAN_FEATURES = new Set([
   'Monthly sales report and sales history',
   'Staff schedules, payroll records and labor %',
   'Profit by month, partners and year-end report',
+  'Products, stock adjustments and reorder alerts',
+  'Customer price tiers, payment terms and credit limits',
+  'Orders and quotes with case packs, pick lists and invoicing',
+  'Sales rep logins and commissions',
 ]);
 
 export const PLANS: Record<ProductKey, PlanDef> = {
@@ -66,16 +70,18 @@ export const PLANS: Record<ProductKey, PlanDef> = {
   wholesale: {
     key: 'wholesale',
     name: 'Wholesale',
-    summary: 'For distributors: bookkeeping today; inventory, catalog, customer pricing, sales reps and ordering are coming soon.',
+    summary: 'For distributors: products and stock, customer pricing and credit, orders and invoicing, sales reps and commissions, and bookkeeping. A customer ordering portal is coming soon.',
     includes: [
       'One warehouse location included',
-      'Inventory, labels and stock counts (coming soon)',
-      'Vendor price-increase alerts (coming soon)',
-      'Customer pricing tiers and credit terms (coming soon)',
-      'Sales rep logins and commissions (coming soon)',
-      'Branded ordering portal with case packs (coming soon)',
-      'Picking, packing, invoicing and returns (coming soon)',
+      'Products, stock adjustments and reorder alerts',
+      'Customer price tiers, payment terms and credit limits',
+      'Orders and quotes with case packs, pick lists and invoicing',
+      'Sales rep logins and commissions',
       'Double-entry bookkeeping and reports',
+      'Barcode labels (coming soon)',
+      'Vendor price-increase alerts (coming soon)',
+      'Branded ordering portal for your customers (coming soon)',
+      'Packing, partial shipments and returns (coming soon)',
     ],
   },
 };

@@ -1025,6 +1025,7 @@ export const AR: Dict = {
   'One plan for Retail, Wholesale or both. Up to {v0} store locations included.': 'خطة واحدة للتجزئة أو الجملة أو كليهما، وتشمل حتى {v0} متجرًا.',
   '{v0}. You pay $0 today. Your first payment is taken when your {v1}-day trial ends unless you cancel first.': '{v0}. تدفع 0 دولار اليوم. تُخصم أول دفعة عند انتهاء التجربة المجانية ومدتها {v1} يومًا ما لم تُلغِ قبل ذلك.',
   'Partner discount: 50% off the plan is applied at checkout when you include Wholesale. Prices below are before the discount.': 'خصم الشريك: يُطبَّق خصم 50% على الخطة عند الدفع إذا اخترت الجملة. الأسعار أدناه قبل الخصم.',
+  'Until then, a new business can only see its billing page, unless RetailNexa support turns on access for it. Contact us to ask.': 'وحتى ذلك الحين، لا يرى النشاط التجاري الجديد إلا صفحة الفوترة، ما لم يفعّل دعم RetailNexa الوصول له. تواصل معنا لطلب ذلك.',
   'Payments aren’t connected yet, so plans and free trials can’t start. Nothing is charged.': 'الدفع غير مفعّل بعد، لذلك لا يمكن بدء الخطط أو التجربة المجانية. لن يُخصم أي مبلغ.',
   'this form was already used for another payout; refresh the page and try again': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى',
   // Database errors reach the screen capitalized and ending in a period (friendlyError), so that's the key that matches.
@@ -2592,7 +2593,7 @@ export const AR: Dict = {
   'Your subscription will end at the close of the current period. Your records are kept.': 'سينتهي اشتراكك في نهاية الفترة الحالية. سجلاتك محفوظة.',
   'Your subscription will continue as normal.': 'سيستمر اشتراكك كالمعتاد.',
   'For stores: sales, bills, vendors, bank, staff schedules and payroll records, profit and bookkeeping.': 'للمتاجر: المبيعات والفواتير والموردون والبنك وجداول الموظفين وسجلات الرواتب والأرباح والمحاسبة.',
-  'For distributors: bookkeeping today; inventory, catalog, customer pricing, sales reps and ordering are coming soon.': 'للموزعين: المحاسبة متاحة اليوم؛ والمخزون والكتالوج وأسعار العملاء ومندوبو المبيعات والطلبات قادمة قريبًا.',
+  'For distributors: products and stock, customer pricing and credit, orders and invoicing, sales reps and commissions, and bookkeeping. A customer ordering portal is coming soon.': 'للموزعين: المنتجات والمخزون، وأسعار العملاء والائتمان، والطلبات والفواتير، ومندوبو المبيعات وعمولاتهم، والمحاسبة. بوابة طلبات لعملائك قادمة قريبًا.',
   // ---- From main: wholesale product import, photos and the #242 follow-up
   'Pick what the import should do.': 'اختر ما يجب أن يفعله الاستيراد.',
   'Tick the box to confirm existing products will be updated.': 'ضع علامة في المربع لتأكيد تحديث المنتجات الموجودة.',

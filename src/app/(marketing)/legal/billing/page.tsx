@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { LegalPage } from '@/components/marketing/legal-page';
 import { formatMoney, INCLUDED_STORES, PLAN_MONTHLY_CENTS, TRIAL_DAYS } from '@/lib/billing/plans';
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/access';
-import { PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
+import { CLOSED_ACCESS, PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
 
 export const metadata: Metadata = { title: 'Subscription terms' };
 
@@ -11,7 +11,7 @@ export default function BillingTerms() {
   return (
     <LegalPage title="Subscription and free trial terms" updated="December 2, 2026" sections={[
       ...(open ? [] : [{ heading: 'Payments aren’t open yet', body: [
-        `${PAYMENTS_CLOSED} The terms below apply once paid plans open.`,
+        `${PAYMENTS_CLOSED} ${CLOSED_ACCESS} The terms below apply once paid plans open.`,
       ] }]),
       { heading: 'Free trial', body: [
         `Each account owner gets one ${TRIAL_DAYS}-day free trial, not one per business. A valid payment method is required to start it. We do not charge the subscription fee when you sign up.`,

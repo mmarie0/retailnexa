@@ -18,18 +18,20 @@ export const RETAIL_FEATURES: Feature[] = [
   { title: 'Monthly sales report', body: 'Upload your POS’s month-end report to keep transactions, average sale and monthly totals. RetailNexa works with the POS you already have; it isn’t a register.', status: 'available' },
   { title: 'Staff, schedules and payroll records', body: 'Employees, weekly schedules, labor % and pay-run records with paystubs. Pay runs are records only; no tax filing.', status: 'available' },
   { title: 'Time clock and tasks', body: 'Clock in and out, timesheets, and tasks with photo proof and manager sign-off.', status: 'in_development' },
-  { title: 'Multiple stores', body: 'Run several locations under one account and see them separately or combined.', status: 'available' },
+  { title: 'Multiple stores', body: 'Add each store under one account. Every sale and bill shows its store, and you can limit a team member to the stores they work at. Reports and totals are for the whole business.', status: 'available' },
 ];
 
 export const WHOLESALE_FEATURES: Feature[] = [
-  { title: 'Inventory and labels', body: 'Products with SKUs, UPCs and variants. Receive stock, count shelves, print barcode labels, see inventory value at cost and what needs reordering.', status: 'in_development' },
+  { title: 'Products and stock', body: 'Products with SKUs, UPCs, case packs and bins. Adjust stock with a reason, see what open orders hold, stock value at cost and what needs reordering.', status: 'available' },
+  { title: 'Customer pricing and credit', body: 'Price tiers, payment terms and credit limits for each customer, with a warning when a customer is over their limit or overdue.', status: 'available' },
+  { title: 'Orders, picking and invoicing', body: 'Build orders and quotes on the order screen, add a case in one tap, tick off lines as you pick, then invoice: stock comes out and the customer’s terms start.', status: 'available' },
+  { title: 'Sales reps and commissions', body: 'Reps log in to place orders and see their own commission. The account owner sees every rep’s rate and commission.', status: 'available' },
+  { title: 'Barcode labels', body: 'Print barcode labels for your products.', status: 'in_development' },
   { title: 'Vendor price history', body: 'Every vendor’s invoices and prices over time, with alerts when a price goes up.', status: 'in_development' },
-  { title: 'Catalog with case packs', body: 'Sell by piece, pack or case. Set minimums and increments such as 6, 12, 24 or 48 per item.', status: 'in_development' },
-  { title: 'Customer pricing and credit', body: 'Price tiers, negotiated prices, payment terms, credit limits and statements for each customer.', status: 'in_development' },
-  { title: 'Sales rep portal', body: 'Reps see their own customers and orders, place orders on the road and track commission.', status: 'in_development' },
+  { title: 'Customer statements', body: 'Monthly statements of what each customer owes.', status: 'in_development' },
   { title: 'Ordering portal', body: 'A branded ordering page your customers use to search, reorder and save carts.', status: 'in_development' },
-  { title: 'Warehouse operations', body: 'Purchase orders, receiving, picking, packing, partial shipments, backorders and returns.', status: 'in_development' },
-  { title: 'Multiple warehouses', body: 'Track each warehouse separately under one account.', status: 'available' },
+  { title: 'Warehouse operations', body: 'Purchase orders, receiving, packing, partial shipments, backorders and returns.', status: 'in_development' },
+  { title: 'Multiple warehouses', body: 'Track stock in each warehouse separately under one account. Today stock is one count per product.', status: 'in_development' },
 ];
 
 export const ACCOUNTING_FEATURES: Feature[] = [
