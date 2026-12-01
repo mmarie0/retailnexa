@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOGO_MAX_BYTES, checkLogo, logoPath, logoSrc, sniffLogoType } from './logo';
+import { LOGO_MAX_BYTES, checkLogo, logoPath, logoSizeProblem, logoSrc, sniffLogoType } from './logo';
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13];
 const JPG = [0xff, 0xd8, 0xff, 0xe0, 0, 16];
@@ -38,5 +38,24 @@ describe('#230 logo file check', () => {
     expect(logoSrc(org, null)).toBeNull();
     expect(logoSrc(org, 'not a date')).toBeNull();
     expect(logoSrc(org, '2026-11-30T23:30:00Z')).toBe(`/app/logo?o=${org}&v=${Date.parse('2026-11-30T23:30:00Z')}`);
+  });
+});
+
+describe('logo size before upload (#251 Low)', () => {
+  it('the browser check refuses only files over 1 MB, with the same message as the server', () => {
+    expect(logoSizeProblem(LOGO_MAX_BYTES)).toBeNull();
+    expect(logoSizeProblem(1)).toBeNull();
+    expect(logoSizeProblem(LOGO_MAX_BYTES + 1)).toBe('The logo can be up to 1 MB.');
+    expect(checkLogo(new Uint8Array(LOGO_MAX_BYTES + 1))).toEqual({ ok: false, message: logoSizeProblem(LOGO_MAX_BYTES + 1) });
+  });
+
+  it('Server Actions accept a full 1 MB logo plus the form overhead', async () => {
+    const { default: config } = await import('../../../next.config');
+    const limit = config.experimental?.serverActions?.bodySizeLimit;
+    const m = /^(\d+(?:\.\d+)?)\s*mb$/i.exec(String(limit));
+    expect(m).not.toBeNull();
+    const bytes = Number(m![1]) * 1024 * 1024;
+    expect(bytes).toBeGreaterThanOrEqual(LOGO_MAX_BYTES + 64 * 1024);
+    expect(bytes).toBeLessThanOrEqual(4 * 1024 * 1024); // stays under Vercel's 4.5 MB request cap
   });
 });

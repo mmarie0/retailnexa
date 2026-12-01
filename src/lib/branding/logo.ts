@@ -23,6 +23,14 @@ export function sniffLogoType(b: Uint8Array): LogoType | null {
 
 export type LogoCheck = { ok: true; type: LogoType } | { ok: false; message: string };
 
+/**
+ * Checked in the browser before uploading, so a file that's too big gets this message instead of
+ * the request being cut off. The server checks again (checkLogo) whatever the browser did.
+ */
+export function logoSizeProblem(size: number): string | null {
+  return size > LOGO_MAX_BYTES ? 'The logo can be up to 1 MB.' : null;
+}
+
 export function checkLogo(bytes: Uint8Array): LogoCheck {
   if (bytes.length === 0) return { ok: false, message: 'Choose a logo file.' };
   if (bytes.length > LOGO_MAX_BYTES) return { ok: false, message: 'The logo can be up to 1 MB.' };

@@ -31,6 +31,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    serverActions: {
+      // Next's default is 1 MB for the whole multipart body, so a logo of exactly 1 MB (#230) was cut
+      // off with a 413. 2 MB leaves room for the form overhead. Every action that takes a file still
+      // checks its own size: logo 1 MB, wholesale import 900 KB, statements 2 MB, profit 1 MB.
+      bodySizeLimit: '2mb',
+    },
+  },
   turbopack: {
     rules: {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },
