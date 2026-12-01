@@ -18,4 +18,12 @@ describe('marketing pages stay static (#190)', () => {
     const css = fs.readFileSync('src/app/globals.css', 'utf8');
     expect(css).toMatch(/\[lang='ar'\][^{]*\{[^}]*Noto Sans Arabic/);
   });
+  it('the Arabic font ships with the app, so it does not depend on the device (#221)', () => {
+    const css = fs.readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toMatch(/@import ["']@fontsource-variable\/noto-sans-arabic["']/);
+    // The bundled face comes first in the Arabic stack; installed fonts are only a fallback.
+    expect(css).toMatch(/\[lang='ar'\][^{]*\{\s*font-family:\s*"Noto Sans Arabic Variable",/);
+    const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+    expect(pkg.dependencies['@fontsource-variable/noto-sans-arabic']).toBeTruthy();
+  });
 });
