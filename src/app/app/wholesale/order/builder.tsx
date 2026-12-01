@@ -1,16 +1,17 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- photos are short-lived signed links from private storage, not optimizable */
-import { useActionState, useMemo, useState } from 'react';
+import { useActionState, useMemo, useState, type KeyboardEvent } from 'react';
 import { Badge, Button, Card, Field, FormMessage, Input, Select, Textarea, cx } from '@/components/ui';
 import { initialActionState, type ActionState } from '@/lib/actions';
 import { formatMoney } from '@/lib/billing/plans';
 import { centsToInput, parseDollarsToCents } from '@/lib/money';
 import { CATALOG_SORTS, catalogFacets, filterCatalog, fmtQty, orderTotals, tierPrice, type CatalogSort } from '@/lib/wholesale/ledger';
 import { useT } from '@/lib/i18n/client';
+import { isBarcode, upcKey } from '@/lib/wholesale/item-import';
 
 export interface BuilderCustomer { id: string; name: string; tierName: string | null; pct: number; taxExempt: boolean; terms: number; warnings: string[] }
 export interface BuilderItem {
-  id: string; name: string; sku: string | null; brand: string | null; category: string | null; subcategory: string | null; price: number; free: number; casePack: number | null;
+  id: string; name: string; sku: string | null; upc: string | null; brand: string | null; category: string | null; subcategory: string | null; price: number; free: number; casePack: number | null;
   /** Custom grid position, quantity sold in 90 days, signed photo URL. */
   sort: number; sold: number; image: string | null;
 }
@@ -44,6 +45,7 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
   const [custId, setCustId] = useState(initial?.customer_id ?? '');
   const [lines, setLines] = useState<CartLine[]>(initial?.lines ?? []);
   const [q, setQ] = useState('');
+  const [scan, setScan] = useState<{ ok: boolean; text: string } | null>(null);
   const [sort, setSort] = useState<CatalogSort>('custom');
   const [view, setView] = useState<'list' | 'grid'>(layout.view);
   const [cat, setCat] = useState('');
@@ -73,6 +75,26 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
     if (have) return ls.map((l) => (l.item_id === it.id ? { ...l, qty } : l));
     return [...ls, { key: key(), item_id: it.id, name: it.name, sku: it.sku, qty, price_cents: tierPrice(it.price, pct) }];
   });
+  /**
+   * Handheld scanners type the barcode and press Enter. One exact UPC match adds
+   * one unit (or one more) and clears the box for the next scan. Enter never
+   * submits the order from here.
+   */
+  const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (!isBarcode(q)) return;
+    const code = upcKey(q);
+    const hits = items.filter((i) => upcKey(i.upc) === code);
+    if (hits.length === 1) {
+      const it = hits[0];
+      setQty(it, (inCart.get(it.id)?.qty ?? 0) + 1);
+      setScan({ ok: true, text: t('Added 1 × {v0}', { v0: it.name }) });
+      setQ('');
+    } else {
+      setScan({ ok: false, text: hits.length ? t('More than one product has UPC {v0}. Pick it from the list.', { v0: q.trim() }) : t('No product with UPC {v0}.', { v0: q.trim() }) });
+    }
+  };
   const edit = (k: string, patch: Partial<CartLine>) => setLines((ls) => ls.map((l) => (l.key === k ? { ...l, ...patch } : l)));
 
   const facets = useMemo(() => catalogFacets(items), [items]);
@@ -116,7 +138,7 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
 
       <section className="flex flex-col gap-2" aria-label={t('Products')}>
         <div className="flex flex-wrap gap-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search products, SKU or brand')} aria-label={t('Search products')} className="min-w-0 flex-1 rounded-[12px] border border-line bg-card px-3 py-2 text-[15px]" />
+          <input value={q} onChange={(e) => { setQ(e.target.value); setScan(null); }} onKeyDown={onSearchKey} placeholder={t('Search or scan a UPC')} aria-label={t('Search products')} autoComplete="off" enterKeyHint="search" className="min-w-0 flex-1 rounded-[12px] border border-line bg-card px-3 py-2 text-[15px]" />
           <select value={sort} onChange={(e) => setSort(e.target.value as CatalogSort)} aria-label={t('Sort')} className="rounded-[12px] border border-line bg-card px-3 py-2 text-sm font-semibold">
             {CATALOG_SORTS.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
           </select>
@@ -126,6 +148,7 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
             ))}
           </div>
         </div>
+        {scan && <p role="status" className={cx('text-sm font-semibold', scan.ok ? 'text-paid' : 'text-late')}>{scan.text}</p>}
         {(facets.categories.length > 0 || facets.brands.length > 0) && (
           <div className="flex flex-col gap-1.5">
             {facets.categories.length > 0 && (
