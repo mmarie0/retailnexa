@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { computeAccess } from './access';
 import { CLOSED_ACCESS, PAYMENTS_CLOSED, TRIAL_OFFER, billingStepLabel } from './copy';
 import { paymentsOpen } from './open';
-import { TRIAL_DAYS } from './plans';
+import { INCLUDED_STORES, TRIAL_DAYS } from './plans';
 import { helpArticles } from '@/content/help';
 import { pricingFaq, pricingLead } from '@/content/pricing-faq';
 import { AR } from '@/lib/i18n/ar';
@@ -99,5 +99,14 @@ describe('payments open or closed (#198)', () => {
     expect(open).not.toMatch(/every plan starts with/i);
     expect(pricingLead(true)).toContain(TRIAL_OFFER); // #79: 30 days free, then $99.99/month
     expect(pricingLead(true)).toMatch(/free trial is one per owner/);
+  });
+  it('store-count answers: the plan includes up to 50 stores for any business type (#241 audit L1/L6)', () => {
+    for (const open of [true, false]) {
+      const faq = pricingFaq(open).find(([q]) => q === 'Do more stores cost more?')?.[1] ?? '';
+      expect(faq).toBe(`No. The plan includes up to ${INCLUDED_STORES} store locations at no extra charge.`);
+    }
+    const help = helpArticles(true).flatMap((a) => a.body).filter((b) => /store locations at no extra charge/.test(b));
+    expect(help.length).toBeGreaterThan(0);
+    for (const b of help) expect(b).not.toMatch(/Wholesale on its own/);
   });
 });
