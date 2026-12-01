@@ -988,7 +988,7 @@ export const AR: Dict = {
   'Commission details': 'تفاصيل العمولة',
   'No sales reps yet': 'لا يوجد مندوبو مبيعات بعد',
   'Add your first rep below.': 'أضف أول مندوب أدناه.',
-  'An owner or admin can add sales reps.': 'يمكن للمالك أو المسؤول إضافة مندوبي المبيعات.',
+  'The account owner can add sales reps.': 'يمكن لمالك الحساب إضافة مندوبي المبيعات.',
   'Add a sales rep': 'إضافة مندوب مبيعات',
   'To give them a login, first invite them on Business → Team with the': 'لمنحه حساب دخول، ادعه أولًا من النشاط التجاري ← الفريق بدور',
   'role, then pick them here.': '، ثم اختره هنا.',

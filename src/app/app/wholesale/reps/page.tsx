@@ -99,7 +99,7 @@ export default async function RepsPage() {
             );
           })}
         </ul>
-      ) : <EmptyState title={t('No sales reps yet')}>{manage ? t('Add your first rep below.') : t('An owner or admin can add sales reps.')}</EmptyState>}
+      ) : <EmptyState title={t('No sales reps yet')}>{manage ? t('Add your first rep below.') : t('The account owner can add sales reps.')}</EmptyState>}
       {manage && (
         <Card id="add">
           <h2 className="text-lg font-bold">{t('Add a sales rep')}</h2>
