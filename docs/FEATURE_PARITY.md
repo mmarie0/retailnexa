@@ -74,7 +74,7 @@ Still open:
 
 ## Plan facts the pricing page must match (#100)
 `src/lib/billing/plans.ts` lists only shipped features. Everything else is marked "(coming soon)", and a unit test enforces this.
-- **P2:** a wholesale-only subscription can't add store locations. Warehouses and offices aren't capped.
+- **P2:** the one plan includes up to 50 store locations for any business type (#241 audit L1); only a subscription on the old Wholesale-only price can't add store locations. Warehouses and offices aren't capped.
 
 ## Old-spec features not on the owner's 16-item list: waiting on the owner (#120)
 These came from the older RetailOS spec (closed issues #81–#92). They aren't in the owner's live-app list, so nothing is being built for them yet. They aren't dropped either. The PM is asking the owner to **keep, defer or drop** each one. Pricing and marketing copy only lists what's built (#100); anything still advertised is marked "coming soon".

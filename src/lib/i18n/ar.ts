@@ -1036,6 +1036,8 @@ export const AR: Dict = {
   '30 days free, then $99.99/month': '30 يومًا مجانًا، ثم 99.99 دولارًا شهريًا',
   'Add a payment method to start your free trial: 30 days free, then $99.99/month.': 'أضف وسيلة دفع لبدء تجربتك المجانية: 30 يومًا مجانًا، ثم 99.99 دولارًا شهريًا.',
   'Up to 50 store locations included': 'حتى 50 متجرًا ضمن الخطة',
+  'This subscription doesn’t include store locations; contact support to change it.': 'هذا الاشتراك لا يشمل مواقع متاجر؛ تواصل مع الدعم لتغيير ذلك.',
+  'You’ve used all the store locations your plan includes; deactivate one you no longer use, or contact support.': 'استخدمت كل مواقع المتاجر التي تشملها خطتك؛ أوقف متجرًا لم تعد تستخدمه، أو تواصل مع الدعم.',
   'Store locations included': 'المتاجر المشمولة',
   'One plan for Retail, Wholesale or both. Up to {v0} store locations included.': 'خطة واحدة للتجزئة أو الجملة أو كليهما، وتشمل حتى {v0} متجرًا.',
   '{v0}. You pay $0 today. Your first payment is taken when your {v1}-day trial ends unless you cancel first.': '{v0}. تدفع 0 دولار اليوم. تُخصم أول دفعة عند انتهاء التجربة المجانية ومدتها {v1} يومًا ما لم تُلغِ قبل ذلك.',

@@ -128,27 +128,25 @@ export function checkoutLineItems(sel: PlanSelection, prices: PriceIds) {
   return [{ price: prices.plan, quantity: 1 }];
 }
 
-const PRODUCTS_FOR: Record<BusinessType, ProductKey[]> = { retail: ['retail'], wholesale: ['wholesale'], both: ['retail', 'wholesale'] };
+/** What the one plan grants, for any business type. */
+const PLAN_PRODUCTS: readonly ProductKey[] = ['retail', 'wholesale'];
 
 /**
  * Maps a Stripe subscription back to products and extra store locations.
- *  - The one plan: products come from metadata.business_type set at checkout. If it's missing or
- *    unknown (say, a subscription made by hand in Stripe), both are granted: the price is the same.
- *    Retail gets INCLUDED_STORES store locations.
+ *  - The one plan grants Retail and Wholesale and INCLUDED_STORES store locations, whatever
+ *    business type was picked at checkout (metadata.business_type is kept as a record and for the
+ *    partner coupon). The price is the same, and Stripe's portal can't change the type, so a
+ *    Wholesale-only subscriber who opens a store later isn't stuck at 0 stores (#241 audit L1).
  *  - A subscription on the old per-product prices keeps mapping as before.
  */
 export function productsFromSubscription(
   items: { priceId: string; quantity: number }[],
-  metadata: Record<string, string> | null | undefined,
   prices: PriceIds,
 ) {
   const products = new Set<ProductKey>();
   let extraLocations = 0;
   if (items.some((it) => it.priceId === prices.plan)) {
-    const type = metadata?.business_type as BusinessType | undefined;
-    for (const p of (type && PRODUCTS_FOR[type]) || PRODUCTS_FOR.both) products.add(p);
-    if (products.has('retail')) extraLocations = INCLUDED_STORES - 1;
-    return { products: [...products].sort(), extraLocations };
+    return { products: [...PLAN_PRODUCTS], extraLocations: INCLUDED_STORES - 1 };
   }
   const legacy = prices.legacy ?? {};
   for (const it of items) {

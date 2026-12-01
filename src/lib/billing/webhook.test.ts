@@ -52,15 +52,14 @@ function deps(over: Partial<WebhookDeps> = {}) {
 }
 
 describe('subscriptionPayload', () => {
-  it('the one plan: products from the business type in the subscription metadata (#79)', () => {
+  it('the one plan: Retail, Wholesale and 50 stores for any business type in the metadata (#241 audit L1)', () => {
     const plan = (business_type?: string) => subscription({
       metadata: { organization_id: 'org_A', ...(business_type ? { business_type } : {}) },
       items: { object: 'list', data: [{ price: { id: 'price_plan' }, quantity: 1, current_period_start: 1762560000, current_period_end: 1763164800 }] },
     } as unknown as Partial<Stripe.Subscription>);
-    expect(subscriptionPayload(plan('retail'), prices, NOW)).toMatchObject({ products: ['retail'], extra_locations: 49, price_ids: ['price_plan'] });
-    expect(subscriptionPayload(plan('wholesale'), prices, NOW)).toMatchObject({ products: ['wholesale'], extra_locations: 0 });
-    expect(subscriptionPayload(plan('both'), prices, NOW)).toMatchObject({ products: ['retail', 'wholesale'], extra_locations: 49 });
-    expect(subscriptionPayload(plan(), prices, NOW).products).toEqual(['retail', 'wholesale']);
+    for (const type of ['retail', 'wholesale', 'both', undefined]) {
+      expect(subscriptionPayload(plan(type), prices, NOW)).toMatchObject({ products: ['retail', 'wholesale'], extra_locations: 49, price_ids: ['price_plan'] });
+    }
   });
   it('maps old per-product prices to products and extra locations, and timestamps to ISO', () => {
     const p = subscriptionPayload(subscription(), prices, NOW);

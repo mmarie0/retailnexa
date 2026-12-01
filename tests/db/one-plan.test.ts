@@ -25,20 +25,25 @@ beforeAll(async () => { owner = await createUser('one-plan-owner'); });
 afterAll(closeDb);
 
 describe('one $99.99 plan (#79)', () => {
-  it(`Retail on the plan: products from metadata, up to ${INCLUDED_STORES} stores, no more`, async () => {
+  it(`Retail on the plan: Retail and Wholesale, up to ${INCLUDED_STORES} stores, no more`, async () => {
     const org = await createOrg(owner, 'One Plan Retail', 'retail', { subscribe: false });
     expect((await sync(org, planSub('sub_op_r', 'retail')))[0].r).toBe('synced');
     const [s] = await sys<{ products: string[]; extra_locations: number; price_ids: string[] }>(`select products, extra_locations, price_ids from public.subscriptions where organization_id = $1`, [org]);
-    expect(s).toEqual({ products: ['retail'], extra_locations: INCLUDED_STORES - 1, price_ids: ['price_plan'] });
+    expect(s).toEqual({ products: ['retail', 'wholesale'], extra_locations: INCLUDED_STORES - 1, price_ids: ['price_plan'] });
     for (let i = await activeStores(org); i < INCLUDED_STORES; i++) await addStore(org, `Store ${i + 1}`);
     expect(await activeStores(org)).toBe(INCLUDED_STORES);
-    await expectDenied(addStore(org, 'One too many'), new RegExp(`your plan includes ${INCLUDED_STORES} store location`));
+    // #241 audit L2: the message no longer points to a billing-page action that doesn't exist.
+    await expectDenied(addStore(org, 'One too many'), /used all the store locations your plan includes; deactivate one you no longer use, or contact support/);
   });
 
-  it('Wholesale on the plan: wholesale product only; Both: both products', async () => {
+  it('Wholesale or Both on the plan: the same products and stores as Retail (#241 audit L1)', async () => {
     const w = await createOrg(owner, 'One Plan Wholesale', 'wholesale', { subscribe: false });
     expect((await sync(w, planSub('sub_op_w', 'wholesale')))[0].r).toBe('synced');
-    expect((await sys<{ products: string[] }>(`select products from public.subscriptions where organization_id = $1`, [w]))[0].products).toEqual(['wholesale']);
+    expect((await sys<{ products: string[]; extra_locations: number }>(`select products, extra_locations from public.subscriptions where organization_id = $1`, [w]))[0])
+      .toEqual({ products: ['retail', 'wholesale'], extra_locations: INCLUDED_STORES - 1 });
+    // A Wholesale-only business that opens a shop later can add it without changing plans.
+    await addStore(w, 'First shop');
+    expect(await activeStores(w)).toBe(1);
     const b = await createOrg(owner, 'One Plan Both', 'both', { subscribe: false });
     expect((await sync(b, planSub('sub_op_b', 'both')))[0].r).toBe('synced');
     expect((await sys<{ products: string[]; extra_locations: number }>(`select products, extra_locations from public.subscriptions where organization_id = $1`, [b]))[0])

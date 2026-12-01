@@ -68,21 +68,18 @@ describe('plans: 30 days free, then $99.99/month, one plan (#79)', () => {
     expect(selectionBusinessType({ retail: true, wholesale: true })).toBe('both');
     expect(() => selectionBusinessType({ retail: false, wholesale: false })).toThrow();
   });
-  it('maps the plan back to products from the business type in metadata; Retail gets the included stores', () => {
+  it('the one plan grants Retail, Wholesale and the included stores whatever type was picked (#241 audit L1)', () => {
     const prices = { plan: 'price_plan' };
     const items = [{ priceId: 'price_plan', quantity: 1 }];
-    expect(productsFromSubscription(items, { business_type: 'retail' }, prices)).toEqual({ products: ['retail'], extraLocations: INCLUDED_STORES - 1 });
-    expect(productsFromSubscription(items, { business_type: 'wholesale' }, prices)).toEqual({ products: ['wholesale'], extraLocations: 0 });
-    expect(productsFromSubscription(items, { business_type: 'both' }, prices)).toEqual({ products: ['retail', 'wholesale'], extraLocations: INCLUDED_STORES - 1 });
-    // Made by hand in Stripe without the metadata: same price, so both are granted.
-    expect(productsFromSubscription(items, {}, prices).products).toEqual(['retail', 'wholesale']);
-    expect(productsFromSubscription(items, { business_type: 'nope' }, prices).products).toEqual(['retail', 'wholesale']);
+    const all = { products: ['retail', 'wholesale'], extraLocations: INCLUDED_STORES - 1 };
+    expect(productsFromSubscription(items, prices)).toEqual(all);
+    expect(INCLUDED_STORES).toBe(50);
   });
   it('a subscription on the old per-product prices still maps when those IDs are set, and maps to nothing when not', () => {
     const old = [{ priceId: 'p_r', quantity: 1 }, { priceId: 'p_rx', quantity: 3 }, { priceId: 'p_w', quantity: 1 }];
-    expect(productsFromSubscription(old, {}, { plan: 'price_plan', legacy: { retail: 'p_r', retailExtraLocation: 'p_rx', wholesale: 'p_w' } }))
+    expect(productsFromSubscription(old, { plan: 'price_plan', legacy: { retail: 'p_r', retailExtraLocation: 'p_rx', wholesale: 'p_w' } }))
       .toEqual({ products: ['retail', 'wholesale'], extraLocations: 3 });
-    expect(productsFromSubscription(old, {}, { plan: 'price_plan' })).toEqual({ products: [], extraLocations: 0 });
+    expect(productsFromSubscription(old, { plan: 'price_plan' })).toEqual({ products: [], extraLocations: 0 });
   });
   it('the plan list says how many stores are included, matching INCLUDED_STORES', () => {
     const line = `Up to ${INCLUDED_STORES} store locations included`;

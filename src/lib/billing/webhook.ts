@@ -56,7 +56,7 @@ const idOf = (v: string | { id: string } | null | undefined) => (v == null ? nul
 
 export function subscriptionPayload(sub: Stripe.Subscription, prices: PriceIds, now: Date): SubscriptionPayload {
   const items = sub.items.data.map((i) => ({ priceId: i.price.id, quantity: i.quantity ?? 1 }));
-  const { products, extraLocations } = productsFromSubscription(items, sub.metadata, prices);
+  const { products, extraLocations } = productsFromSubscription(items, prices);
   const starts = sub.items.data.map((i) => i.current_period_start).filter(Boolean);
   const ends = sub.items.data.map((i) => i.current_period_end).filter(Boolean);
   return {
