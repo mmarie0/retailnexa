@@ -74,6 +74,31 @@ describe('#230 org-logos bucket', () => {
     expect(await read(owner, org)).toHaveLength(1);
   });
 
+  it('anon and a disabled member can neither read nor write the logo', async () => {
+    const owner = await createUser('logo-gone-owner');
+    const gone = await createUser('logo-gone-admin');
+    const org = await createOrg(owner, 'Gone Logo Co');
+    const mid = await addMember(owner, org, gone, 'admin');
+    expect(await put(owner, `${org}/logo`)).toHaveLength(1);
+    expect(await read(gone, org)).toHaveLength(1);
+
+    await sys(`update public.memberships set status = 'disabled' where id = $1`, [mid]);
+    expect(await read(gone, org)).toEqual([]);
+    await denied(touch(gone, org));
+    await denied(del(gone, org));
+    await expectDenied(put(gone, `${org}/logo`));
+    await denied(as(gone, `update public.organizations set logo_updated_at = null where id = $1 returning id`, [org]));
+
+    const anon = { kind: 'anon' } as const;
+    expect(await as(anon, `select name from storage.objects where bucket_id = 'org-logos'`)).toEqual([]);
+    await expectDenied(as(anon, `insert into storage.objects (bucket_id, name) values ('org-logos', $1)`, [`${org}/logo`]));
+    await denied(as(anon, `update storage.objects set metadata = '{}' where bucket_id = 'org-logos' returning name`));
+    await denied(as(anon, `delete from storage.objects where bucket_id = 'org-logos' returning name`));
+
+    // The owner's logo is untouched by all of the above.
+    expect(await read(owner, org)).toHaveLength(1);
+  });
+
   it('does not change item-images or invoices access', async () => {
     const owner = await createUser('logo-ws-owner');
     const org = await createOrg(owner, 'Logo WS Co', 'wholesale');
