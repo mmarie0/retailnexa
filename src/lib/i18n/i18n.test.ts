@@ -78,6 +78,9 @@ describe('Arabic', () => {
     expect(formatMoney(-123456)).toBe('\u200e-$1,234.56');
     expect(formatMoney(1250)).toBe('$12.50');
     expect(formatMoney(0)).toBe('$0.00');
+    // Negative zero (from -(sum) when the sum is 0) is plain $0.00, never "-$0.00" (QA S2 on #247: «$0.00-» in Arabic).
+    expect(formatMoney(-0)).toBe('$0.00');
+    expect(Object.is(-0, -[0].reduce((a, b) => a + b, 0))).toBe(true);
     // Positive prices are used in copy that is also a translation key, so they must stay plain.
     expect(formatMoney(9999)).toBe('$99.99');
   });

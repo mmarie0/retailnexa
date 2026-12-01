@@ -1,5 +1,6 @@
 'use client';
 import { useId, useMemo, useRef, useState } from 'react';
+import { useT } from '@/lib/i18n/client';
 
 export interface TrendPoint {
   label: string; // x label, e.g. "Nov 3"
@@ -31,6 +32,7 @@ function niceMax(v: number) {
  * keyboard navigation and a table view.
  */
 export function TrendChart({ title, points, currentLabel, previousLabel, format }: Props) {
+  const t = useT();
   const [active, setActive] = useState<number | null>(null);
   const [showTable, setShowTable] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -76,7 +78,7 @@ export function TrendChart({ title, points, currentLabel, previousLabel, format 
           <span className="inline-flex items-center gap-1.5"><svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke={CURRENT} strokeWidth="2.5" /></svg>{currentLabel}</span>
           <span className="inline-flex items-center gap-1.5"><svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke={PREVIOUS} strokeWidth="2" strokeDasharray="4 3" /></svg>{previousLabel}</span>
           <button type="button" onClick={() => setShowTable((s) => !s)} className="font-semibold text-accent-strong underline-offset-2 hover:underline" aria-expanded={showTable} aria-controls={`${id}-table`}>
-            {showTable ? 'Show chart' : 'Show table'}
+            {showTable ? t('Show chart') : t('Show table')}
           </button>
         </div>
       </div>
@@ -88,7 +90,7 @@ export function TrendChart({ title, points, currentLabel, previousLabel, format 
             viewBox={`0 0 ${W} ${H}`}
             className="h-auto w-full touch-none select-none"
             role="img"
-            aria-label={`${title}. Use left and right arrow keys to read values.`}
+            aria-label={`${title}. ${t('Use left and right arrow keys to read values.')}`}
             tabIndex={0}
             onPointerMove={onMove}
             onPointerLeave={() => setActive(null)}
@@ -130,7 +132,7 @@ export function TrendChart({ title, points, currentLabel, previousLabel, format 
         <div id={`${id}-table`} className="max-h-72 overflow-auto rounded-lg border border-line">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-soft text-start">
-              <tr><th className="px-3 py-2">Day</th><th className="px-3 py-2 text-end">{currentLabel}</th><th className="px-3 py-2 text-end">{previousLabel}</th></tr>
+              <tr><th className="px-3 py-2">{t('Day')}</th><th className="px-3 py-2 text-end">{currentLabel}</th><th className="px-3 py-2 text-end">{previousLabel}</th></tr>
             </thead>
             <tbody>
               {points.map((p) => (

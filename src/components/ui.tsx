@@ -128,7 +128,8 @@ export function Logo({ className }: { className?: string }) {
         <rect x="11.25" y="9" width="3.5" height="11" rx="1.5" fill="#7E99FA" />
         <rect x="16.5" y="5.5" width="3.5" height="14.5" rx="1.5" fill="#FF9B91" />
       </svg>
-      RetailNexa
+      {/* The brand name is the same in every language. */}
+      {'RetailNexa'}
     </span>
   );
 }

@@ -11,6 +11,7 @@ import { Stat } from '../../_dashboard/tiles';
 import { ReadOnlyNotice } from '../../read-only-notice';
 import { loadCommission, wsContext } from '../_data';
 import { money, money0 } from '../_ui';
+import { ltr } from '@/lib/i18n/config';
 import { recordPayout, voidPayout } from '../actions';
 import { getLocale, getT } from '@/lib/i18n/server';
 
@@ -48,9 +49,9 @@ export default async function CommissionsPage({ searchParams }: PageProps<'/app/
       <PageHeader title={t('Commissions')} description={t('What each rep earned, what you’ve paid them, and what you still owe. Earned amounts follow each rep’s terms on the Sales reps page.')} />
       <ReadOnlyNotice show={can(ctx, 'commissions.manage') && !ctx.access.canWrite} />
       <div className="flex items-center justify-between gap-2">
-        <Link href={q(shift(m, -1))} className="rounded-full bg-card px-3 py-1.5 text-sm font-semibold shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">‹</span> {t('Earlier')}</Link>
+        <Link href={q(shift(m, -1))} className="rounded-full bg-card px-3 py-1.5 text-sm font-semibold shadow-[var(--shadow-card)]"><span className="inline-block">‹</span> {t('Earlier')}</Link>
         <p className="font-bold">{monthName(m, locale)}{m === thisMonth ? t(' (so far)') : ''}</p>
-        {m < thisMonth ? <Link href={q(shift(m, 1))} className="rounded-full bg-card px-3 py-1.5 text-sm font-semibold shadow-[var(--shadow-card)]">{t('Later')} <span className="rtl-flip inline-block">›</span></Link> : <span className="w-16" />}
+        {m < thisMonth ? <Link href={q(shift(m, 1))} className="rounded-full bg-card px-3 py-1.5 text-sm font-semibold shadow-[var(--shadow-card)]">{t('Later')} <span className="inline-block">›</span></Link> : <span className="w-16" />}
       </div>
       {rows.length > 0 && (
         <div className="grid grid-cols-3 gap-3 max-[520px]:grid-cols-1">
@@ -103,7 +104,7 @@ export default async function CommissionsPage({ searchParams }: PageProps<'/app/
           <h2 className="font-bold">{t('Record a payout')}</h2>
           <ActionForm action={recordPayout} className="mt-3 grid gap-3 sm:grid-cols-3">
             <Field label={t('Rep')} htmlFor="pr">
-              <Select id="pr" name="rep_id" defaultValue={focus || rows[0].rep_id}>{rows.map((r) => <option key={r.rep_id} value={r.rep_id}>{r.name} {t('· owed')} {money(r.balance_cents)}</option>)}</Select>
+              <Select id="pr" name="rep_id" defaultValue={focus || rows[0].rep_id}>{rows.map((r) => <option key={r.rep_id} value={r.rep_id}>{r.name} {t('· owed')} {ltr(money(r.balance_cents))}</option>)}</Select>
             </Field>
             <Field label={t('Amount')} htmlFor="pa"><Input id="pa" name="amount" inputMode="decimal" className="num" required defaultValue={(() => { const r = rows.find((x) => x.rep_id === (focus || rows[0].rep_id)); return r && r.balance_cents > 0 ? centsToInput(r.balance_cents) : ''; })()} /></Field>
             <Field label={t('Paid on')} htmlFor="pd"><Input id="pd" name="paid_on" type="date" defaultValue={ctx.today} max={ctx.today} required /></Field>
