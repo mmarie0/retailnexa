@@ -18,6 +18,12 @@ describe('pageAll (#169)', () => {
     const r = await pageAll<number>(source(2000), 3);
     expect([r.length, r.truncated]).toEqual([2000, false]);
   });
+  it('exactly the cap is complete: one probe row past it decides (#263)', async () => {
+    const r = await pageAll<number>(source(3000), 3);
+    expect([r.length, r.truncated]).toEqual([3000, false]);
+    const r2 = await pageAll<number>(source(3001), 3);
+    expect([r2.length, r2.truncated]).toEqual([3000, true]);
+  });
   it('throws errors', async () => {
     await expect(pageAll(async () => ({ data: null, error: new Error('boom') }))).rejects.toThrow('boom');
   });
