@@ -98,10 +98,12 @@ export function PageHeader({ title, description, actions }: { title: string; des
   );
 }
 
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+/** `heading`: the title is the page's h1 (error and not-found pages have no other heading). */
+export function EmptyState({ title, children, action, heading = false }: { title: string; children?: ReactNode; action?: ReactNode; heading?: boolean }) {
+  const Title = heading ? 'h1' : 'p';
   return (
     <div className="flex flex-col items-center gap-2.5 rounded-[18px] bg-card px-4 py-[22px] text-center text-muted shadow-[var(--shadow-card)]">
-      <p className="text-[17px] font-bold text-ink">{title}</p>
+      <Title className="text-[17px] font-bold text-ink">{title}</Title>
       {children && <div className="mx-auto max-w-md">{children}</div>}
       {action && <div className="mt-1">{action}</div>}
     </div>
@@ -126,7 +128,8 @@ export function Logo({ className }: { className?: string }) {
         <rect x="11.25" y="9" width="3.5" height="11" rx="1.5" fill="#7E99FA" />
         <rect x="16.5" y="5.5" width="3.5" height="14.5" rx="1.5" fill="#FF9B91" />
       </svg>
-      RetailNexa
+      {/* The brand name is the same in every language. */}
+      {'RetailNexa'}
     </span>
   );
 }
@@ -138,5 +141,5 @@ export function Block({ tone = 'blue', className, ...rest }: ComponentProps<'div
 
 /** Small uppercase label used above numbers and sections. */
 export function Eyebrow({ className, ...rest }: ComponentProps<'span'>) {
-  return <span className={cx('text-[11px] font-semibold uppercase tracking-[.08em] text-muted', className)} {...rest} />;
+  return <span className={cx('text-[11px] font-semibold uppercase tracking-[.08em] text-muted rtl:normal-case rtl:tracking-normal', className)} {...rest} />;
 }

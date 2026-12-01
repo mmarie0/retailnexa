@@ -5,6 +5,7 @@ import { ActionForm } from '@/components/action-form';
 import { SubmitButton } from '@/components/submit-button';
 import { Badge, Block, Card, EmptyState, Eyebrow, Field, Input, Notice, PageHeader, Select, cx } from '@/components/ui';
 import { formatMoney } from '@/lib/billing/plans';
+import { ltr } from '@/lib/i18n/config';
 import { ReadOnlyNotice } from '../../read-only-notice';
 import { fmtDate } from '../format';
 import { discardInvoice, reviewInvoice } from './actions';
@@ -96,7 +97,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/app/bil
         <form action="/app/bills/invoices" role="search" className="flex flex-wrap gap-2">
           {view !== 'all' && <input type="hidden" name="view" value={view} />}
           <label htmlFor="inv-q" className="sr-only">{t('Search invoices')}</label>
-          <Input id="inv-q" name="q" type="search" placeholder={t('Vendor, invoice # or file name')} defaultValue={q} className="min-w-0 flex-1" />
+          <Input id="inv-q" name="q" type="search" placeholder={t('Vendor, invoice # or file name')} defaultValue={q} className="min-w-0 basis-full sm:basis-auto sm:flex-1" />
           <label htmlFor="inv-m" className="sr-only">{t('Month')}</label>
           <Select id="inv-m" name="m" defaultValue={month} className="w-auto">
             <option value="all">{t('All months')}</option>{months.map((m) => <option key={m} value={m}>{ymLabel(m)}</option>)}
@@ -157,7 +158,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/app/bil
                             {can(ctx, 'bills.view') && (
                               <Field label={t('Bill (optional)')} htmlFor={`b-${i.id}`} hint={t('Link the bill you entered for this invoice.')}>
                                 <Select id={`b-${i.id}`} name="bill_id" defaultValue={i.bill_id ?? ''}><option value="">{t('None')}</option>
-                                  {vendorBills.map((b) => <option key={b.id} value={b.id}>{vendorName.get(b.vendor_id)} #{b.bill_number} · {formatMoney(Number(b.total_cents))}</option>)}
+                                  {vendorBills.map((b) => <option key={b.id} value={b.id}>{vendorName.get(b.vendor_id)} #{b.bill_number} · {ltr(formatMoney(Number(b.total_cents)))}</option>)}
                                 </Select>
                               </Field>
                             )}

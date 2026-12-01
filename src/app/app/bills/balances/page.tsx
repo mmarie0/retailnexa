@@ -76,9 +76,9 @@ export default async function BalancesPage({ searchParams }: PageProps<'/app/bil
       <ReadOnlyNotice show={can(ctx, 'bills.create') && !ctx.access.canWrite} />
 
       <nav aria-label={t('Month')} className="flex items-center justify-between gap-2">
-        <Link href={qs({ m: ymAdd(ym, -1) })} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">‹</Link>
+        <Link href={qs({ m: ymAdd(ym, -1) })} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="inline-block">‹</span></Link>
         <h2 className="text-[20px] font-bold tracking-tight">{t('Month-end check · {v0}', { v0: monthLabel(ym) })}</h2>
-        <Link href={qs({ m: ymAdd(ym, 1) })} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">›</Link>
+        <Link href={qs({ m: ymAdd(ym, 1) })} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="inline-block">›</span></Link>
       </nav>
       <div className="grid grid-cols-2 gap-3">
         <Stat block="blue" label={t('They owe me')} value={formatMoney(check.owedToMe.left)} sub={t('Due {v0} · Done {v1}', { v0: formatMoney(check.owedToMe.due), v1: formatMoney(check.owedToMe.done) })} />
@@ -89,7 +89,7 @@ export default async function BalancesPage({ searchParams }: PageProps<'/app/bil
       <form action="/app/bills/balances" className="flex flex-wrap items-end gap-2" role="search" aria-label={t('Filter balances')}>
         <input type="hidden" name="m" value={ym} />
         <Field label={t('Who owes whom')} htmlFor="f-dir"><Select id="f-dir" name="dir" defaultValue={f.dir}><option value="all">{t('Both')}</option><option value="owed_to_me">{t('They owe me')}</option><option value="i_owe">{t('I owe them')}</option></Select></Field>
-        <Field label={t('Show')} htmlFor="f-show"><Select id="f-show" name="show" defaultValue={f.show}><option value="open">{t('Open')}</option><option value="settled">{t('Settled')}</option><option value="all">{t('All')}</option></Select></Field>
+        <Field label={t('Show')} htmlFor="f-show"><Select id="f-show" name="show" defaultValue={f.show}><option value="open">{t('Not settled')}</option><option value="settled">{t('Settled')}</option><option value="all">{t('All')}</option></Select></Field>
         <Field label={t('Store or location')} htmlFor="f-q"><Input id="f-q" name="q" defaultValue={f.party} placeholder={t('Search')} /></Field>
         <SubmitButton variant="secondary">{t('Filter')}</SubmitButton>
       </form>

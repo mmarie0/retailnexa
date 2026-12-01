@@ -5,6 +5,7 @@ import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
 import { parseDollarsToCents } from '@/lib/money';
 import { TEMPLATES } from '@/lib/upkeep';
+import { getT } from '@/lib/i18n/server';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
 const done = () => revalidatePath('/app/upkeep');
@@ -19,10 +20,12 @@ export async function saveTask(_p: ActionState, form: FormData): Promise<ActionS
     if (tpl !== null) {
       const t = TEMPLATES[Number(tpl)];
       if (!t) return fail('That suggestion wasn’t found.');
-      const { error } = await (await getSupabase()).rpc('save_maintenance_task', { p_org: ctx.org.id, p_id: null, p: { ...t, location_id: String(form.get('location_id') ?? '') || null } });
+      // Saved in the page language: the task name and area are the business's own text from then on.
+      const tr = await getT(), name = tr(t.name);
+      const { error } = await (await getSupabase()).rpc('save_maintenance_task', { p_org: ctx.org.id, p_id: null, p: { ...t, name, area: tr(t.area), location_id: String(form.get('location_id') ?? '') || null } });
       if (error) throw error;
       done();
-      return ok(`Added ${t.name}.`);
+      return ok(tr('Added {v0}.', { v0: name }));
     }
     const f = z.object({
       id: z.string().uuid().or(z.literal('')).transform((v) => v || null),

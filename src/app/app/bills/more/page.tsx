@@ -36,7 +36,7 @@ export default async function BillsMorePage() {
               <span className="truncate text-base font-semibold">{t(p.label)}</span>
               <span className="text-[13.5px] text-muted">{DESC[p.key] ? t(DESC[p.key]) : null}</span>
             </span>
-            {p.href ? <span className="font-semibold text-accent-strong" aria-hidden>›</span> : <span className="rounded-full bg-soft px-2 py-0.5 text-[11px] font-bold text-muted">{t('Soon')}</span>}
+            {p.href ? <span className="inline-block font-semibold text-accent-strong" aria-hidden>›</span> : <span className="rounded-full bg-soft px-2 py-0.5 text-[11px] font-bold text-muted">{t('Soon')}</span>}
           </>
         );
         const cls = `flex items-center gap-3 px-3.5 py-3 ${i ? 'border-t border-soft' : ''}`;

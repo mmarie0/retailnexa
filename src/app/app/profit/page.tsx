@@ -37,9 +37,9 @@ export default async function ProfitPage({ searchParams }: PageProps<'/app/profi
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[26px] font-extrabold tracking-[-.02em]">{t('Profit')}</h1>
         <span className="flex items-center gap-1 text-sm">
-          <Link href={`/app/profit?y=${year - 1}`} className="rounded-full bg-card px-3 py-1.5 font-semibold shadow-[var(--shadow-card)]" aria-label={t('Previous year')}>‹ {year - 1}</Link>
+          <Link href={`/app/profit?y=${year - 1}`} className="rounded-full bg-card px-3 py-1.5 font-semibold shadow-[var(--shadow-card)]" aria-label={t('Previous year')}><span className="inline-block">‹</span> {year - 1}</Link>
           <b className="px-2">{year}</b>
-          {year < thisYear && <Link href={`/app/profit?y=${year + 1}`} className="rounded-full bg-card px-3 py-1.5 font-semibold shadow-[var(--shadow-card)]" aria-label={t('Next year')}>{year + 1} ›</Link>}
+          {year < thisYear && <Link href={`/app/profit?y=${year + 1}`} className="rounded-full bg-card px-3 py-1.5 font-semibold shadow-[var(--shadow-card)]" aria-label={t('Next year')}>{year + 1} <span className="inline-block">›</span></Link>}
         </span>
       </div>
       <ProfitTabs active="/app/profit" />

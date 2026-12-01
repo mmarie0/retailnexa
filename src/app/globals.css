@@ -154,3 +154,27 @@ body:has(main [data-fab-hide], main details[open] form, main form :focus, main #
    uses it; :lang(ar) body covers anything portaled to <body> once <html lang> is set after load (#216). */
 [lang='ar'], :lang(ar) body { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, var(--font-sans, system-ui), sans-serif; }
 [dir='rtl'] .rtl-flip { transform: scaleX(-1); }
+/* An amount shown inline after Arabic words (<b class="num">$12.50</b>) reads $12.50, not 12.50$: isolate it from the
+   words around it. Blocks (table cells, flex rows) already isolate their text, so this only changes inline .num; it
+   doesn't change direction, so alignment and flex order stay right-to-left. Negatives also need formatMoney's leading
+   left-to-right mark (#244 audit Low; QA on #244). */
+[dir='rtl'] .num { unicode-bidi: isolate; }
+
+/* Tab pills (Profit, Bank, Accounting, Bill status): one row that scrolls sideways on narrow phones
+   instead of wrapping a label inside its pill (QA Lows on #234 and #236). */
+.pill-row { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.pill-row::-webkit-scrollbar { display: none; }
+.pill-row > * { flex-shrink: 0; white-space: nowrap; }
+/* Edge fades on rows that scroll sideways: these pills and the page tabs under the header (QA S3 on d1e6d9e,
+   #246 QA S4, #235). PillRowFades sets data-more-end while something is hidden past the end and data-more-start
+   once scrolled; the end is on the left in Arabic. */
+:is(.pill-row, [data-page-tabs]) { --fade-start: 0px; --fade-end: 0px; }
+:is(.pill-row, [data-page-tabs])[data-more-start] { --fade-start: 2rem; }
+:is(.pill-row, [data-page-tabs])[data-more-end] { --fade-end: 2rem; }
+[data-page-tabs][data-more-end] { --fade-end: 2.5rem; }
+:is(.pill-row, [data-page-tabs]):is([data-more-start], [data-more-end]) {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}
+[dir='rtl'] :is(.pill-row, [data-page-tabs]):is([data-more-start], [data-more-end]) {
+  mask-image: linear-gradient(to left, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}

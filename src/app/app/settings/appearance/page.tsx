@@ -23,7 +23,7 @@ export default async function AppearancePage() {
         <span aria-hidden className="flex h-12 w-16 flex-none items-end gap-0.5 overflow-hidden rounded-lg p-1" style={{ background: th.sw[0] }}>
           <i className="w-1/3 rounded-sm" style={{ background: th.sw[1], height: '70%' }} /><i className="w-1/3 rounded-sm" style={{ background: th.sw[2], height: '45%' }} /><i className="w-1/3 rounded-sm" style={{ background: th.sw[3], height: '25%' }} />
         </span>
-        <span className="font-semibold">{th.name}{cur === th.id ? <span className="block text-xs font-normal text-muted">{t('In use')}</span> : null}</span>
+        <span className="font-semibold">{t(th.name)}{cur === th.id ? <span className="block text-xs font-normal text-muted">{t('In use')}</span> : null}</span>
       </button>
     </ActionForm>
   );

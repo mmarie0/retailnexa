@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { AR_PLURALS, PLURAL_KEYS, makeT, tn } from './config';
+import { plainT } from './testing';
 
 // #221: counts use Arabic plural forms instead of an English "s" glued to a translated word.
 describe('tn() plural-aware text', () => {
@@ -15,7 +16,7 @@ describe('tn() plural-aware text', () => {
     expect(tn(t, 'en', 12, '1 day with sales', '{n} days with sales')).toBe('12 days with sales');
   });
   it('Arabic picks the form for the count and never shows a Latin "s"', () => {
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     const f = (n: number) => tn(t, 'ar', n, '1 day with sales', '{n} days with sales');
     expect(f(1)).toBe('يوم واحد مع المبيعات');
     expect(f(2)).toBe('يومان مع المبيعات');

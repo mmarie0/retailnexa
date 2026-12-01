@@ -175,7 +175,12 @@ export function payPeriod(d: string, rules: Rules): { start: string; end: string
 }
 
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-export const t12 = (t: string) => { const m = toMin(t), h = Math.floor(m / 60) % 24, mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''}${h < 12 ? 'a' : 'p'}`; };
+/** Short clock time: "9a", "5:30p" in English; "9ص", "5:30م" in Arabic (#237 QA Low). */
+export const t12 = (t: string, lang: 'en' | 'ar' = 'en') => {
+  const m = toMin(t), h = Math.floor(m / 60) % 24, mm = m % 60;
+  const am = h < 12;
+  return `${((h + 11) % 12) + 1}${mm ? `:${String(mm).padStart(2, '0')}` : ''}${lang === 'ar' ? (am ? 'ص' : 'م') : am ? 'a' : 'p'}`;
+};
 
 /** First and last day of the month of `d` (YYYY-MM-DD). */
 export function monthRange(d: string): { from: string; to: string } {
@@ -185,4 +190,6 @@ export function monthRange(d: string): { from: string; to: string } {
 }
 
 /** Pay-run line check message. Plain ASCII, like the database's own messages (#166). */
-export const payLineError = (name: string) => `Check ${name}: hours 0 to 400, overtime no more than hours, bonus 0 to 10,000 dollars.`;
+/** The pay-run line error; `t` puts it in the page language (#221). A blank name reads "an employee". */
+export const payLineError = (name: string, t: (text: string, vars?: Record<string, string>) => string = (x, v) => x.replace('{v0}', v?.v0 ?? '')) =>
+  t('Check {v0}: hours 0 to 400, overtime no more than hours, bonus 0 to 10,000 dollars.', { v0: name || t('an employee') });

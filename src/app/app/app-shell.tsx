@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
+import { PillRowFades } from './pill-row-fades';
 import { fabFor, locate, type IconKey, type NavArea, type NavPage } from './nav';
 import { useT } from '@/lib/i18n/client';
 import { LanguageSwitch } from '@/components/language-switch';
@@ -90,6 +91,8 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
     if (cur && tabsRef.current!.scrollWidth > tabsRef.current!.clientWidth) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [here.page]);
 
+  // The edge fades ("more tabs" cues, #235 QA Low, #246 QA S4) are set by PillRowFades, which watches these tabs too.
+
   const firstHref = (a: NavArea) => a.pages.find((p) => p.href)?.href;
 
   return (
@@ -149,7 +152,7 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
         </div>
         {area.pages.length > 1 ? (
           <nav ref={tabsRef} aria-label={t('Pages')} data-page-tabs
-            className="mt-2 flex gap-1 overflow-x-auto scroll-px-6 [scrollbar-width:none] max-sm:pe-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] max-sm:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)]">
+            className="mt-2 flex gap-1 overflow-x-auto scroll-px-6 [scrollbar-width:none] pe-8">
             {area.pages.map((p) => p.href ? (
               <Link key={p.key} href={p.href} aria-current={here.page === p.key ? 'page' : undefined}
                 className={cx('whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-2', here.page === p.key ? 'border-accent font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink')}>
@@ -163,6 +166,7 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
       </header>
 
       <main id="main" className="flex min-w-0 flex-col gap-[18px] pt-4">{children}</main>
+      <PillRowFades />
 
       {fab && (
         <Link href={fab.href} data-fab className="fixed bottom-[calc(84px+env(safe-area-inset-bottom,0px))] end-4 z-30 flex items-center gap-2 rounded-full bg-accent px-[18px] py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgba(91,127,245,.45)]">

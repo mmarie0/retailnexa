@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { formatMoney } from '@/lib/billing/plans';
 import { useLocale, useT } from '@/lib/i18n/client';
-import { dateLocale } from '@/lib/i18n/config';
+import { dateLocale, ltr } from '@/lib/i18n/config';
 
 type Point = { date: string; netCents: number | null };
 
@@ -21,20 +21,20 @@ export function DailySalesChart({ points, title }: { points: Point[]; title?: st
         <span className="font-bold">{title ?? t('Net sales, last 14 days')}</span>
         <span className="text-sm text-muted" aria-live="polite">
           {shown !== null
-            ? `${dayLabel(points[shown].date, { weekday: 'short', month: 'short', day: 'numeric' })}: ${points[shown].netCents === null ? t('no report') : formatMoney(points[shown].netCents!)}`
+            ? `${dayLabel(points[shown].date, { weekday: 'short', month: 'short', day: 'numeric' })}: ${points[shown].netCents === null ? t('no report') : ltr(formatMoney(points[shown].netCents!))}`
             : t('Hover a bar for the day’s total')}
         </span>
       </figcaption>
       <div className="relative mt-3 h-40" onMouseLeave={() => setActive(null)}>
         {/* recessive gridlines at 50% and 100% of the max */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-line" />
-        <span aria-hidden className="pointer-events-none absolute -top-2.5 end-0 bg-card ps-1 text-xs text-muted">{formatMoney(max)}</span>
+        <span aria-hidden className="pointer-events-none absolute -top-2.5 end-0 bg-card ps-1 text-xs text-muted">{ltr(formatMoney(max))}</span>
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 border-t border-muted/40" />
         <ol className="relative flex h-full items-end gap-[2px]">
           {points.map((p, i) => {
             const pct = p.netCents === null ? 0 : Math.max(1.5, (p.netCents / max) * 100);
-            const label = `${dayLabel(p.date, { weekday: 'long', month: 'long', day: 'numeric' })}: ${p.netCents === null ? t('no report recorded') : formatMoney(p.netCents)}`;
+            const label = `${dayLabel(p.date, { weekday: 'long', month: 'long', day: 'numeric' })}: ${p.netCents === null ? t('no report recorded') : ltr(formatMoney(p.netCents))}`;
             return (
               <li key={p.date} className="flex h-full flex-1 items-end justify-center"
                 onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}

@@ -2,6 +2,8 @@
  * Location balances (#106), copied from the owner's RetailNexa app: what other
  * stores owe this store and what it owes them. Pure; money in integer cents.
  */
+import { makeT, type T } from '@/lib/i18n/config';
+
 export type Direction = 'owed_to_me' | 'i_owe';
 export interface BalanceRow {
   id: string; direction: Direction; location_id: string; other_party: string; entry_date: string; due_date: string | null;
@@ -66,15 +68,15 @@ export function filterBalances(balances: Balance[], f: Filters): Balance[] {
 }
 
 /** Line items typed one per line, amount last: "Wigs 120.00", "Edge control, 2 boxes  $18.50". */
-export function parseLines(text: string, parse: (s: string) => number | null): { lines: { description: string; amount_cents: number }[]; error: string | null } {
+export function parseLines(text: string, parse: (s: string) => number | null, t: T = makeT(null)): { lines: { description: string; amount_cents: number }[]; error: string | null } {
   const lines: { description: string; amount_cents: number }[] = [];
   const rows = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (rows.length > 50) return { lines: [], error: 'Up to 50 lines.' };
+  if (rows.length > 50) return { lines: [], error: t('Up to 50 lines.') };
   for (const [i, l] of rows.entries()) {
     const m = /^(.*?)[\s,:-]+(\(?-?\$?[\d,]+(?:\.\d{1,2})?\)?)$/.exec(l);
     const cents = m ? parse(m[2]) : null;
     const desc = m?.[1].replace(/[\s,:-]+$/, '').trim() ?? '';
-    if (!m || cents === null || !desc) return { lines: [], error: `Line ${i + 1}: write a description, then the amount (like “Wigs 120.00”).` };
+    if (!m || cents === null || !desc) return { lines: [], error: t('Line {v0}: write a description, then the amount (like “Wigs 120.00”).', { v0: i + 1 }) };
     lines.push({ description: desc.slice(0, 120), amount_cents: cents });
   }
   return { lines, error: null };

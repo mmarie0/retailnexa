@@ -7,6 +7,7 @@ import type { Permission } from '@/lib/auth/permissions';
 import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
 import { parseDollarsToCents } from '@/lib/money';
 import { todayIn } from '@/lib/time';
+import { getT } from '@/lib/i18n/server';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
 const isState = (v: unknown): v is ActionState => typeof v === 'object' && v !== null && 'ok' in v;
@@ -55,7 +56,7 @@ export async function createVendor(_p: ActionState, form: FormData): Promise<Act
       throw error;
     }
     revalidatePath('/app/vendors');
-    return ok(`Added ${parsed.data.name}.`);
+    return ok((await getT())('Added {v0}.', { v0: parsed.data.name }));
   } catch (e) {
     return failFrom(e);
   }
@@ -113,8 +114,8 @@ export async function createBill(_p: ActionState, form: FormData): Promise<Actio
       const blank = !accounts[i] && !(amounts[i] ?? '').trim() && !(descriptions[i] ?? '').trim();
       if (blank) continue;
       const cents = parseDollarsToCents(amounts[i]);
-      if (!uuid.safeParse(accounts[i]).success) return fail(`Line ${i + 1}: pick an account.`);
-      if (!cents) return fail(`Line ${i + 1}: enter an amount like 125.00.`);
+      if (!uuid.safeParse(accounts[i]).success) return fail((await getT())('Line {v0}: pick an account.', { v0: i + 1 }));
+      if (!cents) return fail((await getT())('Line {v0}: enter an amount like 125.00.', { v0: i + 1 }));
       lines.push({ account_id: accounts[i], amount_cents: cents, description: (descriptions[i] ?? '').trim().slice(0, 300) || null });
     }
     if (!lines.length) return fail('Add at least one line.');

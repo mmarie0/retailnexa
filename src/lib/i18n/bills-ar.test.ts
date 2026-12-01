@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
+import { makeT } from './config';
+import { plainT } from './testing';
 import { DESC } from '@/app/app/bills/more/page';
 import { visibleMore } from '@/app/app/nav';
 import { FREQS } from '@/app/app/bills/reps/page';
@@ -15,7 +17,12 @@ import { STATUS as BANK_STATUS } from '@/app/app/bank/page';
 import { TABS as BANK_TABS } from '@/app/app/bank/tabs';
 import { ROW_ERRORS, rowError } from '@/app/app/bank/statement-importer';
 import { BANK_FIELDS } from '@/lib/bank/import';
-import { makeT } from './config';
+import { ltr, tn } from './config';
+import { parseLines as parseLinesAr } from '@/lib/bills/balances';
+import { FILTERS as LIST_FILTERS } from '@/app/app/bills/list/page';
+import { STATUS_LABEL as BILL_STATUS } from '@/app/app/bills/format';
+import { SOURCE_LABEL as BILL_SOURCE } from '@/app/app/bills/[id]/page';
+import { STATUS as STMT_STATUS } from '@/app/app/bills/statements/[id]/page';
 import { HELP as MOVE_HELP, KIND_LABEL as MOVE_KIND } from '@/app/app/deposits/movement-form';
 
 // #221 batch 2: Bills text chosen in code (t(a ? 'x' : 'y'), lookup tables) is out of reach of the t('…') scan.
@@ -70,6 +77,20 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     const keys = [...Object.values(MOVE_KIND), ...Object.values(MOVE_HELP), ...fromAction, 'Card sales settled', 'Amount', 'Taken from', 'Put into'];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
+  it('location balances: every action message, field error and line-parse error has Arabic (audit Low 7291459540)', () => {
+    const src = fs.readFileSync('src/app/app/bills/balances/actions.ts', 'utf8');
+    const fromAction = [...[...src.matchAll(/(?:fail|ok|min\(1,)\s*\(?'([^']+)'/g), ...src.matchAll(/: '([A-Z][^']+)' \}/g)].map((m) => m[1]),
+      ...[...src.matchAll(/\? '([A-Z][^']+)' : '([A-Z][^']+)'/g)].flatMap((m) => [m[1], m[2]])];
+    expect(fromAction).toEqual(expect.arrayContaining(['Balance added.', 'Payment recorded.', 'Must add up to the amount', 'After the date', 'Who is it with?']));
+    expect(fromAction.filter((k) => !(k in AR))).toEqual([]);
+    const t = plainT(makeT(AR));
+    expect(parseLinesAr('just words', (x) => Number(x) || null, t).error).toBe('السطر 1: اكتب الوصف ثم المبلغ (مثل «باروكات 120.00»).');
+    expect(parseLinesAr(Array(51).fill('Wigs 1').join('\n'), (x) => Number(x) || null, t).error).toBe(AR['Up to 50 lines.']);
+  });
+  it('location balances: "Mark collected" and the Open filter don’t reuse words with another meaning', () => {
+    expect(AR['Mark collected']).not.toMatch(/تعليم/);
+    expect(fs.readFileSync('src/app/app/bills/balances/page.tsx', 'utf8')).toContain(`<option value="open">{t('Not settled')}</option>`);
+  });
   it('bank: tabs, statuses, import columns, row errors and action messages have Arabic (batch 7)', () => {
     const src = fs.readFileSync('src/app/app/bank/actions.ts', 'utf8');
     const fromAction = [...src.matchAll(/(?:fail|done|min\(1,|max\(2000,)\s*\(?'([^']+)'/g)].map((m) => m[1]);
@@ -79,7 +100,7 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
   it('bank: a row error with a value keeps the value and translates the words', () => {
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     expect(rowError(t, '“13/45/2026” is not a date')).toBe('«13/45/2026» ليس تاريخًا');
     expect(rowError(t, 'amount is zero')).toBe(AR['amount is zero']);
   });
@@ -111,5 +132,47 @@ describe('Bills in Arabic (#221 batch 2)', () => {
   });
   it('“Bill” reads as plain فاتورة', () => {
     expect(AR['Bill']).toBe('فاتورة');
+  });
+  it('vendor messages and payment terms are Arabic (#232 audit Lows)', () => {
+    const t = plainT(makeT(AR)), net = (n: number) => tn(t, 'ar', n, 'Net {n}', 'Net {n}');
+    expect([net(0), net(1), net(7), net(30)]).toEqual(['الدفع خلال 0 يوم', 'الدفع خلال يوم واحد', 'الدفع خلال 7 أيام', 'الدفع خلال 30 يومًا']);
+    expect(tn(makeT(null), 'en', 30, 'Net {n}', 'Net {n}')).toBe('Net 30');
+    expect('You already have a vendor with that name.' in AR && 'Added {v0}.' in AR).toBe(true);
+    expect(fs.readFileSync('src/app/app/bills/actions.ts', 'utf8')).not.toMatch(/ok\(`Added \$\{/);
+  });
+  it('Vendors calendar label keeps “(.ics)” left-to-right, and Invoices search gets its own row on phones (QA S4s)', () => {
+    expect(fs.readFileSync('src/app/app/vendors/page.tsx', 'utf8')).toContain('<bdi dir="ltr">');
+    expect(fs.readFileSync('src/app/app/bills/invoices/page.tsx', 'utf8')).toMatch(/id="inv-q"[^>]*basis-full sm:basis-auto/);
+  });
+  it('All bills, Enter a bill and bill detail: filters, payment sources, statuses and every bill action message have Arabic (batch 13)', () => {
+    const src = fs.readFileSync('src/app/app/bills/actions.ts', 'utf8');
+    const msgs = [...src.matchAll(/(?:fail|ok|getT\(\)\))\('([^']+)'/g)].map((m) => m[1]);
+    expect(msgs.length).toBeGreaterThanOrEqual(25);
+    expect(src).not.toMatch(/(?:fail|ok)\(`/);
+    const keys = [...LIST_FILTERS.map((f) => f.label), ...Object.values(BILL_STATUS), ...Object.values(BILL_SOURCE), ...Object.values(STMT_STATUS).map(([, l]) => l), ...msgs];
+    expect(keys.filter((k) => !(k in AR))).toEqual([]);
+    expect(fs.readFileSync('src/app/app/bills/list/page.tsx', 'utf8')).not.toContain("t('Open')");
+  });
+  it('every Eyebrow drops letter-spacing and uppercase in RTL, since spacing breaks Arabic letter joining (audit Low on #233)', () => {
+    expect(fs.readFileSync('src/components/ui.tsx', 'utf8')).toMatch(/function Eyebrow[\s\S]{0,200}rtl:normal-case rtl:tracking-normal/);
+  });
+  it('Bank, Profit, Accounting and Bill status tabs stay on one row and scroll at 390px instead of wrapping a label (QA Lows on #234, #236)', () => {
+    const css = fs.readFileSync('src/app/globals.css', 'utf8');
+    expect(css).toMatch(/\.pill-row \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
+    expect(css).toMatch(/\.pill-row > \* \{[^}]*white-space: nowrap;/);
+    for (const f of ['src/app/app/bank/tabs.tsx', 'src/app/app/profit/tabs.tsx', 'src/app/app/accounting/nav.tsx', 'src/app/app/bills/list/page.tsx']) {
+      const nav = fs.readFileSync(f, 'utf8').match(/<nav [^>]*className="([^"]+)"/)![1];
+      expect(nav, f).toContain('pill-row');
+      expect(nav, f).not.toContain('flex-wrap');
+    }
+  });
+  it('Profit: Calculator amounts stay in one LTR piece inside Arabic text, and the Report picker has a clear label (QA Lows on #236)', () => {
+    const t = plainT(makeT(AR));
+    expect(t('You’re {v0} short of what’s set aside.', { v0: ltr('$0.00') })).toContain('\u2066$0.00\u2069');
+    const calc = fs.readFileSync('src/app/app/profit/calculator/page.tsx', 'utf8');
+    expect(calc).toContain('v1: ltr(formatMoney(nextMonthEarlyBills))');
+    expect(calc).toContain('{ v0: ltr(formatMoney(sched)), v1: ltr(formatMoney(paid.cents)) }');
+    expect(fs.readFileSync('src/app/app/profit/report/page.tsx', 'utf8')).toContain("label={t('Report for')}");
+    expect(AR['Report for'].length).toBeGreaterThan(4);
   });
 });

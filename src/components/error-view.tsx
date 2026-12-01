@@ -11,6 +11,7 @@ export function ErrorView({ error, reset, home }: { error: Error & { digest?: st
   return (
     <div role="alert" className="mx-auto w-full max-w-md py-10">
       <EmptyState
+        heading
         title={t('Something went wrong')}
         action={
           <div className="flex flex-wrap justify-center gap-2">
@@ -30,7 +31,7 @@ export function NotFoundView({ home }: { home: string }) {
   const t = useT();
   return (
     <div className="mx-auto w-full max-w-md py-10">
-      <EmptyState title={t('Page not found')} action={<Link href={home} className={buttonClass('primary', 'sm')}>{t('Go to the start page')}</Link>}>
+      <EmptyState heading title={t('Page not found')} action={<Link href={home} className={buttonClass('primary', 'sm')}>{t('Go to the start page')}</Link>}>
         <p>{t('This page doesn’t exist, or you don’t have access to it.')}</p>
       </EmptyState>
     </div>
