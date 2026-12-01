@@ -166,7 +166,7 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
         </div>
         {area.pages.length > 1 ? (
           <nav ref={tabsRef} aria-label={t('Pages')} data-page-tabs data-more-end={moreEnd || undefined}
-            className="mt-2 flex gap-1 overflow-x-auto scroll-px-6 [scrollbar-width:none] max-sm:pe-8 max-sm:data-more-end:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] max-sm:data-more-end:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)]">
+            className="mt-2 flex gap-1 overflow-x-auto scroll-px-6 [scrollbar-width:none] pe-8 data-more-end:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] data-more-end:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)]">
             {area.pages.map((p) => p.href ? (
               <Link key={p.key} href={p.href} aria-current={here.page === p.key ? 'page' : undefined}
                 className={cx('whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-2', here.page === p.key ? 'border-accent font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink')}>
