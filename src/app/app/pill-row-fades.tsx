@@ -1,6 +1,6 @@
 'use client';
 import { useEffect } from 'react';
-import { hasMoreAtEnd, hasMoreAtStart } from './page-tabs';
+import { hasMoreAtEnd, hasMoreAtStart, revealCurrent } from './page-tabs';
 
 /**
  * Edge fades for every row that scrolls sideways: the page tabs under the header and each `.pill-row`
@@ -39,15 +39,30 @@ export function PillRowFades() {
         tracked.add(el);
         el.addEventListener('scroll', onScroll, { passive: true });
         ro.observe(el);
-        const cur = el.querySelector<HTMLElement>('[aria-current="page"]');
-        if (cur && el.scrollWidth > el.clientWidth) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+        revealCurrent(el);
         update(el);
       }
     };
     scan();
-    // Pages swap their rows on navigation; rescan once per frame when the page changes.
+    // Pages swap their rows on navigation. Rescan (at most once per frame) only when a row itself is added
+    // or removed; a change inside a tracked row (a pill added or relabelled) just updates that row. Typing,
+    // toasts and other DOM changes elsewhere cost nothing (Auditor Low on #248).
+    const touchesRows = (nodes: NodeList) => {
+      for (const n of nodes) if (n instanceof Element && (n.matches(EDGE_FADE_ROWS) || n.querySelector(EDGE_FADE_ROWS))) return true;
+      return false;
+    };
     let frame = 0;
-    const mo = new MutationObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(scan); });
+    const mo = new MutationObserver((list) => {
+      let rescan = false;
+      const changed = new Set<HTMLElement>();
+      for (const m of list) {
+        if (touchesRows(m.addedNodes) || touchesRows(m.removedNodes)) { rescan = true; break; }
+        const row = (m.target instanceof Element ? m.target : m.target.parentElement)?.closest<HTMLElement>(EDGE_FADE_ROWS);
+        if (row && tracked.has(row)) changed.add(row);
+      }
+      if (rescan) { cancelAnimationFrame(frame); frame = requestAnimationFrame(scan); return; }
+      for (const row of changed) update(row);
+    });
     mo.observe(document.body, { childList: true, subtree: true });
     return () => {
       mo.disconnect();

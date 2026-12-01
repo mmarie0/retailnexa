@@ -12,3 +12,20 @@ export function hasMoreAtEnd(m: { scrollWidth: number; clientWidth: number; scro
 export function hasMoreAtStart(m: { scrollLeft: number; padStart: number }): boolean {
   return Math.abs(m.scrollLeft) > Math.max(1, m.padStart);
 }
+
+// How far to move a row sideways so its current tab is fully visible (0 when it already is). Applied to
+// scrollLeft, it moves only that row: unlike scrollIntoView it never scrolls the page itself (Auditor Low on
+// #248). Rects are in screen pixels, so the same delta works in RTL, where scrollLeft runs 0 → negative.
+export function revealDelta(row: { left: number; right: number }, tab: { left: number; right: number }): number {
+  if (tab.left < row.left) return tab.left - row.left;
+  if (tab.right > row.right) return Math.min(tab.right - row.right, tab.left - row.left);
+  return 0;
+}
+
+// Brings a row's current tab into view without moving the page.
+export function revealCurrent(row: HTMLElement): void {
+  const cur = row.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!cur || row.scrollWidth <= row.clientWidth) return;
+  const d = revealDelta(row.getBoundingClientRect(), cur.getBoundingClientRect());
+  if (d) row.scrollLeft += d;
+}
