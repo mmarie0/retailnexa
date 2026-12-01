@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { ITEM_IMPORT_MAX_UNZIPPED, ItemXlsxTooLarge, readItemXlsx } from './item-xlsx';
+import { ITEM_IMPORT_MAX_UNZIPPED, ItemXlsxTooLarge, ItemXlsxTooManyRows, readItemXlsx } from './item-xlsx';
 
 const MB = 1024 * 1024;
 
@@ -61,6 +61,15 @@ describe('readItemXlsx: wholesale product import zip-bomb guard', () => {
     await expect(readItemXlsx(ab(forged))).rejects.not.toBeInstanceOf(ItemXlsxTooLarge);
     await expect(readItemXlsx(ab(forged))).rejects.toThrow();
     await expect(readItemXlsx(ab(new TextEncoder().encode('PK\u0003\u0004 not a zip')))).rejects.toThrow();
+  });
+
+  it('says a sheet is over the row limit instead of calling it unreadable (#256 Low 1)', async () => {
+    const rows = [['Name'], ...Array.from({ length: 6002 }, (_, i) => [`P${i}`])];
+    const err = await readItemXlsx(ab(await xlsx(sheetXml(rows)))).catch((e) => e);
+    expect(err).toBeInstanceOf(ItemXlsxTooManyRows);
+    expect(err.maxRows).toBe(6000);
+    // A sheet at the limit still reads.
+    expect(await readItemXlsx(ab(await xlsx(sheetXml(rows.slice(0, 6000)))))).toHaveLength(6000);
   });
 
   it('is what importItems uses: the action never calls readXlsxLite directly', () => {

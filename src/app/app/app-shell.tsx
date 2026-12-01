@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { PillRowFades } from './pill-row-fades';
 import { revealCurrent } from './page-tabs';
-import { fabFor, locate, type IconKey, type NavArea, type NavPage } from './nav';
+import { applyOrder, fabFor, locate, type IconKey, type NavArea, type NavPage } from './nav';
+import { SideMenu } from './side-menu';
 import { useT } from '@/lib/i18n/client';
 import { LanguageSwitch } from '@/components/language-switch';
 
@@ -67,7 +68,7 @@ function HeaderBrand({ logoSrc, orgName }: { logoSrc?: string | null; orgName: s
   return <><BrandMark /><span className="truncate">{t('RetailNexa')}</span></>;
 }
 
-export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, email, today, fabPerms, children }: {
+export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, email, today, fabPerms, navOrder, sideCollapsed, children }: {
   /** Theme id from Appearance (#116); "sky" is the default look. */
   theme: string;
   areas: NavArea[];
@@ -81,6 +82,10 @@ export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, em
   today: string;
   /** Permissions for the add buttons (empty when the account is read-only). */
   fabPerms: string[];
+  /** #231: this person's saved section order for this business (null = default). */
+  navOrder: string[] | null;
+  /** #231: the side menu was collapsed on this device. */
+  sideCollapsed: boolean;
   children: ReactNode;
 }) {
   const t = useT();
@@ -90,6 +95,10 @@ export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, em
   const area = areas.find((a) => a.key === here.area) ?? areas[0];
   const fab = fabFor(path, (p) => fabPerms.includes(p));
   const [menuOpen, setMenuOpen] = useState(false);
+  // #231: sections with something to open, in this person's order (the menu and the side menu share it).
+  const menuAreas = areas.filter((a) => a.pages.length > 0);
+  const [order, setOrder] = useState<string[]>(() => applyOrder(menuAreas, navOrder).map((a) => a.key));
+  const [collapsed, setCollapsed] = useState(sideCollapsed);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -112,7 +121,8 @@ export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, em
   const firstHref = (a: NavArea) => a.pages.find((p) => p.href)?.href;
 
   return (
-    <div data-theme={theme === 'sky' ? undefined : theme} className="min-h-dvh">
+    <div data-theme={theme === 'sky' ? undefined : theme} className={cx('min-h-dvh', collapsed ? 'lg:ps-16' : 'lg:ps-60')}>
+    <SideMenu areas={menuAreas} more={more} order={order} setOrder={setOrder} collapsed={collapsed} setCollapsed={setCollapsed} orgName={orgName} />
     <div className="mx-auto min-h-dvh max-w-[820px] px-4 pb-[170px]">
       <header className="sticky top-0 z-20 -mx-4 bg-paper px-4 pt-3">
         <div className="flex items-center justify-between gap-3">
@@ -129,7 +139,7 @@ export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, em
                   <p dir="auto" className="truncate text-start font-bold">{orgName}</p>
                   {orgSwitcher}
                 </div>
-                {areas.filter((a) => a.pages.length > 0).map((a) => (
+                {applyOrder(menuAreas, order).map((a) => (
                   <div key={a.key} className="border-t border-soft py-1">
                     <p className="flex items-center gap-1.5 px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted"><Icon k={a.icon} className="size-4 text-accent" />{a.label}</p>
                     {(a.key === 'bills' ? [...a.pages.filter((p) => p.key !== 'more'), ...more] : a.pages)
@@ -190,7 +200,7 @@ export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, em
         </Link>
       )}
 
-      <nav aria-label={t('Sections')} className="fixed inset-x-0 bottom-0 z-40 flex justify-center rounded-t-[22px] bg-card px-2 pb-[calc(6px+env(safe-area-inset-bottom,0px))] pt-1.5 shadow-[0_-6px_24px_rgba(40,110,190,.10)]">
+      <nav aria-label={t('Sections')} className={cx('fixed inset-x-0 bottom-0 z-40 flex justify-center rounded-t-[22px] bg-card px-2 pb-[calc(6px+env(safe-area-inset-bottom,0px))] pt-1.5 shadow-[0_-6px_24px_rgba(40,110,190,.10)]', collapsed ? 'lg:start-16' : 'lg:start-60')}>
         <div className="grid w-full max-w-[560px] grid-cols-5">
           {areas.filter((a) => a.bottom).map((a) => {
             const on = area.key === a.key;

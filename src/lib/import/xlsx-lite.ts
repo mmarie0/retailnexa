@@ -12,6 +12,8 @@ import JSZip from 'jszip';
 
 export interface LiteSheet { name: string; rows: string[][] }
 export class LiteLimitError extends Error {}
+/** The sheet has more rows than the caller allows; callers can say so instead of a generic error. */
+export class LiteRowLimitError extends LiteLimitError {}
 
 export const LITE_LIMITS = {
   maxColumns: 16_384,          // Excel's last column, XFD
@@ -154,7 +156,7 @@ export async function readXlsxLite(data: ArrayBuffer | Uint8Array, maxRows = 20_
         } else if (row) {
           if (row.some((c) => c.trim() !== '')) {
             // Never cut a workbook short without saying so (#155).
-            if (totalRows >= maxRows + 1) throw new LiteLimitError(`more than ${maxRows.toLocaleString('en-US')} rows`);
+            if (totalRows >= maxRows + 1) throw new LiteRowLimitError(`more than ${maxRows.toLocaleString('en-US')} rows`);
             rows.push(row); totalRows++;
           }
           row = null;
