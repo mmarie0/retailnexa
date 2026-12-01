@@ -47,7 +47,7 @@ export default async function BankPage({ searchParams }: PageProps<'/app/bank'>)
       <PageHeader title={t('Bank')} description={t('Import your bank statement and tick off each line against the books. Anything the books don’t have yet can be posted from here.')} />
       <BankTabs active="/app/bank" />
       <ReadOnlyNotice show={can(ctx, 'accounting.post') && !ctx.access.canWrite} />
-      {canAct && <Card><StatementImporter /></Card>}
+      {canAct && <Card id="import"><StatementImporter /></Card>}
       <nav aria-label={t('Bank lines')} className="flex gap-1 self-start rounded-full bg-soft p-1">
         {[['', t('To do ({v0})', { v0: lines.length })], ['done', t('Done')]].map(([k, label]) => (
           <Link key={k} href={k ? `/app/bank?show=${k}` : '/app/bank'} aria-current={(k === 'done') === showDone ? 'page' : undefined}

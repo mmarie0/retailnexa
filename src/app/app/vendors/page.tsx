@@ -111,7 +111,11 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
   return (
     <>
       <PageHeader title={t('Vendors')} description={t('The suppliers you buy from. Vendors can be turned off but not deleted, so their bill history stays intact.')}
-        actions={showMoney ? <a href="/app/vendors/calendar" download className="rounded-full bg-card px-3.5 py-2 text-sm font-semibold text-accent-strong shadow-[var(--shadow-card)]">{t('Calendar (.ics)')}</a> : undefined} />
+        actions={showMoney || editable ? <>
+          {/* #137: on phones the add button sits here, so the floating one can't cover the first vendor card. */}
+          {editable && <a href="#add" data-fab-inline className="rounded-full bg-accent px-3.5 py-2 text-sm font-semibold text-on-accent sm:hidden"><span aria-hidden>+ </span>{t('Add vendor')}</a>}
+          {showMoney && <a href="/app/vendors/calendar" download className="rounded-full bg-card px-3.5 py-2 text-sm font-semibold text-accent-strong shadow-[var(--shadow-card)]">{t('Calendar (.ics)')}</a>}
+        </> : undefined} />
       <ReadOnlyNotice show={can(ctx, 'vendors.manage') && !ctx.access.canWrite} />
       {showMoney && vendors.length > 0 && (
         <div className="grid grid-cols-3 gap-2.5">
@@ -193,7 +197,7 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
         </ul>
       )}
       {editable && (
-        <Card>
+        <Card id="add">
           <h2 className="mb-4 text-lg font-bold">{t('Add a vendor')}</h2>
           <ActionForm action={createVendor} className="flex flex-col gap-4">
             <VendorFields t={t} />
