@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getAdminContext } from '@/lib/auth/context';
-import { Badge, Card, PageHeader, buttonClass } from '@/components/ui';
+import { Badge, Card, EmptyState, PageHeader, buttonClass } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'Audit log' };
 const PAGE = 100;
@@ -23,6 +23,7 @@ export default async function AdminAuditPage({ searchParams }: PageProps<'/admin
           <Link key={a ?? 'all'} href={a ? `/admin/audit?actor=${a}` : '/admin/audit'} className={buttonClass(a === actor ? 'primary' : 'secondary', 'sm')}>{a ?? 'all'}</Link>
         ))}
       </nav>
+      {rows.length === 0 ? <EmptyState title={page > 0 ? 'No older entries' : actor ? 'No entries for this filter' : 'No entries yet'} /> : (
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-soft text-start"><tr><th className="px-4 py-2">When</th><th>Actor</th><th>Action</th><th>Account</th><th>Target</th></tr></thead>
@@ -39,6 +40,7 @@ export default async function AdminAuditPage({ searchParams }: PageProps<'/admin
           </tbody>
         </table>
       </Card>
+      )}
       <div className="flex gap-2">
         {page > 0 && <Link className={buttonClass('secondary', 'sm')} href={`/admin/audit?page=${page - 1}${actor ? `&actor=${actor}` : ''}`}>Newer</Link>}
         {rows.length > PAGE && <Link className={buttonClass('secondary', 'sm')} href={`/admin/audit?page=${page + 1}${actor ? `&actor=${actor}` : ''}`}>Older</Link>}
