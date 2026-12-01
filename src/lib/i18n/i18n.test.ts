@@ -73,11 +73,19 @@ describe('Arabic', () => {
     expect(dropFsi(ar('{n}% off', { n: ltr('$1') }))).toBe('خصم \u2066$1\u2069%');
   });
 
-  it('a negative amount keeps its minus in front in right-to-left text (#244 audit Low)', () => {
-    expect(formatMoney(-1200)).toBe('‎-$12.00');
-    expect(formatMoney(1200)).toBe('$12.00');
+  it('a negative amount keeps its minus in front in right-to-left text; other amounts are unchanged (#244 audit Low)', () => {
+    expect(formatMoney(-1200)).toBe('\u200e-$12.00');
+    expect(formatMoney(-123456)).toBe('\u200e-$1,234.56');
+    expect(formatMoney(1250)).toBe('$12.50');
     expect(formatMoney(0)).toBe('$0.00');
-    expect(formatMoney(-123456)).toBe('‎-$1,234.56');
+    // Positive prices are used in copy that is also a translation key, so they must stay plain.
+    expect(formatMoney(9999)).toBe('$99.99');
+  });
+
+  it('inline amounts are isolated in Arabic pages without changing direction (#244 audit Low)', () => {
+    const css = fs.readFileSync(path.join(process.cwd(), 'src/app/globals.css'), 'utf8');
+    expect(css).toMatch(/\[dir='rtl'\] \.num \{ unicode-bidi: isolate; \}/);
+    expect(css).not.toMatch(/\.num[^{]*\{[^}]*direction:/);
   });
 
   it('every screen outside the not-yet list shows its text through t() (new pages included)', () => {
