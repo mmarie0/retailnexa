@@ -8,4 +8,4 @@ export function paymentsOpen(): boolean {
   return isStripeConfigured();
 }
 
-export { PAYMENTS_CLOSED } from './copy';
+export { CLOSED_ACCESS, PAYMENTS_CLOSED } from './copy';

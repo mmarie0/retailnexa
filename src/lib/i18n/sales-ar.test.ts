@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { makeT, tn } from './config';
+import { plainT } from './testing';
 import { SALES_FIELDS } from '../sales/import';
 import { SHEET_ERRORS } from '@/app/app/sales/history/upload';
 import { IMPORTER_ERRORS } from '@/app/app/sales/import/importer';
@@ -21,7 +22,7 @@ describe('Arabic: Sales', () => {
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
   it('counts read naturally in Arabic and stay plain English otherwise', () => {
-    const t = makeT(AR), en = makeT(null);
+    const t = plainT(makeT(AR)), en = makeT(null);
     expect(tn(t, 'ar', 2, 'Import {n} day', 'Import {n} days')).toBe('استيراد يومين');
     expect(tn(t, 'ar', 11, 'Recorded {n} day', 'Recorded {n} days')).toBe('تم تسجيل 11 يومًا');
     expect(tn(en, 'en', 1, 'Saved {n} month.', 'Saved {n} months.')).toBe('Saved 1 month.');

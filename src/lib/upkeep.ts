@@ -2,6 +2,8 @@
  * Upkeep (#115), copied from the owner's RetailNexa app: recurring maintenance
  * jobs, when each is next due, and what upkeep has cost. Pure; money in cents.
  */
+import { makeT, tn, type Locale, type T } from '@/lib/i18n/config';
+
 export type Unit = 'days' | 'weeks' | 'months' | 'years';
 export interface Task { id: string; name: string; area: string | null; every_n: number; every_unit: Unit; last_done: string | null; vendor: string | null; notes: string | null; is_active: boolean; location_id: string | null; created_at: string }
 export interface LogRow { id: string; task_id: string; done_on: string; cost_cents: number; note: string | null }
@@ -33,8 +35,13 @@ export function addEvery(d: string, n: number, unit: Unit): string {
   return iso(Date.UTC(y, m, Math.min(day, last)));
 }
 
-export const everyText = (t: Pick<Task, 'every_n' | 'every_unit'>) =>
-  t.every_n === 1 ? `Every ${t.every_unit.replace(/s$/, '')}` : `Every ${t.every_n} ${t.every_unit}`;
+const EVERY_ONE: Record<Unit, string> = { days: 'Every day', weeks: 'Every week', months: 'Every month', years: 'Every year' };
+/** Plural keys (one per unit) for tn(); each has every Arabic plural form in ar.ts. */
+export const EVERY_N: Record<Unit, string> = { days: 'Every {n} days', weeks: 'Every {n} weeks', months: 'Every {n} months', years: 'Every {n} years' };
+/** "Every month", "Every 3 months"; `t` and `lang` put it in the page language (#221). */
+export const everyText = (x: Pick<Task, 'every_n' | 'every_unit'>, t: T = makeT(null), lang: Locale = 'en') =>
+  x.every_n === 1 ? t(EVERY_ONE[x.every_unit]) : tn(t, lang, x.every_n, EVERY_N[x.every_unit], EVERY_N[x.every_unit]);
+export const EVERY_LABELS = Object.values(EVERY_ONE);
 
 export interface Due extends Task { lastDone: string | null; due: string; days: number; status: 'late' | 'soon' | 'ok'; history: LogRow[]; spentCents: number }
 

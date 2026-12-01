@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { cx } from '@/components/ui';
+import { getT } from '@/lib/i18n/server';
 
-const TABS = [
+export const TABS = [
   { href: '/app/accounting', label: 'Chart of accounts' },
   { href: '/app/accounting/journal', label: 'Journal' },
   { href: '/app/accounting/profit-loss', label: 'Profit & loss' },
@@ -11,13 +12,14 @@ const TABS = [
   { href: '/app/accounting/trial-balance', label: 'Trial balance' },
 ];
 
-export function AccountingTabs({ active }: { active: string }) {
+export async function AccountingTabs({ active }: { active: string }) {
+  const tr = await getT();
   return (
-    <nav aria-label="Accounting" className="flex flex-wrap gap-1 rounded-full bg-soft p-1 self-start">
+    <nav aria-label={tr('Accounting')} className="pill-row gap-1 self-start rounded-full bg-soft p-1">
       {TABS.map((t) => (
         <Link key={t.href} href={t.href} aria-current={active === t.href ? 'page' : undefined}
           className={cx('rounded-full px-3.5 py-1.5 text-sm font-semibold', active === t.href ? 'bg-card text-ink shadow-[var(--shadow-card)]' : 'text-muted hover:text-ink')}>
-          {t.label}
+          {tr(t.label)}
         </Link>
       ))}
     </nav>

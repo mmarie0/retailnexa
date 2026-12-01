@@ -38,7 +38,7 @@ export function OnboardingForm({ defaultType, plan }: { defaultType: 'retail' | 
       </Field>
       <Field label={t('Time zone')} htmlFor="timezone">
         <Select id="timezone" name="timezone" defaultValue="America/New_York">
-          {US_TIMEZONES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          {US_TIMEZONES.map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
         </Select>
       </Field>
       <FormMessage state={state} />
