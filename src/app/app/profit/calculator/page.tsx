@@ -14,6 +14,7 @@ import { payrollPaid, scheduledPayroll } from '../../_dashboard/data';
 import { loadBalances } from '../../bills/balances/_load';
 import { ProfitTabs } from '../tabs';
 import { getT } from '@/lib/i18n/server';
+import { ltr } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Profit calculator' };
 const cents = (v: unknown, d: number) => (typeof v === 'string' && v.trim() ? parseDollarsToCents(v) ?? d : d);
@@ -50,7 +51,7 @@ export default async function CalculatorPage({ searchParams }: PageProps<'/app/p
   const r = cashYouCanTake({ ...input, nextMonthEarlyBills, unpaidThisMonth, unrunPayroll, owedToStores });
   const $ = (c: number) => (c / 100).toFixed(2);
   const line = (label: string, v: number, sign = '−') => (
-    <div className="flex justify-between gap-3 border-t border-line py-1.5"><dt>{label}</dt><dd className="num">{sign} {formatMoney(v)}</dd></div>
+    <div className="flex justify-between gap-3 border-t border-line py-1.5"><dt>{label}</dt><dd className="num"><bdi dir="ltr">{sign} {formatMoney(v)}</bdi></dd></div>
   );
 
   return (
@@ -63,13 +64,13 @@ export default async function CalculatorPage({ searchParams }: PageProps<'/app/p
         <Field label={t('Keep at least')} htmlFor="c-res" hint={t('Your own cushion; leave 0 if none')}><Input id="c-res" name="reserve" inputMode="decimal" className="num" defaultValue={$(input.reserve)} /></Field>
         <div className="self-end"><SubmitButton>{t('Work it out')}</SubmitButton></div>
       </form>
-      <Stat hero block={r.short ? 'coral' : 'sunset'} label={t('Cash you can take')} value={formatMoney(r.take)} sub={r.short ? t('You’re {v0} short of what’s set aside.', { v0: formatMoney(r.short) }) : t('After everything below is covered.')} />
+      <Stat hero block={r.short ? 'coral' : 'sunset'} label={t('Cash you can take')} value={formatMoney(r.take)} sub={r.short ? t('You’re {v0} short of what’s set aside.', { v0: ltr(formatMoney(r.short)) }) : t('After everything below is covered.')} />
       <Card>
         <dl className="text-[15px]">
           <div className="flex justify-between gap-3 py-1.5 font-semibold"><dt>{t('Safe + bank')}</dt><dd className="num">{formatMoney(r.cash)}</dd></div>
-          {line(t('Keep: the larger of your reserve and bills due {v0}/1–15 ({v1})', { v0: next.slice(5), v1: formatMoney(nextMonthEarlyBills) }), r.hold)}
+          {line(t('Keep: the larger of your reserve and bills due {v0}/1–15 ({v1})', { v0: next.slice(5), v1: ltr(formatMoney(nextMonthEarlyBills)) }), r.hold)}
           {line(t('Still unpaid on this month’s bills'), unpaidThisMonth)}
-          {line(t('Payroll not run yet this month (scheduled {v0}, paid {v1})', { v0: formatMoney(sched), v1: formatMoney(paid.cents) }), unrunPayroll)}
+          {line(t('Payroll not run yet this month (scheduled {v0}, paid {v1})', { v0: ltr(formatMoney(sched)), v1: ltr(formatMoney(paid.cents)) }), unrunPayroll)}
           {line(t('What you owe other stores'), owedToStores)}
         </dl>
       </Card>

@@ -8,6 +8,15 @@ import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
 import { parseDollarsToCents } from '@/lib/money';
 import { ADJUST_REASONS } from '@/lib/wholesale/ledger';
 import { getT } from '@/lib/i18n/server';
+import { randomUUID } from 'node:crypto';
+import { parseCsv } from '@/lib/sales/csv';
+import { readXlsxLite } from '@/lib/import/xlsx-lite';
+import { ImportFileError, parseItemSheet, toRpcRow } from '@/lib/wholesale/item-import';
+import { PhotoFetchError, fetchPhoto, lookupUpc } from '@/lib/wholesale/upc-lookup';
+import { LOOKUPS_PER_BUSINESS_PER_DAY, LOOKUPS_PER_DAY, LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
+import { findPhotos } from '@/lib/wholesale/photo-lookup';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { rateLimit } from '@/lib/request';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
 const NOT_WS = 'Wholesale features are for Wholesale accounts.';
@@ -536,5 +545,184 @@ export async function voidPayout(_p: ActionState, form: FormData): Promise<Actio
     if (error) throw error;
     done();
     return ok(t('Payout voided. It stays on the list, crossed out.'));
+  } catch (e) { return failFrom(e); }
+}
+
+// ---------------------------------------------------------------- product import (Excel) and photo suggestions
+export interface ImportResult extends ActionState {
+  added?: number; updated?: number; skipped?: number;
+  problems?: { line: number; message: string; vars?: Record<string, string | number>; kind: 'error' | 'skipped' }[];
+  ignored?: string[];
+}
+const MAX_IMPORT_BYTES = 900 * 1024;
+/** Row messages from import_items, as shown (and translated); anything unexpected gets a plain fallback. */
+const DB_ROW_MESSAGES = [
+  'Already in your products', 'No product with this UPC or item number', 'Another product already has this item number', 'New products need a name',
+  'The name can’t be blank', 'The UPC needs digits', 'The UPC can only have digits', 'Cost must be zero or more', 'Price must be zero or more',
+  'More than one of your products has this UPC; fix those first', 'This item number belongs to a product with a different UPC',
+];
+function dbRowMessage(m: string): string {
+  const s = (m.charAt(0).toUpperCase() + m.slice(1)).replace(/'/g, '’');
+  return DB_ROW_MESSAGES.includes(s) ? s : 'This row couldn’t be saved';
+}
+
+/** Upload an .xlsx or .csv of products and add new ones, update existing ones, or both. */
+export async function importItems(_p: ImportResult, form: FormData): Promise<ImportResult> {
+  const t = await getT();
+  try {
+    const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    if (!(await rateLimit(`ws-import:org:${ctx.org.id}`, 30, 3600))) return fail(t('Too many imports in the last hour. Wait a while and try again.'));
+    const mode = z.enum(['add', 'update', 'both']).safeParse(form.get('mode'));
+    if (!mode.success) return fail(t('Pick what the import should do.'));
+    if (mode.data !== 'add' && form.get('confirm') !== 'yes') return fail(t('Tick the box to confirm existing products will be updated.'));
+    const file = form.get('file');
+    if (!(file instanceof File) || file.size === 0) return fail(t('Choose an Excel or CSV file.'));
+    if (file.size > MAX_IMPORT_BYTES) return fail(t('That file is too big. Split it into files under 900 KB (about 5,000 products each).'));
+    const name = file.name.toLowerCase();
+    let sheet: string[][];
+    try {
+      if (name.endsWith('.csv') || name.endsWith('.txt')) {
+        sheet = parseCsv(await file.text());
+      } else if (name.endsWith('.xlsx') || name.endsWith('.xlsm')) {
+        const tabs = await readXlsxLite(await file.arrayBuffer(), 6000);
+        sheet = tabs.find((s) => s.rows.some((r) => r.some((c) => c.trim())))?.rows ?? [];
+      } else {
+        return fail(t('Use an .xlsx or .csv file. In Excel, choose File › Save As › Excel Workbook.'));
+      }
+    } catch {
+      return fail(t('That file couldn’t be read. Save it again as an Excel Workbook (.xlsx) and retry.'));
+    }
+    let parsed;
+    try { parsed = parseItemSheet(sheet); } catch (e) {
+      if (e instanceof ImportFileError) return fail(t(e.message, e.vars));
+      throw e;
+    }
+    const fileProblems = parsed.problems.map((p) => ({ ...p, kind: 'error' as const }));
+    if (!parsed.rows.length) return { ...fail(t('No products to import. Check the rows below.')), problems: fileProblems, ignored: parsed.ignored };
+    const { data, error } = await (await getSupabase()).rpc('import_items', { p_org: ctx.org.id, p_mode: mode.data, p_rows: parsed.rows.map(toRpcRow) });
+    if (error) throw error;
+    const r = data as { added: number; updated: number; skipped: number; problems: { line: number; message: string; kind: 'error' | 'skipped' }[] };
+    done();
+    const problems = [...fileProblems, ...r.problems.map((x) => ({ ...x, message: dbRowMessage(x.message) }))].sort((a, b) => a.line - b.line);
+    return {
+      ...ok(t('Import finished: {v0} added, {v1} updated, {v2} skipped.', { v0: r.added, v1: r.updated, v2: r.skipped + fileProblems.length })),
+      added: r.added, updated: r.updated, skipped: r.skipped + fileProblems.length, problems, ignored: parsed.ignored,
+    };
+  } catch (e) { return failFrom(e); }
+}
+
+export interface PhotoLookupState extends ActionState { looked?: number; found?: number; left?: number; limit?: boolean; retryAt?: number; wait?: number; cached?: boolean }
+
+/**
+ * Looks up the next product waiting for a photo search: one per call. The page
+ * calls this at most every 12 seconds (see lookup-pace.ts). Calls that reach
+ * UPCitemdb are paced at 5 a minute per business and 5 a minute and 100 a day
+ * for the whole app, because the free plan's 6/min and 100/day are per server
+ * address. Results are recorded by barcode with the server key (photo-lookup.ts)
+ * and the business copies them with its own session.
+ */
+export async function lookupPhotos(): Promise<PhotoLookupState> {
+  const t = await getT();
+  try {
+    const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    const sb = await getSupabase();
+    const pendingLeft = async () => (await sb.from('items').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('image_review', 'pending')
+      .is('image_path', null).not('upc', 'is', null)).count ?? 0;
+    const { data, error } = await sb.from('items').select('id, upc').eq('organization_id', ctx.org.id).eq('image_review', 'pending')
+      .is('image_path', null).not('upc', 'is', null).order('created_at').limit(1);
+    if (error) throw error;
+    const it = data?.[0];
+    if (!it) return { ...ok(t('Looked up {v0} products.', { v0: 0 })), looked: 0, found: 0, left: 0 };
+
+    // Server key only for the barcode record (public catalogue data, no business id); see SECURITY_RULES.md.
+    const admin = createAdminClient();
+    const res = await findPhotos(it.upc!, {
+      cached: async (upc) => {
+        const { data: rows, error: e } = await admin.rpc('get_upc_lookup', { p_upc: upc });
+        if (e) throw e;
+        const row = (rows as { urls: string[]; age_seconds: number }[] | null)?.[0];
+        return row ? { urls: row.urls ?? [], ageSeconds: Number(row.age_seconds) } : null;
+      },
+      record: async (upc, urls) => {
+        const { error: e } = await admin.rpc('record_upc_lookup', { p_upc: upc, p_urls: urls });
+        if (e) throw e;
+      },
+      gate: async () => {
+        if (!(await rateLimit(`upc-lookup:org:${ctx.org.id}`, LOOKUPS_PER_MINUTE, 60))) return { ok: false, wait: 15 };
+        if (!(await rateLimit('upc-lookup:global', LOOKUPS_PER_MINUTE, 60))) return { ok: false, wait: 15 };
+        // Day counters last, so they count only calls that go ahead: a fair share per business, then the app-wide quota.
+        if (!(await rateLimit(`upc-lookup:org-day:${ctx.org.id}`, LOOKUPS_PER_BUSINESS_PER_DAY, 86_400))) return { ok: false, daily: true };
+        if (!(await rateLimit('upc-lookup:global-day', LOOKUPS_PER_DAY, 86_400))) return { ok: false, daily: true };
+        return { ok: true };
+      },
+      lookup: (upc) => lookupUpc(upc),
+    });
+    if (res.status === 'wait') return { ok: true, message: null, looked: 0, found: 0, left: await pendingLeft(), wait: res.wait };
+    if (res.status === 'limit') {
+      return { ...fail(t('The free photo lookup has reached its limit for now. Try again later, or upload photos yourself.')), looked: 0, found: 0, left: await pendingLeft(), limit: true, retryAt: res.retryAt };
+    }
+    let looked = 0, found = 0;
+    // "unusable": no digits to look up; the save marks it "no photo found" and the queue moves on.
+    if (res.status === 'recorded' || res.status === 'unusable') { // an error leaves it pending, tried again next time
+      const { error: e2 } = await sb.rpc('save_image_suggestions', { p_org: ctx.org.id, p_item: it.id });
+      if (e2) throw e2;
+      looked = 1; if (res.status === 'recorded' && res.found) found = 1;
+      done();
+    }
+    return { ...ok(t('Looked up {v0} products.', { v0: looked })), looked, found, left: await pendingLeft(), cached: res.status === 'unusable' || (res.status === 'recorded' && res.cached) };
+  } catch (e) { return failFrom(e); }
+}
+
+/** Copies an approved suggestion into the business's private photo storage and uses it. */
+export async function approvePhoto(itemId: string, index: number): Promise<ActionState> {
+  const t = await getT();
+  try {
+    const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    if (!uuid.safeParse(itemId).success) return fail(t('That item wasn’t found.'));
+    if (!(await rateLimit(`ws-photo-fetch:org:${ctx.org.id}`, PHOTO_FETCHES_PER_10_MIN, 600))) return fail(t('Too many photos at once. Wait a few minutes and try again.'));
+    const sb = await getSupabase();
+    const { data: it } = await sb.from('items').select('image_path, image_suggestions').eq('organization_id', ctx.org.id).eq('id', itemId).maybeSingle();
+    if (!it) return fail(t('That item wasn’t found.'));
+    // Only a link the lookup stored for this item; the browser only says which one.
+    const url = Number.isInteger(index) && index >= 0 ? (it.image_suggestions as string[] | null)?.[index] : undefined;
+    if (!url) return fail(t('Pick one of the suggested photos.'));
+    let photo;
+    try { photo = await fetchPhoto(url); } catch (e) {
+      if (e instanceof PhotoFetchError) return fail(t(e.message));
+      throw e;
+    }
+    const path = `${ctx.org.id}/${itemId}/${randomUUID()}.${photo.ext}`;
+    const { error: up } = await sb.storage.from('item-images').upload(path, photo.bytes, { contentType: photo.type, upsert: false });
+    if (up) return fail(t('The photo couldn’t be saved. Try again, or upload it yourself.'));
+    const { error } = await sb.rpc('set_item_image', { p_org: ctx.org.id, p_item: itemId, p_path: path });
+    if (error) throw error;
+    await removeItemPhoto(sb, it.image_path ?? null, path);
+    done();
+    return ok(t('Photo saved.'));
+  } catch (e) { return failFrom(e); }
+}
+
+/** Skip a product's suggestions, or search again. */
+export async function setPhotoReview(itemId: string, status: 'done' | 'pending'): Promise<ActionState> {
+  const t = await getT();
+  try {
+    const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    if (!uuid.safeParse(itemId).success || !['done', 'pending'].includes(status)) return fail(t('That item wasn’t found.'));
+    const { error } = await (await getSupabase()).rpc('set_image_review', { p_org: ctx.org.id, p_item: itemId, p_status: status });
+    if (error) throw error;
+    done();
+    return ok(status === 'done' ? t('Skipped.') : t('It will be looked up again.'));
+  } catch (e) { return failFrom(e); }
+}
+
+/** Queue products that have a UPC and no photo but were never searched (added before imports, or by hand). */
+export async function queuePhotoLookups(): Promise<ActionState> {
+  const t = await getT();
+  try {
+    const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    const { data, error } = await (await getSupabase()).rpc('queue_photo_lookups', { p_org: ctx.org.id });
+    if (error) throw error;
+    done();
+    return ok(t('{v0} products added to the photo search.', { v0: Number(data ?? 0) }));
   } catch (e) { return failFrom(e); }
 }

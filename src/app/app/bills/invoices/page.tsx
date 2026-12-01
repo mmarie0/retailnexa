@@ -96,7 +96,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/app/bil
         <form action="/app/bills/invoices" role="search" className="flex flex-wrap gap-2">
           {view !== 'all' && <input type="hidden" name="view" value={view} />}
           <label htmlFor="inv-q" className="sr-only">{t('Search invoices')}</label>
-          <Input id="inv-q" name="q" type="search" placeholder={t('Vendor, invoice # or file name')} defaultValue={q} className="min-w-0 flex-1" />
+          <Input id="inv-q" name="q" type="search" placeholder={t('Vendor, invoice # or file name')} defaultValue={q} className="min-w-0 basis-full sm:basis-auto sm:flex-1" />
           <label htmlFor="inv-m" className="sr-only">{t('Month')}</label>
           <Select id="inv-m" name="m" defaultValue={month} className="w-auto">
             <option value="all">{t('All months')}</option>{months.map((m) => <option key={m} value={m}>{ymLabel(m)}</option>)}

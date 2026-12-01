@@ -2,14 +2,16 @@ import type { Metadata } from 'next';
 import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { Card, LinkButton, Notice, PageHeader } from '@/components/ui';
 import { todayIn } from '@/lib/time';
+import { getT } from '@/lib/i18n/server';
 import { BillForm } from './bill-form';
 
 export const metadata: Metadata = { title: 'Enter a bill' };
 
 export default async function NewBillPage({ searchParams }: PageProps<'/app/bills/new'>) {
   const ctx = await getOrgContext();
-  if (!can(ctx, 'bills.create')) return <Notice tone="warning">You don’t have permission to enter bills.</Notice>;
-  if (!ctx.access.canWrite) return <Notice tone="warning">Your account is read-only right now. Check the billing page.</Notice>;
+  const t = await getT();
+  if (!can(ctx, 'bills.create')) return <Notice tone="warning">{t('You don’t have permission to enter bills.')}</Notice>;
+  if (!ctx.access.canWrite) return <Notice tone="warning">{t('Your account is read-only right now. Check the billing page.')}</Notice>;
   const supabase = await getSupabase();
   const [{ data: vendors }, { data: accounts }, { data: locations }, { data: orgRow }] = await Promise.all([
     supabase.from('vendors').select('id, name, payment_terms_days').eq('organization_id', ctx.org.id).eq('is_active', true).order('name'),
@@ -23,10 +25,10 @@ export default async function NewBillPage({ searchParams }: PageProps<'/app/bill
 
   return (
     <>
-      <PageHeader title="Enter a bill" description="Saved as a draft. Nothing reaches the books until someone with approval rights approves it." />
+      <PageHeader title={t('Enter a bill')} description={t('Saved as a draft. Nothing reaches the books until someone with approval rights approves it.')} />
       {vendorList.length === 0 ? (
-        <Notice tone="info" action={can(ctx, 'vendors.manage') ? <LinkButton href="/app/vendors" size="sm" variant="secondary">Add a vendor</LinkButton> : undefined}>
-          Add a vendor before entering bills.
+        <Notice tone="info" action={can(ctx, 'vendors.manage') ? <LinkButton href="/app/vendors" size="sm" variant="secondary">{t('Add a vendor')}</LinkButton> : undefined}>
+          {t('Add a vendor before entering bills.')}
         </Notice>
       ) : (
         <Card>

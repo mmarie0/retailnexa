@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { can } from '@/lib/auth/context';
 import { ActionForm } from '@/components/action-form';
-import { Badge, Card, EmptyState, Field, Input, Notice, PageHeader, Select } from '@/components/ui';
+import { Badge, Card, EmptyState, Field, Input, LinkButton, Notice, PageHeader, Select } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { centsToInput } from '@/lib/money';
 import { ADJUST_REASONS, committed, fmtQty, reorderSuggestion, stockValue } from '@/lib/wholesale/ledger';
@@ -11,6 +11,7 @@ import { canSeeCost, loadItems, loadOpenLines, loadSettings, wsContext, type Ite
 import { Pills, SearchBox, money, money0 } from '../_ui';
 import { adjustStock, deleteItem, saveItem } from '../actions';
 import { getT } from '@/lib/i18n/server';
+import { isBarcode, upcKey } from '@/lib/wholesale/item-import';
 
 export const metadata: Metadata = { title: 'Products & inventory' };
 
@@ -63,7 +64,8 @@ export default async function InventoryPage({ searchParams }: PageProps<'/app/wh
   const shown = rows
     .filter(({ it }) => (f === 'inactive' ? !it.is_active : it.is_active))
     .filter((r) => (f === 'reorder' ? r.reorder !== null : f === 'out' ? r.free <= 0 : true))
-    .filter(({ it }) => !q || [it.name, it.sku, it.upc, it.brand, it.category, it.subcategory, it.vendor, it.bin].some((v) => v?.toLowerCase().includes(q)));
+    .filter(({ it }) => !q || [it.name, it.sku, it.upc, it.brand, it.category, it.subcategory, it.vendor, it.bin].some((v) => v?.toLowerCase().includes(q))
+      || (isBarcode(q) && upcKey(it.upc) === upcKey(q)));
   const value = stockValue(items);
   const catalog = can(ctx, 'wholesale.catalog.manage') && ctx.access.canWrite, adjust = can(ctx, 'inventory.manage') && ctx.access.canWrite;
   // Same rule as the overview and the database (private.ws_cost_visible): accountants included.
@@ -71,7 +73,11 @@ export default async function InventoryPage({ searchParams }: PageProps<'/app/wh
 
   return (
     <>
-      <PageHeader title={t('Products & inventory')} description={t('Your products: what’s on hand, what open orders are holding, what’s free to sell, and what to reorder.')} />
+      <PageHeader title={t('Products & inventory')} description={t('Your products: what’s on hand, what open orders are holding, what’s free to sell, and what to reorder.')}
+        actions={<div className="flex flex-wrap gap-2">
+          <LinkButton href="/app/wholesale/inventory/import" variant="secondary" size="sm">{catalog ? t('Import / export Excel') : t('Export to Excel')}</LinkButton>
+          {catalog && <LinkButton href="/app/wholesale/inventory/photos" variant="secondary" size="sm">{t('Product photos')}</LinkButton>}
+        </div>} />
       <ReadOnlyNotice show={(can(ctx, 'wholesale.catalog.manage') || can(ctx, 'inventory.manage')) && !ctx.access.canWrite} />
       {items.length > 0 && (
         <div className="grid grid-cols-3 gap-3 max-[520px]:grid-cols-1">

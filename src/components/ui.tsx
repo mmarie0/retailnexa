@@ -140,5 +140,5 @@ export function Block({ tone = 'blue', className, ...rest }: ComponentProps<'div
 
 /** Small uppercase label used above numbers and sections. */
 export function Eyebrow({ className, ...rest }: ComponentProps<'span'>) {
-  return <span className={cx('text-[11px] font-semibold uppercase tracking-[.08em] text-muted', className)} {...rest} />;
+  return <span className={cx('text-[11px] font-semibold uppercase tracking-[.08em] text-muted rtl:normal-case rtl:tracking-normal', className)} {...rest} />;
 }

@@ -6,6 +6,7 @@ import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
 import { parseDollarsToCents } from '@/lib/money';
 import { parseAmount } from '@/lib/sales/import';
 import { METHODS, parseLines } from '@/lib/bills/balances';
+import { getT } from '@/lib/i18n/server';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -27,7 +28,7 @@ export async function saveBalance(_p: ActionState, form: FormData): Promise<Acti
     }).safeParse(Object.fromEntries(form));
     if (!f.success) return fail('Check the highlighted fields.', Object.fromEntries(f.error.issues.map((i) => [String(i.path[0]), i.message])));
     const v = f.data;
-    const parsed = parseLines(v.lines, parseAmount);
+    const parsed = parseLines(v.lines, parseAmount, await getT());
     if (parsed.error) return fail(parsed.error, { lines: parsed.error });
     const typed = String(form.get('amount') ?? '').trim();
     const amount = typed ? parseDollarsToCents(typed) : parsed.lines.reduce((a, l) => a + l.amount_cents, 0);
