@@ -46,10 +46,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: 'Owner, admin, manager, accountant, sales rep, employee and viewer explained.',
     body: [
       'Owner: everything, including billing and permission changes. Every business must keep at least one owner.',
-      'Admin: everything except billing changes and per-person permission adjustments.',
+      'Admin: everything except billing changes, per-person permission adjustments and sales rep commissions.',
       'Manager: sales, cash, bills, inventory, schedules and tasks, without profit, payroll or bank access.',
       'Accountant: the books, bills, bank, payroll figures, reports and exports, without team management.',
       'Sales rep: wholesale ordering and their own commissions. Employee: register, cash entries, schedule and tasks. Viewer: read-only sales and reports.',
+      'Commissions: the owner sees every rep’s commission and rate, and each sales rep sees only their own. Admins, managers and accountants see none unless the owner gives them commission access on Settings → Team.',
       'Owners can switch individual permissions on or off for a person from Settings → Team.',
     ],
   },
