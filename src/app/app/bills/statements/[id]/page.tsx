@@ -6,12 +6,11 @@ import { ActionForm } from '@/components/action-form';
 import { Badge, Card, Eyebrow, Field, Notice, Select, cx } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { formatMoney } from '@/lib/billing/plans';
-import { ltr } from '@/lib/i18n/config';
 import { matchStatement, notOnStatement, type BillLite, type LineStatus, type StatementLine } from '@/lib/bills/statements';
 import { fmtDate } from '../../format';
 import { Stat } from '../../../_dashboard/tiles';
 import { getLocale, getT } from '@/lib/i18n/server';
-import { dateLocale, tn } from '@/lib/i18n/config';
+import { dateLocale, tn, ltr } from '@/lib/i18n/config';
 import { addMissingBills, deleteStatement, setLine } from '../actions';
 
 export const metadata: Metadata = { title: 'Vendor statement' };

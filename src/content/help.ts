@@ -1,5 +1,5 @@
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/access';
-import { PAYMENTS_CLOSED } from '@/lib/billing/copy';
+import { CLOSED_ACCESS, PAYMENTS_CLOSED } from '@/lib/billing/copy';
 import { TRIAL_DAYS } from '@/lib/billing/plans';
 
 /** Help center articles. Plain paragraphs; keep each article about one task. */
@@ -28,7 +28,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       body: [
         'Go to Create your account and enter your name, email and a password of at least 10 characters. Confirm your email from the message we send you.',
         'Next, enter your business name, choose retail, wholesale or both, and name your first location. You can add more locations later from Settings → Locations.',
-        `${PAYMENTS_CLOSED} You won’t be asked for a card yet. Contact us if you need access now.`,
+        `${PAYMENTS_CLOSED} You won’t be asked for a card yet. ${CLOSED_ACCESS}`,
       ],
     },
   },

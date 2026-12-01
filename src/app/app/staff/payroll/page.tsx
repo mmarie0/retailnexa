@@ -13,7 +13,7 @@ import { ReadOnlyNotice } from '../../read-only-notice';
 import { loadStaff } from '../_data';
 import { addAdvance, createPayRun, saveRules, voidPayRun } from '../actions';
 import { getLocale, getT } from '@/lib/i18n/server';
-import { dateLocale, tn, weekdayName } from '@/lib/i18n/config';
+import { dateLocale, tn, weekdayName, ltr } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Payroll' };
 type Run = { id: string; pay_date: string; period_start: string; period_end: string; note: string | null; voided_at: string | null };
@@ -131,7 +131,7 @@ export default async function PayrollPage({ searchParams }: PageProps<'/app/staf
                           <td><input name={`bonus-${id}`} inputMode="decimal" defaultValue="0.00" aria-label={t('{v0} bonus', { v0: l.name })} className="num w-20 rounded-lg bg-soft px-2 py-1" /></td>
                           <td className="num py-2 text-[13px]">{formatMoney(l.regular_cents + l.overtime_cents)}<span className="block text-xs text-muted">{t('+ {v0} employer tax', { v0: formatMoney(l.employer_tax_cents) })}</span></td>
                           <td className="text-xs">{advs.length ? advs.map((a) => (
-                            <label key={a.id} className="flex items-center gap-1.5"><input type="checkbox" name={`adv-${id}`} value={a.id} defaultChecked className="size-3.5 accent-[#3f63de]" /><span className="num">{formatMoney(Number(a.amount_cents))}</span> · {dl(a.advance_date)}</label>
+                            <label key={a.id} className="flex items-center gap-1.5"><input type="checkbox" name={`adv-${id}`} value={a.id} defaultChecked className="size-3.5 accent-[#3f63de]" />{ltr(formatMoney(Number(a.amount_cents)))} · {dl(a.advance_date)}</label>
                           )) : <span className="text-muted">{t('None')}</span>}</td>
                           <td><select name={`method-${id}`} defaultValue={l.pay_method ?? ''} aria-label={t('{v0} paid by', { v0: l.name })} className="rounded-lg bg-soft px-2 py-1"><option value="">—</option>{Object.entries(PAY_METHOD_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select></td>
                         </tr>

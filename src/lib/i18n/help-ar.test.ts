@@ -36,15 +36,16 @@ describe('Arabic: Help, audit log, two-factor and invite', () => {
     expect(makeT(null)('Could not start two-factor setup: {v0}. Reload the page to try again.', { v0: 'x' }))
       .toBe('Could not start two-factor setup: x. Reload the page to try again.');
   });
-  it('2FA error phrases kept in state for later translation (#250) have Arabic', () => {
-    const src = fs.readFileSync('src/app/admin/mfa/mfa-client.tsx', 'utf8');
-    const kept = [...src.matchAll(/kind: 'error', text: '([^']+)'/g)].map((m) => m[1]);
-    expect(kept.length).toBe(3);
-    expect(kept.filter((k) => !AR[k])).toEqual([]);
-  });
   it('account security names the signed-in email in both languages', () => {
     const k = 'Signed in as {v0}. Add an authenticator app so a password alone can’t open your account.';
     expect(makeT(AR)(k, { v0: 'a@b.co' })).toContain('a@b.co');
     expect(makeT(null)(k, { v0: 'a@b.co' })).toMatch(/^Signed in as a@b\.co\./);
+  });
+  it('2FA setup runs only on mount, a mode change or "Set up again", never because the dictionary arrived again (#250)', () => {
+    const src = fs.readFileSync('src/app/admin/mfa/mfa-client.tsx', 'utf8');
+    const setup = src.slice(src.indexOf('listFactors') - 400, src.indexOf('async function submit'));
+    expect(setup).toMatch(/\}, \[mode, attempt\]\);/);
+    expect(setup).not.toMatch(/\[mode, attempt, t\]/);
+    expect(setup).toMatch(/tRef\.current\(/);
   });
 });

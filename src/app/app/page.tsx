@@ -22,7 +22,7 @@ import { RangeView } from './_dashboard/range-view';
 import { Icon } from './app-shell';
 import { WholesaleOverview } from './wholesale/_overview';
 import { getLocale, getT } from '@/lib/i18n/server';
-import { dateLocale } from '@/lib/i18n/config';
+import { dateLocale, ltr } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Overview' };
 
@@ -225,11 +225,11 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
     ) : null,
     payroll: () => payPaid && paySched !== null ? { half: true, node: (
       <Stat block="indigo" label={t('Projected payroll')} value={money0(payProj!)} href="/app/staff/payroll"
-        sub={<>{t('Paid so far')} {money0(payPaid.cents)}{salesForPace?.net ? <><br />{((payProj! / salesForPace.net) * 100).toFixed(1)}{t('% of sales')}</> : null}</>} />
+        sub={<>{t('Paid so far')} {ltr(money0(payPaid.cents))}{salesForPace?.net ? <><br />{((payProj! / salesForPace.net) * 100).toFixed(1)}{t('% of sales')}</> : null}</>} />
     ) } : null,
     profit: () => perm.profit && billMonth && payProj !== null ? { half: true, node: (
       <Stat block="sunset" label={t('Projected profit')} value={profit === null ? '—' : money0(profit)}
-        sub={<>{t('Sales + tax − bills − payroll')}<br />{shortMonth(lym, dl)}: <b>{lyProfit === null ? '—' : money0(lyProfit)}</b> <Pct v={pct(profit, lyProfit)} /></>} />
+        sub={<>{t('Sales + tax − bills − payroll')}<br />{shortMonth(lym, dl)}: <b>{lyProfit === null ? '—' : ltr(money0(lyProfit))}</b> <Pct v={pct(profit, lyProfit)} /></>} />
     ) } : null,
     bills: () => billMonth && billMonth.count > 0 ? (() => {
       const b = billMonth, scale = Math.max(b.budget ?? 0, b.total) || 1;
@@ -241,7 +241,7 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
           </span>
           <span className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="num text-[22px] font-medium">{formatMoney(b.left)} <span className="text-sm text-muted">{t('left to pay')}</span></span>
-            <span className="text-sm text-muted"><span className="num">{formatMoney(b.paid)}</span> {t('of')} <span className="num">{formatMoney(b.total)}</span> {t('paid')}{b.budget !== null ? t(' · budget {v0}', { v0: formatMoney(b.budget) }) : ''}</span>
+            <span className="text-sm text-muted">{ltr(formatMoney(b.paid))} {t('of')} {ltr(formatMoney(b.total))} {t('paid')}{b.budget !== null ? t(' · budget {v0}', { v0: formatMoney(b.budget) }) : ''}</span>
           </span>
           <span role="img" aria-label={t('Paid {v0}, unpaid {v1}', { v0: formatMoney(b.paid), v1: formatMoney(b.left) })} className="relative flex h-2.5 rounded-md bg-soft">
             <span className="h-full rounded-s-md bg-paid" style={{ width: `${(b.paid / scale) * 100}%` }} />

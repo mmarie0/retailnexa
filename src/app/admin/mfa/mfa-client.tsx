@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { Button, Field, Input, Notice } from '@/components/ui';
@@ -13,8 +13,7 @@ type Stage =
   | { kind: 'disable'; factorId: string }
   | { kind: 'disabled' }
   | { kind: 'verified' }
-  // The English phrase and its values; translated when shown, so the setup effect needn't depend on t (#250).
-  | { kind: 'error'; text: string; vars?: Record<string, string> };
+  | { kind: 'error'; message: string };
 
 /** Unique per attempt: Supabase rejects a second factor with the same friendly name (#74). */
 export function factorName(now = new Date()) {
@@ -36,26 +35,31 @@ export function MfaClient({ mode, returnTo }: { mode: 'enroll' | 'verify'; retur
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // The setup effect reads t through a ref: in Arabic, t is rebuilt whenever the dictionary
+  // arrives again (every router.refresh()), and re-running setup then would start a new
+  // enrolment instead of showing "two-factor is off" or "Done." (#250).
+  const tRef = useRef(t);
+  useEffect(() => { tRef.current = t; }, [t]);
 
   useEffect(() => {
     const supabase = createBrowserSupabase();
+    const t = (text: string, vars?: Record<string, string | number>) => tRef.current(text, vars);
     (async () => {
       const { data, error } = await supabase.auth.mfa.listFactors();
-      if (error) return setStage({ kind: 'error', text: 'Could not load your security settings. Sign in again.' });
+      if (error) return setStage({ kind: 'error', message: t('Could not load your security settings. Sign in again.') });
       const verified = data.totp.find((f) => f.status === 'verified');
       if (mode === 'enroll' && verified) return setStage({ kind: 'enrolled', factorId: verified.id });
       if (verified) return setStage({ kind: 'verify', factorId: verified.id });
-      if (mode === 'verify') return setStage({ kind: 'error', text: 'No authenticator is set up for this account. Set one up at /account/security, then ask a superadmin to grant access.' });
+      if (mode === 'verify') return setStage({ kind: 'error', message: t('No authenticator is set up for this account. Set one up at /account/security, then ask a superadmin to grant access.') });
       // A setup that was started and left unfinished can't be resumed (its QR code is only
       // shown once), so remove it and start fresh (#74).
       for (const f of data.all.filter((x) => x.factor_type === 'totp' && x.status === 'unverified')) {
         await supabase.auth.mfa.unenroll({ factorId: f.id });
       }
       const enrolled = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: factorName() });
-      if (enrolled.error) return setStage({ kind: 'error', text: 'Could not start two-factor setup: {v0}. Reload the page to try again.', vars: { v0: enrolled.error.message } });
+      if (enrolled.error) return setStage({ kind: 'error', message: t('Could not start two-factor setup: {v0}. Reload the page to try again.', { v0: enrolled.error.message }) });
       setStage({ kind: 'enroll', factorId: enrolled.data.id, qr: enrolled.data.totp.qr_code, secret: enrolled.data.totp.secret });
     })();
-    // Only on mount, a mode change or "Set up again": never on a language refresh (#250).
   }, [mode, attempt]);
 
   async function submit(e: React.FormEvent) {
@@ -109,7 +113,7 @@ export function MfaClient({ mode, returnTo }: { mode: 'enroll' | 'verify'; retur
     );
   }
   if (stage.kind === 'verified') return <Notice tone="good">{t('Verified. Opening…')}</Notice>;
-  if (stage.kind === 'error') return <Notice tone="danger">{t(stage.text, stage.vars)}</Notice>;
+  if (stage.kind === 'error') return <Notice tone="danger">{stage.message}</Notice>;
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       {stage.kind === 'enroll' && (

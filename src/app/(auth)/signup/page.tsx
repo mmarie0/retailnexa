@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SignupForm } from '../forms';
 import { TRIAL_DAYS } from '@/lib/billing/plans';
-import { PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
+import { CLOSED_ACCESS, PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
 import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Sign up' };
@@ -17,7 +17,7 @@ export default async function SignupPage({ searchParams }: PageProps<'/signup'>)
   return (
     <>
       <h1 className="text-2xl font-extrabold">{paymentsOpen() ? t('Start your {v0}-day free trial', { v0: TRIAL_DAYS }) : t('Create your account')}</h1>
-      {!paymentsOpen() && <p className="mt-1 text-muted">{t(PAYMENTS_CLOSED)}</p>}
+      {!paymentsOpen() && <p className="mt-1 text-muted">{t(PAYMENTS_CLOSED)} {t(CLOSED_ACCESS)}</p>}
       <p className="mb-6 mt-1 text-muted">{t('Already have an account?')} <Link href="/login" className="font-semibold text-accent-strong">{t('Log in')}</Link></p>
       <SignupForm next={next} />
     </>

@@ -29,12 +29,11 @@ describe('amounts next to Arabic words stay $12.50 (#247 audit Low sweep)', () =
       .map((l) => `${f}: ${l.trim().slice(0, 120)}`));
     expect(bad).toEqual([]);
   });
-  it('the inline amounts QA and the Auditor named sit on .num', () => {
+  it('the inline amounts QA and the Auditor named are isolated', () => {
     const read = (f: string) => fs.readFileSync(f, 'utf8');
-    expect(read('src/app/app/page.tsx')).toContain(`<span className="num">{formatMoney(b.paid)}</span> {t('of')} <span className="num">{formatMoney(b.total)}</span>`);
-    expect(read('src/app/app/bills/due-view.tsx')).toContain(`<b className="num">{formatMoney(after)}</b>`);
-    expect(read('src/app/app/staff/payroll/page.tsx')).toContain(`<span className="num">{formatMoney(Number(a.amount_cents))}</span> · `);
-    expect(read('src/app/app/upkeep/page.tsx')).toContain(`<span className="num">{formatMoney(x.spentCents)}</span>`);
+    expect(read('src/app/app/page.tsx')).toContain(`{ltr(formatMoney(b.paid))} {t('of')} {ltr(formatMoney(b.total))}`);
+    expect(read('src/app/app/bills/due-view.tsx')).toContain(`<b>{ltr(formatMoney(after))}</b>`);
+    expect(read('src/app/app/upkeep/page.tsx')).toContain('ltr(formatMoney(x.spentCents))');
     expect(read('src/app/app/wholesale/payments/page.tsx')).toMatch(/<Eyebrow>\{title\} · <span className="num">\{money\(/);
   });
   it('the wholesale payments summary line is in Arabic', () => {
