@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { formatMoney } from '@/lib/billing/plans';
 import { useLocale, useT } from '@/lib/i18n/client';
-import { dateLocale } from '@/lib/i18n/config';
+import { dateLocale, ltr } from '@/lib/i18n/config';
 
 type Point = { ym: string; cents: number | null; lastYearCents: number | null; projected: boolean };
 const CUR = '#3f63de', LY = '#e07b39';
@@ -16,7 +16,7 @@ export function TrendChart({ points, title }: { points: Point[]; title?: string 
   const max = Math.max(1, ...points.flatMap((p) => [p.cents ?? 0, p.lastYearCents ?? 0]));
   const anyLy = points.some((p) => p.lastYearCents);
   const h = (v: number | null) => (v ? Math.max(1.5, (v / max) * 100) : 0);
-  const tip = (p: Point) => `${mon(p.ym, { month: 'long', year: 'numeric' })}: ${p.cents === null ? t('no sales') : formatMoney(p.cents)}${p.projected ? t(' (on pace)') : ''}${anyLy ? ` · ${t('last year')} ${p.lastYearCents === null ? '—' : formatMoney(p.lastYearCents)}` : ''}`;
+  const tip = (p: Point) => `${mon(p.ym, { month: 'long', year: 'numeric' })}: ${p.cents === null ? t('no sales') : ltr(formatMoney(p.cents))}${p.projected ? t(' (on pace)') : ''}${anyLy ? ` · ${t('last year')} ${p.lastYearCents === null ? '—' : ltr(formatMoney(p.lastYearCents))}` : ''}`;
 
   return (
     <figure className="flex flex-col gap-2">
@@ -26,7 +26,7 @@ export function TrendChart({ points, title }: { points: Point[]; title?: string 
       </figcaption>
       <div className="relative mt-3 h-40" onMouseLeave={() => setActive(null)}>
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-line" />
-        <span aria-hidden className="pointer-events-none absolute -top-2.5 end-0 bg-card ps-1 text-xs text-muted">{formatMoney(max)}</span>
+        <span aria-hidden className="pointer-events-none absolute -top-2.5 end-0 bg-card ps-1 text-xs text-muted">{ltr(formatMoney(max))}</span>
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 border-t border-muted/40" />
         <ol className="relative flex h-full items-end gap-1.5">
@@ -57,7 +57,7 @@ export function TrendChart({ points, title }: { points: Point[]; title?: string 
               <tr key={p.ym} className="border-t border-line">
                 <td className="py-1">{mon(p.ym, { month: 'short', year: 'numeric' })}{p.projected ? t(' (on pace)') : ''}</td>
                 <td className="num text-end">{p.cents === null ? '—' : formatMoney(p.cents)}</td>
-                <td className="num text-end">{p.lastYearCents === null ? '—' : formatMoney(p.lastYearCents)}</td>
+                <td className="num text-end">{p.lastYearCents === null ? '—' : ltr(formatMoney(p.lastYearCents))}</td>
               </tr>
             ))}
           </tbody>

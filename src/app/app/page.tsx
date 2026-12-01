@@ -22,7 +22,7 @@ import { RangeView } from './_dashboard/range-view';
 import { Icon } from './app-shell';
 import { WholesaleOverview } from './wholesale/_overview';
 import { getLocale, getT } from '@/lib/i18n/server';
-import { dateLocale } from '@/lib/i18n/config';
+import { dateLocale, ltr } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Overview' };
 
@@ -225,11 +225,11 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
     ) : null,
     payroll: () => payPaid && paySched !== null ? { half: true, node: (
       <Stat block="indigo" label={t('Projected payroll')} value={money0(payProj!)} href="/app/staff/payroll"
-        sub={<>{t('Paid so far')} {money0(payPaid.cents)}{salesForPace?.net ? <><br />{((payProj! / salesForPace.net) * 100).toFixed(1)}{t('% of sales')}</> : null}</>} />
+        sub={<>{t('Paid so far')} {ltr(money0(payPaid.cents))}{salesForPace?.net ? <><br />{((payProj! / salesForPace.net) * 100).toFixed(1)}{t('% of sales')}</> : null}</>} />
     ) } : null,
     profit: () => perm.profit && billMonth && payProj !== null ? { half: true, node: (
       <Stat block="sunset" label={t('Projected profit')} value={profit === null ? '—' : money0(profit)}
-        sub={<>{t('Sales + tax − bills − payroll')}<br />{shortMonth(lym, dl)}: <b>{lyProfit === null ? '—' : money0(lyProfit)}</b> <Pct v={pct(profit, lyProfit)} /></>} />
+        sub={<>{t('Sales + tax − bills − payroll')}<br />{shortMonth(lym, dl)}: <b>{lyProfit === null ? '—' : ltr(money0(lyProfit))}</b> <Pct v={pct(profit, lyProfit)} /></>} />
     ) } : null,
     bills: () => billMonth && billMonth.count > 0 ? (() => {
       const b = billMonth, scale = Math.max(b.budget ?? 0, b.total) || 1;

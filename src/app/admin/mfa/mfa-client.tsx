@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { Button, Field, Input, Notice } from '@/components/ui';
@@ -35,9 +35,15 @@ export function MfaClient({ mode, returnTo }: { mode: 'enroll' | 'verify'; retur
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // The setup effect reads t through a ref: in Arabic, t is rebuilt whenever the dictionary
+  // arrives again (every router.refresh()), and re-running setup then would start a new
+  // enrolment instead of showing "two-factor is off" or "Done." (#250).
+  const tRef = useRef(t);
+  useEffect(() => { tRef.current = t; }, [t]);
 
   useEffect(() => {
     const supabase = createBrowserSupabase();
+    const t = (text: string, vars?: Record<string, string | number>) => tRef.current(text, vars);
     (async () => {
       const { data, error } = await supabase.auth.mfa.listFactors();
       if (error) return setStage({ kind: 'error', message: t('Could not load your security settings. Sign in again.') });
@@ -54,7 +60,7 @@ export function MfaClient({ mode, returnTo }: { mode: 'enroll' | 'verify'; retur
       if (enrolled.error) return setStage({ kind: 'error', message: t('Could not start two-factor setup: {v0}. Reload the page to try again.', { v0: enrolled.error.message }) });
       setStage({ kind: 'enroll', factorId: enrolled.data.id, qr: enrolled.data.totp.qr_code, secret: enrolled.data.totp.secret });
     })();
-  }, [mode, attempt, t]);
+  }, [mode, attempt]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
