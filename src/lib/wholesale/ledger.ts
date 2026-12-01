@@ -5,6 +5,7 @@
  * pages and tests share one source. The database computes the stored totals
  * (private.ws_totals); orderTotals here mirrors it for the live cart preview.
  */
+import { isBarcode, upcKey } from './item-import';
 
 export const TERMS: { days: number; label: string }[] = [
   { days: 0, label: 'Due on receipt' }, { days: 7, label: 'Net 7' }, { days: 10, label: 'Net 10' }, { days: 15, label: 'Net 15' },
@@ -163,7 +164,7 @@ export const fmtQty = (q: number) => (Number.isInteger(Number(q)) ? String(Numbe
 
 export type CatalogSort = 'custom' | 'name' | 'name_desc' | 'popular';
 export const CATALOG_SORTS: [CatalogSort, string][] = [['custom', 'Your order'], ['name', 'Name A–Z'], ['name_desc', 'Name Z–A'], ['popular', 'Most popular']];
-export interface CatalogItem { id: string; name: string; sku: string | null; brand: string | null; category: string | null; subcategory: string | null; free: number; sort: number; sold: number }
+export interface CatalogItem { id: string; name: string; sku: string | null; upc?: string | null; brand: string | null; category: string | null; subcategory: string | null; free: number; sort: number; sold: number }
 export interface CatalogFilter { q?: string; category?: string; subcategory?: string; brand?: string; inStock?: boolean; sort?: CatalogSort }
 
 /** Categories with their subcategories, and brands, for the filter chips (A–Z). */
@@ -183,8 +184,10 @@ export function catalogFacets(items: CatalogItem[]) {
 /** Filter and sort the order screen's catalog. Ties fall back to name. */
 export function filterCatalog<T extends CatalogItem>(items: T[], f: CatalogFilter): T[] {
   const q = f.q?.trim().toLowerCase();
+  // A scanned or typed barcode matches the UPC however it was saved (spaces, leading zeros).
+  const code = q && isBarcode(q) ? upcKey(q) : null;
   const out = items.filter((i) =>
-    (!q || [i.name, i.sku, i.brand, i.category, i.subcategory].some((v) => v?.toLowerCase().includes(q)))
+    (!q || [i.name, i.sku, i.brand, i.category, i.subcategory].some((v) => v?.toLowerCase().includes(q)) || (!!code && upcKey(i.upc) === code))
     && (!f.category || i.category === f.category)
     && (!f.subcategory || i.subcategory === f.subcategory)
     && (!f.brand || i.brand === f.brand)
