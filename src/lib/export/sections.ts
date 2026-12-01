@@ -97,9 +97,12 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
 
 export const allowedSection = (s: { perms: readonly Permission[] }, has: (p: Permission) => boolean) => s.perms.some(has);
 
+type CostRow = { id: unknown; cost_cents: number | string | null };
+const costMap = (costs: CostRow[] | null) => new Map((costs ?? []).map((c) => [String(c.id), c.cost_cents == null ? null : Number(c.cost_cents)]));
+
 /** Adds cost_cents from item_costs() / order_costs() to the rows that have one; rows without a visible cost get null. */
-export function withCost<T extends { id: unknown }>(rows: T[], costs: { id: unknown; cost_cents: number | string | null }[] | null): (T & { cost_cents: number | null })[] {
-  const byId = new Map((costs ?? []).map((c) => [String(c.id), c.cost_cents == null ? null : Number(c.cost_cents)]));
+export function withCost<T extends { id: unknown }>(rows: T[], costs: CostRow[] | null): (T & { cost_cents: number | null })[] {
+  const byId = costMap(costs);
   return rows.map((r) => ({ ...r, cost_cents: byId.get(String(r.id)) ?? null }));
 }
 
@@ -111,12 +114,14 @@ type Reader = (from: number, to: number) => PromiseLike<{ data: unknown; error: 
 
 /**
  * Cost for every row: item_costs() / order_costs() return at most 1,000 rows per call like any read, so they are
- * paged (stable order by id) before merging. A single call left every row past the first 1,000 with a null cost.
+ * paged (stable order by id); a single call left every row past the first 1,000 with a null cost (Auditor #262).
+ * For the streamed export (#264) every cost is read first and added to each row as it's written, so the rows
+ * themselves are never held in memory. Costs are two small fields per row.
  */
-export async function withPagedCost<T extends { id: unknown }>(rows: T[] | null | undefined, read: Reader): Promise<{ rows: (T & { cost_cents: number | null })[] | null; truncated: boolean }> {
-  if (!rows) return { rows: null, truncated: false };
-  const costs = await pageAll<{ id: unknown; cost_cents: number | string | null }>(read, SECTION_PAGES);
-  return { rows: withCost(rows, costs), truncated: costs.truncated };
+export async function pagedCosts(read: Reader): Promise<{ add: <T extends Record<string, unknown>>(row: T) => T & { cost_cents: number | null }; truncated: boolean }> {
+  const costs = await pageAll<CostRow>(read, SECTION_PAGES);
+  const byId = costMap(costs);
+  return { add: (row) => ({ ...row, cost_cents: byId.get(String(row.id)) ?? null }), truncated: costs.truncated };
 }
 
 const BASE_NOTE = 'Amounts are integer cents. Sections are null when your role cannot see them. Invoice files are listed with their storage path; download the files themselves in the app.';
