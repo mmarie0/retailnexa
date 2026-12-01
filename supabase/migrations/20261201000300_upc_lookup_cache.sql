@@ -54,7 +54,8 @@ grant execute on function public.get_upc_lookup(text) to service_role;
 -- The old form took URLs from the caller; it is removed.
 drop function public.save_image_suggestions(uuid, uuid, text[]);
 
--- Catalog managers: put the looked-up photos for this product's barcode up for review.
+-- Catalog managers: put the looked-up photos for this product's barcode up for review
+-- (or mark it "no photo found" when its barcode has no usable digits).
 create or replace function public.save_image_suggestions(p_org uuid, p_item uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_upc text; v_urls text[];
@@ -62,6 +63,12 @@ begin
   perform private.ws_guard(p_org, 'wholesale.catalog.manage');
   select i.upc into v_upc from public.items i where i.id = p_item and i.organization_id = p_org;
   if not found then raise exception 'that item was not found' using errcode = '22023'; end if;
+  -- A barcode with no usable digits ("N/A", "-", "000000") can't be looked up:
+  -- mark it "no photo found" so the search moves on to the next product.
+  if private.upc_key(v_upc) is null then
+    update public.items set image_suggestions = null, image_review = 'none' where id = p_item and organization_id = p_org;
+    return;
+  end if;
   select l.urls into v_urls from private.upc_lookups l where l.upc_key = private.upc_key(v_upc);
   if not found then raise exception 'this barcode has not been looked up yet' using errcode = '22023'; end if;
   update public.items

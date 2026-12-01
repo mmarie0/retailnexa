@@ -13,7 +13,7 @@ import { parseCsv } from '@/lib/sales/csv';
 import { readXlsxLite } from '@/lib/import/xlsx-lite';
 import { ImportFileError, parseItemSheet, toRpcRow } from '@/lib/wholesale/item-import';
 import { PhotoFetchError, fetchPhoto, lookupUpc } from '@/lib/wholesale/upc-lookup';
-import { LOOKUPS_PER_DAY, LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
+import { LOOKUPS_PER_BUSINESS_PER_DAY, LOOKUPS_PER_DAY, LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
 import { findPhotos } from '@/lib/wholesale/photo-lookup';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/request';
@@ -650,6 +650,8 @@ export async function lookupPhotos(): Promise<PhotoLookupState> {
       gate: async () => {
         if (!(await rateLimit(`upc-lookup:org:${ctx.org.id}`, LOOKUPS_PER_MINUTE, 60))) return { ok: false, wait: 15 };
         if (!(await rateLimit('upc-lookup:global', LOOKUPS_PER_MINUTE, 60))) return { ok: false, wait: 15 };
+        // Day counters last, so they count only calls that go ahead: a fair share per business, then the app-wide quota.
+        if (!(await rateLimit(`upc-lookup:org-day:${ctx.org.id}`, LOOKUPS_PER_BUSINESS_PER_DAY, 86_400))) return { ok: false, daily: true };
         if (!(await rateLimit('upc-lookup:global-day', LOOKUPS_PER_DAY, 86_400))) return { ok: false, daily: true };
         return { ok: true };
       },
@@ -660,13 +662,14 @@ export async function lookupPhotos(): Promise<PhotoLookupState> {
       return { ...fail(t('The free photo lookup has reached its limit for now. Try again later, or upload photos yourself.')), looked: 0, found: 0, left: await pendingLeft(), limit: true, retryAt: res.retryAt };
     }
     let looked = 0, found = 0;
-    if (res.status === 'recorded') { // an error leaves it pending, tried again next time
+    // "unusable": no digits to look up; the save marks it "no photo found" and the queue moves on.
+    if (res.status === 'recorded' || res.status === 'unusable') { // an error leaves it pending, tried again next time
       const { error: e2 } = await sb.rpc('save_image_suggestions', { p_org: ctx.org.id, p_item: it.id });
       if (e2) throw e2;
-      looked = 1; if (res.found) found = 1;
+      looked = 1; if (res.status === 'recorded' && res.found) found = 1;
       done();
     }
-    return { ...ok(t('Looked up {v0} products.', { v0: looked })), looked, found, left: await pendingLeft(), cached: res.status === 'recorded' && res.cached };
+    return { ...ok(t('Looked up {v0} products.', { v0: looked })), looked, found, left: await pendingLeft(), cached: res.status === 'unusable' || (res.status === 'recorded' && res.cached) };
   } catch (e) { return failFrom(e); }
 }
 

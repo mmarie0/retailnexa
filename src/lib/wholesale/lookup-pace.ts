@@ -8,6 +8,8 @@
 export const LOOKUPS_PER_MINUTE = 5;
 /** The whole app's calls to UPCitemdb a day (the free plan's quota is per server address). */
 export const LOOKUPS_PER_DAY = 100;
+/** One business's fair share of that daily quota, so one big import can't use it up for everyone. */
+export const LOOKUPS_PER_BUSINESS_PER_DAY = 25;
 /** A barcode someone already looked up is served from our record, so the next one can follow quickly. */
 export const CACHED_GAP_MS = 1_000;
 export const LOOKUP_GAP_MS = 12_000;

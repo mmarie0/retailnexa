@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FOUND_FRESH_SECONDS, NONE_FRESH_SECONDS, findPhotos, isFresh, type PhotoLookupDeps } from './photo-lookup';
+import { FOUND_FRESH_SECONDS, NONE_FRESH_SECONDS, findPhotos, isFresh, upcKey, type PhotoLookupDeps } from './photo-lookup';
 import type { LookupResult } from './upc-lookup';
 
 const deps = (o: Partial<PhotoLookupDeps> & { result?: LookupResult } = {}) => ({
@@ -46,5 +46,16 @@ describe('findPhotos (#242 audit Lows)', () => {
     expect(await findPhotos('1', e)).toEqual({ status: 'error' });
     expect(l.record).not.toHaveBeenCalled();
     expect(e.record).not.toHaveBeenCalled();
+  });
+  it('a barcode with no usable digits uses no pace, no lookup and no record (#245 blocker)', async () => {
+    for (const upc of ['N/A', '-', '000000', '', '0 00 0']) {
+      const d = deps();
+      expect(await findPhotos(upc, d)).toEqual({ status: 'unusable' });
+      expect(d.cached).not.toHaveBeenCalled();
+      expect(d.gate).not.toHaveBeenCalled();
+      expect(d.lookup).not.toHaveBeenCalled();
+      expect(d.record).not.toHaveBeenCalled();
+    }
+    expect([upcKey('0 77120 30003 1'), upcKey('000000'), upcKey('N/A'), upcKey(null)]).toEqual(['77120300031', '', '', '']);
   });
 });

@@ -26,6 +26,8 @@ export interface PhotoLookupDeps {
 
 export type PhotoLookupOutcome =
   | { status: 'recorded'; found: boolean; cached: boolean }
+  /** No usable digits: nothing to look up, no pace used; saving marks it "no photo found". */
+  | { status: 'unusable' }
   | { status: 'wait'; wait: number }
   | { status: 'limit'; retryAt?: number }
   | { status: 'error' };
@@ -34,7 +36,11 @@ export function isFresh(c: { urls: string[]; ageSeconds: number }): boolean {
   return c.ageSeconds >= 0 && c.ageSeconds < (c.urls.length ? FOUND_FRESH_SECONDS : NONE_FRESH_SECONDS);
 }
 
+/** The barcode's digits without leading zeros, like private.upc_key(); '' when there are none. */
+export const upcKey = (upc: string | null | undefined) => (upc ?? '').replace(/\D/g, '').replace(/^0+/, '');
+
 export async function findPhotos(upc: string, d: PhotoLookupDeps): Promise<PhotoLookupOutcome> {
+  if (!upcKey(upc)) return { status: 'unusable' };
   const c = await d.cached(upc);
   if (c && isFresh(c)) return { status: 'recorded', found: c.urls.length > 0, cached: true };
   const g = await d.gate();

@@ -158,6 +158,20 @@ describe('photo suggestions', () => {
     expect((await item('id = $2', [braid])).image_review).toBe('none');
   });
 
+  it('a barcode with no usable digits is marked "no photo found", so the search moves on (#245 blocker)', async () => {
+    const ids: string[] = [];
+    for (const upc of ['N/A', '000000', '-']) {
+      ids.push((await as<{ r: string }>(owner, `select public.save_item($1, null, $2::jsonb) as r`, [org, j({ name: `No barcode ${upc}`, upc })]))[0].r);
+    }
+    await sys(`update public.items set image_review = 'pending' where id = any($1::uuid[])`, [ids]);
+    for (const id of ids) await as(mgr, `select public.save_image_suggestions($1, $2)`, [org, id]);
+    const rows = await sys<{ image_review: string; image_suggestions: string[] | null }>(`select image_review, image_suggestions from public.items where id = any($1::uuid[])`, [ids]);
+    expect(rows).toEqual(ids.map(() => ({ image_review: 'none', image_suggestions: null })));
+    // Still only for catalog managers of that business.
+    await expectDenied(as(rep, `select public.save_image_suggestions($1, $2)`, [org, ids[0]]));
+    await expectDenied(as(outsider, `select public.save_image_suggestions($1, $2)`, [other, ids[0]]), /not found|permission/);
+  });
+
   it('skip and search again', async () => {
     await expectDenied(as(owner, `select public.set_image_review($1, $2, 'ready')`, [org, braid]), /skip or look again/);
     await as(owner, `select public.set_image_review($1, $2, 'pending')`, [org, braid]);
