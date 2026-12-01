@@ -7,7 +7,7 @@ import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { isPermission } from '@/lib/auth/permissions';
 import { Notice, Select, buttonClass, cx } from '@/components/ui';
 import { AppShell } from './app-shell';
-import { FAB, visibleAreas, visibleMore } from './nav';
+import { FAB, SIDE_COOKIE, cleanOrder, visibleAreas, visibleMore } from './nav';
 import { switchOrganization } from './org-actions';
 import { getLocale, getT } from '@/lib/i18n/server';
 
@@ -20,7 +20,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const tr = <P extends { label: string }>(p: P): P => ({ ...p, label: t(p.label) });
   const areas = visibleAreas(has, ctx.org.businessType).map((a) => ({ ...tr(a), pages: a.pages.map(tr) }));
   const more = visibleMore(has).map(tr);
-  const { data: orgRow } = await (await getSupabase()).from('organizations').select('timezone, is_demo').eq('id', ctx.org.id).maybeSingle();
+  const sb = await getSupabase();
+  const [{ data: orgRow }, { data: navRow }] = await Promise.all([
+    sb.from('organizations').select('timezone, is_demo').eq('id', ctx.org.id).maybeSingle(),
+    // #231: this person's side menu order here (RLS: own rows only). Missing or unreadable = default order.
+    sb.from('nav_preferences').select('area_order').eq('user_id', ctx.user.id).eq('organization_id', ctx.org.id).maybeSingle(),
+  ]);
   const today = new Date().toLocaleDateString(locale === 'ar' ? 'ar-u-nu-latn' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: orgRow?.timezone ?? 'America/New_York' });
   // Add-button permissions the shell needs to pick the button for the current page (it follows client navigation).
   const fabPerms = ctx.access.canWrite ? [...new Set(Object.values(FAB).flatMap((f) => (f && has(f.perm) ? [f.perm] : [])))] : [];
@@ -37,10 +42,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ) : undefined;
 
   const notice = ctx.access.notice;
-  const theme = themeFrom((await cookies()).get(THEME_COOKIE)?.value);
+  const jar = await cookies();
+  const theme = themeFrom(jar.get(THEME_COOKIE)?.value);
+  const navOrder = navRow ? cleanOrder(navRow.area_order) : null;
   return (
     <LocaleRoot>
-    <AppShell theme={theme} areas={areas} more={more} orgName={ctx.org.name} orgSwitcher={switcher} email={ctx.user.email} today={today} fabPerms={fabPerms}>
+    <AppShell theme={theme} areas={areas} more={more} orgName={ctx.org.name} orgSwitcher={switcher} email={ctx.user.email} today={today} fabPerms={fabPerms} navOrder={navOrder} sideCollapsed={jar.get(SIDE_COOKIE)?.value === '1'}>
       {orgRow?.is_demo && <Notice tone="info">{t('Demo account: every name and number here is made up.')}</Notice>}
       {notice && (
         <Notice tone={notice.tone} action={can(ctx, 'billing.view') && <Link href="/app/billing" className={buttonClass('secondary', 'sm')}>{t('Go to billing')}</Link>}>
