@@ -7,6 +7,7 @@ import type { Permission } from '@/lib/auth/permissions';
 import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
 import { parseDollarsToCents } from '@/lib/money';
 import { todayIn } from '@/lib/time';
+import { getT } from '@/lib/i18n/server';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
 const isState = (v: unknown): v is ActionState => typeof v === 'object' && v !== null && 'ok' in v;
@@ -55,7 +56,7 @@ export async function createVendor(_p: ActionState, form: FormData): Promise<Act
       throw error;
     }
     revalidatePath('/app/vendors');
-    return ok(`Added ${parsed.data.name}.`);
+    return ok((await getT())('Added {v0}.', { v0: parsed.data.name }));
   } catch (e) {
     return failFrom(e);
   }
