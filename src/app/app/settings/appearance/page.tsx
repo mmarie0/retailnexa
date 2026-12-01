@@ -7,6 +7,7 @@ import { SubmitButton } from '@/components/submit-button';
 import { THEMES, THEME_COOKIE, themeFrom } from '@/lib/themes';
 import { logoSrc } from '@/lib/branding/logo';
 import { removeLogo, setTheme, uploadLogo } from './actions';
+import { LogoInput } from './logo-input';
 import { LanguageSwitch } from '@/components/language-switch';
 import { getT } from '@/lib/i18n/server';
 
@@ -45,8 +46,7 @@ export default async function AppearancePage() {
         {canLogo ? (
           <div className="flex flex-wrap items-start gap-3">
             <ActionForm action={uploadLogo} className="flex flex-wrap items-center gap-2">
-              <input type="file" name="logo" required accept="image/png,image/jpeg,image/webp" aria-label={t('Logo file')}
-                className="max-w-full text-sm file:me-3 file:rounded-lg file:border-0 file:bg-soft file:px-3 file:py-1.5 file:font-semibold" />
+              <LogoInput label={t('Logo file')} />
               <SubmitButton size="sm" pendingText={t('Uploading…')}>{logo ? t('Replace logo') : t('Upload logo')}</SubmitButton>
             </ActionForm>
             {logo && (

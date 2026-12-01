@@ -6,7 +6,7 @@ import { checkInflatedSize } from '@/lib/import/zip-guard';
 /**
  * Reads the first sheet of an Excel file for the admin master import and returns
  * its cells as text. A route of its own (#129) so the 4 MB upload limit applies
- * here only; every Server Action keeps Next's default 1 MB body limit.
+ * here only; Server Actions keep a 2 MB body limit (next.config.ts).
  */
 const MAX_FILE = 4 * 1024 * 1024;
 const MAX_UNZIPPED = 40 * 1024 * 1024; // zip-bomb guard
