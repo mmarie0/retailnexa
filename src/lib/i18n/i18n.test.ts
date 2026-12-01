@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
-import { makeT } from './config';
+import { formatMoney } from '../billing/plans';
+import { ltr, makeT } from './config';
+import { dropFsi, plainT } from './testing';
 import { allTsx, untranslatedText } from './scan';
 import NOT_YET from './not-yet-arabic.json';
 import { AREAS, BILLS_MORE, BOTTOM } from '../../app/app/nav';
@@ -52,10 +54,30 @@ describe('Arabic', () => {
     expect(lost.map(([en]) => en)).toEqual([]);
   });
   it('fills placeholders and falls back to English', () => {
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     expect(t('{n}% off', { n: 5 })).toBe('خصم 5%');
     expect(t('Not translated yet')).toBe('Not translated yet');
     expect(makeT(null)('{v0} free', { v0: 3 })).toBe('3 free');
+  });
+
+  it('isolates filled-in values in Arabic sentences only (#244 audit Low)', () => {
+    const ar = makeT(AR), en = makeT(null);
+    // An amount, range or date keeps its own direction inside right-to-left text.
+    expect(ar('{n}% off', { n: 5 })).toBe('خصم ⁨5⁩%');
+    expect(ar('Owed on {v0}', { v0: formatMoney(-1200) })).toContain(`⁨${formatMoney(-1200)}⁩`);
+    // English, and Arabic text with no translation yet, are unchanged.
+    expect(en('{n}% off', { n: 5 })).toBe('5% off');
+    expect(ar('Not translated {v0}', { v0: 'yet' })).toBe('Not translated yet');
+    expect(makeT({})('{n}% off', { n: 5 })).toBe('5% off');
+    // An ltr() amount inside a value keeps its own isolate when the test helper drops t()'s.
+    expect(dropFsi(ar('{n}% off', { n: ltr('$1') }))).toBe('خصم \u2066$1\u2069%');
+  });
+
+  it('a negative amount keeps its minus in front in right-to-left text (#244 audit Low)', () => {
+    expect(formatMoney(-1200)).toBe('‎-$12.00');
+    expect(formatMoney(1200)).toBe('$12.00');
+    expect(formatMoney(0)).toBe('$0.00');
+    expect(formatMoney(-123456)).toBe('‎-$1,234.56');
   });
 
   it('every screen outside the not-yet list shows its text through t() (new pages included)', () => {
