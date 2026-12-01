@@ -8,8 +8,15 @@
  * Rows are written one per line (compact JSON per row), so the file is still easy to read and diff.
  */
 
-export type PageReader = (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>;
 type Row = Record<string, unknown>;
+
+/**
+ * One page to read. `after` is the last row of the previous page (null on the first page): keyset readers ask for
+ * rows whose unique key is greater than `after`'s, so rows added or removed during a long export can't make a later
+ * page skip or repeat a row (#265 L2). `from`/`to` are the offset range, for the few readers that still need it.
+ */
+export type Page = { from: number; to: number; after: Row | null };
+export type PageReader = (page: Page) => PromiseLike<{ data: unknown; error: unknown }>;
 
 export const PAGE_ROWS = 1000;
 
@@ -30,16 +37,18 @@ export type RowsOptions = {
  * is being written, so a big section isn't 50 strictly sequential round trips plus the write time.
  */
 export async function* jsonRows(read: PageReader, { maxPages, map, onRow, onTruncated }: RowsOptions): AsyncGenerator<string> {
-  const fetchPage = async (p: number) => {
-    const { data, error } = await read(p * PAGE_ROWS, p * PAGE_ROWS + PAGE_ROWS - 1);
+  const fetchPage = async (p: number, after: Row | null) => {
+    const { data, error } = await read({ from: p * PAGE_ROWS, to: p * PAGE_ROWS + PAGE_ROWS - 1, after });
     if (error) throw error;
     return (data ?? []) as Row[];
   };
   let written = 0;
-  let next: Promise<Row[]> | null = fetchPage(0);
+  let next: Promise<Row[]> | null = fetchPage(0, null);
   for (let p = 0; next; p++) {
     const rows: Row[] = await next;
-    next = rows.length === PAGE_ROWS && p + 1 < maxPages ? fetchPage(p + 1) : null;
+    // The cursor is the raw row as read (before `map`), so a keyset reader always sees its own key column.
+    const last = rows.at(-1) ?? null;
+    next = rows.length === PAGE_ROWS && p + 1 < maxPages ? fetchPage(p + 1, last) : null;
     // Don't leave an unhandled rejection behind if the consumer stops early; the error is rethrown when awaited.
     next?.catch(() => {});
     let chunk = '';
@@ -51,7 +60,7 @@ export async function* jsonRows(read: PageReader, { maxPages, map, onRow, onTrun
     }
     if (chunk) yield chunk;
     if (rows.length === PAGE_ROWS && p + 1 === maxPages) {
-      const { data, error } = await read(maxPages * PAGE_ROWS, maxPages * PAGE_ROWS);
+      const { data, error } = await read({ from: maxPages * PAGE_ROWS, to: maxPages * PAGE_ROWS, after: last });
       if (error) throw error;
       if (((data ?? []) as Row[]).length > 0) onTruncated?.();
     }
@@ -79,24 +88,49 @@ export async function* jsonObject(parts: Iterable<ExportPart> | AsyncIterable<Ex
   yield first ? '{}\n' : '\n}\n';
 }
 
+/** How a streamed download ended: every byte sent, a read failed part-way, or the client went away. */
+export type StreamOutcome = { outcome: 'complete'; bytes: number } | { outcome: 'failed'; bytes: number; error: unknown } | { outcome: 'cancelled'; bytes: number };
+
 /**
  * A byte stream that pulls from the generator only as fast as the client reads (backpressure). If a read fails
  * part-way, the stream errors, so the download fails visibly instead of saving a file that looks complete.
+ *
+ * `onEnd` runs exactly once, when the stream finishes, fails or is cancelled (#265 L1: the export is logged when it
+ * ends, not only when it starts). It is awaited before the stream closes, so on a serverless function the log is
+ * written before the response finishes. It must not throw; if it does, the error is only logged.
  */
-export function toByteStream(chunks: AsyncGenerator<string>, onError?: (e: unknown) => void): ReadableStream<Uint8Array> {
+export function toByteStream(chunks: AsyncGenerator<string>, onEnd?: (end: StreamOutcome) => void | Promise<void>): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
+  let bytes = 0;
+  let ended = false;
+  const end = async (e: StreamOutcome) => {
+    if (ended) return;
+    ended = true;
+    try {
+      await onEnd?.(e);
+    } catch (err) {
+      console.error('export end hook failed', err);
+    }
+  };
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
         const { value, done } = await chunks.next();
-        if (done) controller.close();
-        else controller.enqueue(enc.encode(value));
+        if (done) {
+          await end({ outcome: 'complete', bytes });
+          controller.close();
+        } else {
+          const b = enc.encode(value);
+          bytes += b.byteLength;
+          controller.enqueue(b);
+        }
       } catch (e) {
-        onError?.(e);
+        await end({ outcome: 'failed', bytes, error: e });
         controller.error(e);
       }
     },
     async cancel() {
+      await end({ outcome: 'cancelled', bytes });
       await chunks.return(undefined);
     },
   });
