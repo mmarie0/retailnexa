@@ -49,9 +49,9 @@ export default async function CommissionsPage({ searchParams }: PageProps<'/app/
       <PageHeader title={t('Commissions')} description={t('What each rep earned, what you’ve paid them, and what you still owe. Earned amounts follow each rep’s terms on the Sales reps page.')} />
       <ReadOnlyNotice show={can(ctx, 'commissions.manage') && !ctx.access.canWrite} />
       <div className="flex items-center justify-between gap-2">
-        <Link href={q(shift(m, -1))} className="rounded-full bg-card px-3 py-1.5 text-sm font-semibold shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">‹</span> {t('Earlier')}</Link>
+        <Link href={q(shift(m, -1))} className="rounded-full bg-card px-3 py-1.5 text-sm font-semibold shadow-[var(--shadow-card)]"><span className="inline-block">‹</span> {t('Earlier')}</Link>
         <p className="font-bold">{monthName(m, locale)}{m === thisMonth ? t(' (so far)') : ''}</p>
-        {m < thisMonth ? <Link href={q(shift(m, 1))} className="rounded-full bg-card px-3 py-1.5 text-sm font-semibold shadow-[var(--shadow-card)]">{t('Later')} <span className="rtl-flip inline-block">›</span></Link> : <span className="w-16" />}
+        {m < thisMonth ? <Link href={q(shift(m, 1))} className="rounded-full bg-card px-3 py-1.5 text-sm font-semibold shadow-[var(--shadow-card)]">{t('Later')} <span className="inline-block">›</span></Link> : <span className="w-16" />}
       </div>
       {rows.length > 0 && (
         <div className="grid grid-cols-3 gap-3 max-[520px]:grid-cols-1">

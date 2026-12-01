@@ -30,12 +30,12 @@ export default async function AppHelpPage() {
             <details id={`help-${h.id}`} className="rounded-[16px] bg-card shadow-[var(--shadow-card)] [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
                 <span><span className="block font-semibold">{t(h.title)}</span><span className="text-sm text-muted">{t(h.what)}</span></span>
-                <span aria-hidden className="rtl-flip inline-block text-muted">›</span>
+                <span aria-hidden className="inline-block text-muted">›</span>
               </summary>
               <div className="flex flex-col gap-2 px-4 pb-4">
                 <ol className="list-decimal ps-5 text-[15px]">{h.steps.map((s) => <li key={s} className="py-0.5">{t(s)}</li>)}</ol>
                 {h.tip && <p className="text-sm text-muted">{t(h.tip)}</p>}
-                <Link href={h.href} className="self-start rounded-full bg-soft px-3.5 py-1.5 text-sm font-semibold text-accent-strong">{t('Take me there')} <span aria-hidden className="rtl-flip inline-block">›</span></Link>
+                <Link href={h.href} className="self-start rounded-full bg-soft px-3.5 py-1.5 text-sm font-semibold text-accent-strong">{t('Take me there')} <span aria-hidden className="inline-block">›</span></Link>
               </div>
             </details>
           </li>

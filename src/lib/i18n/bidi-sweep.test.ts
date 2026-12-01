@@ -42,3 +42,21 @@ describe('amounts next to Arabic words stay $12.50 (#247 audit Low sweep)', () =
     expect(ar('{v0} scheduled', { v0: '$5.00' })).toBe('$5.00 مجدول');
   });
 });
+
+describe('#246 QA leftovers', () => {
+  it('theme names and storage units are in Arabic', async () => {
+    const { THEMES } = await import('@/lib/themes');
+    expect(THEMES.map((th) => th.name).filter((k) => !AR[k])).toEqual([]);
+    expect(fs.readFileSync('src/app/app/settings/appearance/page.tsx', 'utf8')).toContain('{t(th.name)}');
+    const storage = fs.readFileSync('src/app/app/settings/storage/page.tsx', 'utf8');
+    expect(storage).not.toMatch(/\} (KB|MB)`/);
+    const ar = plainT(makeT(AR));
+    expect(ar('{v0} KB', { v0: 12 })).toBe('12 كيلوبايت');
+    expect(ar('{v0} MB', { v0: '1.5' })).toBe('1.5 ميغابايت');
+  });
+  it('text chevrons ‹ › are not flipped: the bidi algorithm already mirrors them in Arabic', () => {
+    const bad = APP.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n')
+      .filter((l) => /rtl-flip[^>]*>[‹›]</.test(l)).map((l) => `${f}: ${l.trim().slice(0, 100)}`));
+    expect(bad).toEqual([]);
+  });
+});
