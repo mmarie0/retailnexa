@@ -10,6 +10,9 @@ describe('photo search pacing (#238 L3)', () => {
     expect(nextWait({ ok: true, looked: 1, left: 5 }, 1_000 + 2_000, 1_000)).toBe(10_000);
     expect(nextWait({ ok: true, looked: 1, left: 5 }, 1_000 + 20_000, 1_000)).toBe(0);
   });
+  it('moves on quickly after a result from our own record', () => {
+    expect(nextWait({ ok: true, looked: 1, left: 5, cached: true }, 1_200, 1_000)).toBe(800);
+  });
   it('waits when the server says it’s too soon', () => {
     expect(nextWait({ ok: true, looked: 0, left: 5, wait: 15 }, 0, 0)).toBe(15_000);
     expect(nextWait({ ok: true, looked: 0, left: 5, wait: 3 }, 0, 0)).toBe(LOOKUP_GAP_MS);

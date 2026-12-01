@@ -6,6 +6,10 @@
  * business, and after a 429 the page waits for the reset only if it is close.
  */
 export const LOOKUPS_PER_MINUTE = 5;
+/** The whole app's calls to UPCitemdb a day (the free plan's quota is per server address). */
+export const LOOKUPS_PER_DAY = 100;
+/** A barcode someone already looked up is served from our record, so the next one can follow quickly. */
+export const CACHED_GAP_MS = 1_000;
 export const LOOKUP_GAP_MS = 12_000;
 /**
  * Downloads of suggested photos (previews and approvals) per business per 10
@@ -24,8 +28,10 @@ export interface PaceInput {
   limit?: boolean;
   /** Unix ms when UPCitemdb said its limit resets. */
   retryAt?: number;
-  /** Seconds the server asked the page to wait (our own per-business pacing). */
+  /** Seconds the server asked the page to wait (our own pacing). */
   wait?: number;
+  /** The result came from our own record, without calling UPCitemdb. */
+  cached?: boolean;
 }
 
 /** Milliseconds to wait before the next lookup, or null to stop. */
@@ -37,5 +43,5 @@ export function nextWait(r: PaceInput, now: number, startedAt: number): number |
     return until <= MAX_AUTO_WAIT_MS ? Math.max(until, LOOKUP_GAP_MS) + 1000 : null;
   }
   if (!r.ok || !r.left || !r.looked) return null;
-  return Math.max(0, startedAt + LOOKUP_GAP_MS - now);
+  return Math.max(0, startedAt + (r.cached ? CACHED_GAP_MS : LOOKUP_GAP_MS) - now);
 }
