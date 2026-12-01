@@ -37,6 +37,7 @@ Everything below needs an account or a secret only the owner can create. Never p
 1. Import the GitHub repo; framework Next.js; Node 22.
 2. Add all variables from `.env.example` for Production and Preview (Preview should use Stripe **test** keys and a separate Supabase project if possible).
 3. Add `CRON_SECRET` (random 32+ characters). The billing reconcile cron in `vercel.json` runs daily.
+   - `vercel.json` sets `git.deploymentEnabled` so only `main` deploys automatically (#258: the free plan allows 100 deployments a day). PR branches get no preview; to preview one, deploy it by hand from the Vercel dashboard or CLI, or remove the `"**": false` rule.
 4. Add the custom domain and set `NEXT_PUBLIC_SITE_URL` to it.
 
 ## 5. Before public launch

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { computeAccess } from './access';
-import { CLOSED_ACCESS, PAYMENTS_CLOSED, TRIAL_OFFER, billingStepLabel } from './copy';
+import { CLOSED_ACCESS, PAYMENTS_CLOSED, TRIAL_OFFER, billingStepLabel, checkoutButtonLabel } from './copy';
 import { paymentsOpen } from './open';
 import { INCLUDED_STORES, TRIAL_DAYS } from './plans';
 import { helpArticles } from '@/content/help';
@@ -17,6 +17,18 @@ afterEach(() => { for (const k of [...STRIPE, ...OLD_PRICES]) { if (saved[k] ===
 const PROMISE = /trial ends|add a card|first payment|day \d+|\d+-day|nothing is charged for/i;
 
 describe('payments open or closed (#198)', () => {
+  it('the billing page button promises no card or trial while payments are closed (QA S3 on #249)', () => {
+    for (const eligible of [true, false]) {
+      const label = checkoutButtonLabel(false, eligible);
+      expect(label).not.toMatch(/card|trial|payment/i);
+      expect(label in AR).toBe(true);
+    }
+    expect(checkoutButtonLabel(true, true)).toBe('Add card and start free trial');
+    expect(checkoutButtonLabel(true, false)).toBe('Continue to payment');
+    const src = fs.readFileSync('src/app/app/billing/billing-forms.tsx', 'utf8');
+    expect(src).toContain('checkoutButtonLabel(paymentsReady, trialEligible)');
+  });
+
   it('payments are open only when every Stripe setting is present', () => {
     for (const k of STRIPE) delete process.env[k];
     expect(paymentsOpen()).toBe(false);

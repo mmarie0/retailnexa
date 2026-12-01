@@ -2,7 +2,7 @@ import { requestNow } from '@/lib/time';
 import type { Metadata } from 'next';
 import { getAdminContext } from '@/lib/auth/context';
 import { ActionForm } from '@/components/action-form';
-import { Badge, Card, Field, Input, PageHeader, Select, Textarea } from '@/components/ui';
+import { Badge, Card, EmptyState, Field, Input, PageHeader, Select, Textarea } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { createAnnouncement, endAnnouncement } from '../actions';
 
@@ -27,6 +27,7 @@ export default async function AnnouncementsPage() {
           <SubmitButton className="self-start" pendingText="Publishing…">Publish</SubmitButton>
         </ActionForm>
       </Card>
+      {(data ?? []).length === 0 ? <EmptyState title="No announcements yet">Publish one above. It shows on customers’ overview page.</EmptyState> : (
       <ul className="flex flex-col gap-3">
         {(data ?? []).map((a) => {
           const live = new Date(a.starts_at).getTime() <= now && (!a.ends_at || new Date(a.ends_at).getTime() > now);
@@ -38,6 +39,7 @@ export default async function AnnouncementsPage() {
           );
         })}
       </ul>
+      )}
     </>
   );
 }

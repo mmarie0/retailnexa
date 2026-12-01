@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getAdminContext } from '@/lib/auth/context';
 import { readWorkbook, WorkbookError } from '@/lib/import/workbook';
+import { checkInflatedSize } from '@/lib/import/zip-guard';
 
 /**
  * Reads the first sheet of an Excel file for the admin master import and returns
  * its cells as text. A route of its own (#129) so the 4 MB upload limit applies
- * here only; every Server Action keeps Next's default 1 MB body limit.
+ * here only; Server Actions keep a 2 MB body limit (next.config.ts).
  */
 const MAX_FILE = 4 * 1024 * 1024;
 const MAX_UNZIPPED = 40 * 1024 * 1024; // zip-bomb guard
@@ -14,7 +15,10 @@ const json = (body: object, status = 200) => NextResponse.json(body, { status, h
 
 export async function POST(req: Request) {
   const ctx = await getAdminContext();
-  if (ctx.role !== 'superadmin' || !ctx.mfaOk) return json({ ok: false, message: 'Only a superadmin with two-factor can import.' }, 403);
+  // Two-factor is required here even when the admin's account doesn't demand it,
+  // matching admin_import_rows (aal2 only), not just ctx.mfaOk (#129).
+  const { data: aal } = ctx.role === 'superadmin' ? await ctx.supabase.auth.mfa.getAuthenticatorAssuranceLevel() : { data: null };
+  if (ctx.role !== 'superadmin' || !ctx.mfaOk || aal?.currentLevel !== 'aal2') return json({ ok: false, message: 'Only a superadmin with two-factor can import.' }, 403);
   const declared = Number(req.headers.get('content-length') ?? 0);
   if (declared > MAX_FILE + 64 * 1024) return json({ ok: false, message: 'Excel files up to 4 MB. Save larger ones as CSV.' }, 413);
   const form = await req.formData().catch(() => null);
@@ -24,14 +28,13 @@ export async function POST(req: Request) {
   try {
     const buf = await file.arrayBuffer();
     // Refuse archives that would unpack to something huge before exceljs touches them.
+    // The sizes a zip declares can be forged, so count the bytes that really inflate (#129).
     // Only real zips ("PK") get the size check; anything else goes to readWorkbook, which explains .xls or reads a renamed CSV (#150).
     const head = new Uint8Array(buf.slice(0, 2));
     if (head[0] === 0x50 && head[1] === 0x4b) {
-      const { default: JSZip } = await import('jszip');
-      const zip = await JSZip.loadAsync(buf).catch(() => null);
-      let unzipped = 0;
-      zip?.forEach((_p, entry) => { unzipped += (entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0; });
-      if (unzipped > MAX_UNZIPPED) return json({ ok: false, message: 'That workbook is too large to read. Save it as CSV.' }, 413);
+      const check = await checkInflatedSize(buf, MAX_UNZIPPED);
+      if (!check.ok && check.reason === 'too-large') return json({ ok: false, message: 'That workbook is too large to read. Save it as CSV.' }, 413);
+      if (!check.ok) throw new Error('unreadable zip');
     }
 
     const sheets = await readWorkbook(buf, MAX_ROWS);

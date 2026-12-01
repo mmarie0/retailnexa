@@ -4,7 +4,9 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { PillRowFades } from './pill-row-fades';
-import { fabFor, locate, type IconKey, type NavArea, type NavPage } from './nav';
+import { revealCurrent } from './page-tabs';
+import { applyOrder, fabFor, locate, type IconKey, type NavArea, type NavPage } from './nav';
+import { SideMenu } from './side-menu';
 import { useT } from '@/lib/i18n/client';
 import { LanguageSwitch } from '@/components/language-switch';
 
@@ -52,18 +54,38 @@ function BrandMark() {
   );
 }
 
-export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, today, fabPerms, children }: {
+/** #230: the business logo when there is one; the RetailNexa mark if there's none or it doesn't load. */
+function HeaderBrand({ logoSrc, orgName }: { logoSrc?: string | null; orgName: string }) {
+  const t = useT();
+  const [failed, setFailed] = useState<string | null>(null);
+  if (logoSrc && failed !== logoSrc) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a private, per-business file served by /app/logo; next/image would add nothing here
+      <img src={logoSrc} alt={orgName} onError={() => setFailed(logoSrc)}
+        className="block h-9 w-auto max-w-[180px] flex-none object-contain max-[421px]:h-8 max-[421px]:max-w-[120px]" />
+    );
+  }
+  return <><BrandMark /><span className="truncate">{t('RetailNexa')}</span></>;
+}
+
+export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, email, today, fabPerms, navOrder, sideCollapsed, children }: {
   /** Theme id from Appearance (#116); "sky" is the default look. */
   theme: string;
   areas: NavArea[];
   /** Bills → More pages this user may see; listed directly in the menu. */
   more: NavPage[];
   orgName: string;
+  /** #230: header logo URL (/app/logo?…), or null for the RetailNexa mark. */
+  logoSrc?: string | null;
   orgSwitcher?: ReactNode;
   email: string;
   today: string;
   /** Permissions for the add buttons (empty when the account is read-only). */
   fabPerms: string[];
+  /** #231: this person's saved section order for this business (null = default). */
+  navOrder: string[] | null;
+  /** #231: the side menu was collapsed on this device. */
+  sideCollapsed: boolean;
   children: ReactNode;
 }) {
   const t = useT();
@@ -73,6 +95,10 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
   const area = areas.find((a) => a.key === here.area) ?? areas[0];
   const fab = fabFor(path, (p) => fabPerms.includes(p));
   const [menuOpen, setMenuOpen] = useState(false);
+  // #231: sections with something to open, in this person's order (the menu and the side menu share it).
+  const menuAreas = areas.filter((a) => a.pages.length > 0);
+  const [order, setOrder] = useState<string[]>(() => applyOrder(menuAreas, navOrder).map((a) => a.key));
+  const [collapsed, setCollapsed] = useState(sideCollapsed);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -87,8 +113,7 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
   // #221: on a narrow screen the page tabs scroll sideways; bring the current one into view (both directions, RTL included).
   const tabsRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    const cur = tabsRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (cur && tabsRef.current!.scrollWidth > tabsRef.current!.clientWidth) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    if (tabsRef.current) revealCurrent(tabsRef.current);
   }, [here.page]);
 
   // The edge fades ("more tabs" cues, #235 QA Low, #246 QA S4) are set by PillRowFades, which watches these tabs too.
@@ -96,7 +121,8 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
   const firstHref = (a: NavArea) => a.pages.find((p) => p.href)?.href;
 
   return (
-    <div data-theme={theme === 'sky' ? undefined : theme} className="min-h-dvh">
+    <div data-theme={theme === 'sky' ? undefined : theme} className={cx('min-h-dvh', collapsed ? 'lg:ps-16' : 'lg:ps-60')}>
+    <SideMenu areas={menuAreas} more={more} order={order} setOrder={setOrder} collapsed={collapsed} setCollapsed={setCollapsed} orgName={orgName} />
     <div className="mx-auto min-h-dvh max-w-[820px] px-4 pb-[170px]">
       <header className="sticky top-0 z-20 -mx-4 bg-paper px-4 pt-3">
         <div className="flex items-center justify-between gap-3">
@@ -113,7 +139,7 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
                   <p dir="auto" className="truncate text-start font-bold">{orgName}</p>
                   {orgSwitcher}
                 </div>
-                {areas.filter((a) => a.pages.length > 0).map((a) => (
+                {applyOrder(menuAreas, order).map((a) => (
                   <div key={a.key} className="border-t border-soft py-1">
                     <p className="flex items-center gap-1.5 px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted"><Icon k={a.icon} className="size-4 text-accent" />{a.label}</p>
                     {(a.key === 'bills' ? [...a.pages.filter((p) => p.key !== 'more'), ...more] : a.pages)
@@ -141,7 +167,7 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
                 </div>
               </nav>
             )}
-            <Link href="/app" className="flex min-w-0 items-center gap-2 text-[22px] font-bold tracking-[-.02em] max-[421px]:text-xl"><BrandMark /><span className="truncate">{t('RetailNexa')}</span></Link>
+            <Link href="/app" className="flex min-w-0 items-center gap-2 text-[22px] font-bold tracking-[-.02em] max-[421px]:text-xl"><HeaderBrand logoSrc={logoSrc} orgName={orgName} /></Link>
           </div>
           <span className="flex flex-none items-center gap-2.5">
             <span className="text-[13px] text-muted max-[421px]:hidden">{today}</span>
@@ -174,7 +200,7 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
         </Link>
       )}
 
-      <nav aria-label={t('Sections')} className="fixed inset-x-0 bottom-0 z-40 flex justify-center rounded-t-[22px] bg-card px-2 pb-[calc(6px+env(safe-area-inset-bottom,0px))] pt-1.5 shadow-[0_-6px_24px_rgba(40,110,190,.10)]">
+      <nav aria-label={t('Sections')} className={cx('fixed inset-x-0 bottom-0 z-40 flex justify-center rounded-t-[22px] bg-card px-2 pb-[calc(6px+env(safe-area-inset-bottom,0px))] pt-1.5 shadow-[0_-6px_24px_rgba(40,110,190,.10)]', collapsed ? 'lg:start-16' : 'lg:start-60')}>
         <div className="grid w-full max-w-[560px] grid-cols-5">
           {areas.filter((a) => a.bottom).map((a) => {
             const on = area.key === a.key;
