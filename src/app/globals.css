@@ -89,6 +89,14 @@ body:has(main [data-fab-hide], main details[open] form, main form :focus, main #
   display: none;
 }
 
+/* #137: a page that puts its own add button near the top on phones (data-fab-inline,
+   shown below sm) doesn't also float one over its first card. Same breakpoint as sm:hidden. */
+@media (width < 40rem) {
+  body:has(main [data-fab-inline]) [data-fab] {
+    display: none;
+  }
+}
+
 /* Printing a schedule or paystubs: only the page content. */
 @media print {
   header, nav[aria-label="Sections"], [data-fab], .no-print, details > summary::marker { display: none !important; }
