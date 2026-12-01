@@ -90,8 +90,8 @@ export function CatalogDesigner({ org, items: start, size, saveOrder, setImage }
             <p className="truncate text-xs text-muted">{[it.sku, [it.category, it.subcategory].filter(Boolean).join(' › ')].filter(Boolean).join(' · ') || ' '}</p>
             <div className="mt-auto flex items-center justify-between gap-1">
               <span className="flex gap-1">
-                <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={t('Move {v0} earlier', { v0: it.name })} className="rounded-full bg-soft px-2 py-0.5 text-sm disabled:opacity-40"><span className="rtl-flip inline-block">‹</span></button>
-                <button type="button" onClick={() => move(i, i + 1)} disabled={i === items.length - 1} aria-label={t('Move {v0} later', { v0: it.name })} className="rounded-full bg-soft px-2 py-0.5 text-sm disabled:opacity-40"><span className="rtl-flip inline-block">›</span></button>
+                <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={t('Move {v0} earlier', { v0: it.name })} className="rounded-full bg-soft px-2 py-0.5 text-sm disabled:opacity-40"><span className="inline-block">‹</span></button>
+                <button type="button" onClick={() => move(i, i + 1)} disabled={i === items.length - 1} aria-label={t('Move {v0} later', { v0: it.name })} className="rounded-full bg-soft px-2 py-0.5 text-sm disabled:opacity-40"><span className="inline-block">›</span></button>
               </span>
               {photo.get(it.id) && <button type="button" onClick={async () => { const r = await setImage(it.id, null); setMsg(r); if (r.ok) router.refresh(); }} className="text-xs font-semibold text-muted hover:text-late">{t('Remove photo')}</button>}
             </div>

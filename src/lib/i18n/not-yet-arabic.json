@@ -16,7 +16,6 @@
  "src/app/(marketing)/solutions/accounting/page.tsx",
  "src/app/(marketing)/solutions/retail/page.tsx",
  "src/app/(marketing)/solutions/wholesale/page.tsx",
- "src/app/account/security/page.tsx",
  "src/app/admin/(portal)/agents/[id]/page.tsx",
  "src/app/admin/(portal)/agents/page.tsx",
  "src/app/admin/(portal)/announcements/page.tsx",
@@ -30,18 +29,11 @@
  "src/app/admin/(portal)/system/page.tsx",
  "src/app/admin/(portal)/tenants/[id]/page.tsx",
  "src/app/admin/(portal)/tenants/page.tsx",
- "src/app/admin/mfa/mfa-client.tsx",
  "src/app/admin/mfa/page.tsx",
- "src/app/app/_soon.tsx",
  "src/app/app/app-nav.tsx",
- "src/app/app/audit/page.tsx",
- "src/app/app/help/page.tsx",
- "src/app/invite/[token]/page.tsx",
- "src/components/data/trend-chart.tsx",
  "src/components/marketing/feature-grid.tsx",
  "src/components/marketing/lead-form.tsx",
  "src/components/marketing/legal-page.tsx",
  "src/components/marketing/site-footer.tsx",
- "src/components/marketing/site-header.tsx",
- "src/components/ui.tsx"
+ "src/components/marketing/site-header.tsx"
 ]

@@ -40,7 +40,7 @@ export default async function ProfitLossPage({ searchParams }: PageProps<'/app/a
       <PageHeader title={t('Profit & loss')} description={t('{v0} – {v1} · accrual basis: sales when made, bills when approved.', { v0: fmt(range.from), v1: fmt(range.to) })} />
       {can(ctx, 'accounting.view') && <AccountingTabs active="/app/accounting/profit-loss" />}
       <div className="flex flex-wrap items-end gap-3">
-        <nav aria-label={t('Period')} className="flex flex-wrap gap-1 rounded-full bg-soft p-1">
+        <nav aria-label={t('Period')} className="pill-row gap-1 self-start rounded-full bg-soft p-1">
           {PERIODS.map((x) => (
             <Link key={x.key} href={`/app/accounting/profit-loss?period=${x.key}`} aria-current={active === x.key ? 'page' : undefined}
               className={cx('rounded-full px-3 py-1.5 text-sm font-semibold', active === x.key ? 'bg-card text-ink shadow-[var(--shadow-card)]' : 'text-muted hover:text-ink')}>{t(x.label)}</Link>
@@ -54,7 +54,7 @@ export default async function ProfitLossPage({ searchParams }: PageProps<'/app/a
       </div>
       {noCogs && <Notice tone="warning">{t('Cost of goods sold is $0 because inventory isn’t tracked yet, so gross profit equals net sales. Treat margins as incomplete.')}</Notice>}
       <Card className="overflow-x-auto p-0">
-        <table className="w-full min-w-[420px] text-[15px]">
+        <table className="w-full text-[15px] sm:min-w-[420px]">
           <caption className="sr-only">{t('Profit and loss statement')}</caption>
           <StatementSection section={p.revenue} totalLabel={t('Net sales')} />
           <StatementSection section={p.cogs} />

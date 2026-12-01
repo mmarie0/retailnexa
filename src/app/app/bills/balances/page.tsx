@@ -76,9 +76,9 @@ export default async function BalancesPage({ searchParams }: PageProps<'/app/bil
       <ReadOnlyNotice show={can(ctx, 'bills.create') && !ctx.access.canWrite} />
 
       <nav aria-label={t('Month')} className="flex items-center justify-between gap-2">
-        <Link href={qs({ m: ymAdd(ym, -1) })} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">‹</span></Link>
+        <Link href={qs({ m: ymAdd(ym, -1) })} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="inline-block">‹</span></Link>
         <h2 className="text-[20px] font-bold tracking-tight">{t('Month-end check · {v0}', { v0: monthLabel(ym) })}</h2>
-        <Link href={qs({ m: ymAdd(ym, 1) })} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">›</span></Link>
+        <Link href={qs({ m: ymAdd(ym, 1) })} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="inline-block">›</span></Link>
       </nav>
       <div className="grid grid-cols-2 gap-3">
         <Stat block="blue" label={t('They owe me')} value={formatMoney(check.owedToMe.left)} sub={t('Due {v0} · Done {v1}', { v0: formatMoney(check.owedToMe.due), v1: formatMoney(check.owedToMe.done) })} />

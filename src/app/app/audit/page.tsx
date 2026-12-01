@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
+import { getT } from '@/lib/i18n/server';
 import { Badge, Card, EmptyState, Notice, PageHeader, buttonClass } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'Audit log' };
@@ -8,7 +9,8 @@ const PAGE = 50;
 
 export default async function AuditPage({ searchParams }: PageProps<'/app/audit'>) {
   const ctx = await getOrgContext();
-  if (!can(ctx, 'audit.view')) return <Notice tone="warning">You don’t have access to the audit log.</Notice>;
+  const t = await getT();
+  if (!can(ctx, 'audit.view')) return <Notice tone="warning">{t('You don’t have access to the audit log.')}</Notice>;
   const sp = await searchParams;
   const page = Math.max(0, Number(sp.page) || 0);
   const supabase = await getSupabase();
@@ -19,15 +21,15 @@ export default async function AuditPage({ searchParams }: PageProps<'/app/audit'
   const { data: profiles } = actorIds.length ? await supabase.from('profiles').select('id, email, full_name').in('id', actorIds) : { data: [] };
   const who = (r: (typeof list)[number]) => {
     if (r.actor_type === 'stripe') return 'Stripe';
-    if (r.actor_type === 'system') return 'System';
-    if (r.actor_type === 'platform_admin') return 'RetailNexa support';
+    if (r.actor_type === 'system') return t('System');
+    if (r.actor_type === 'platform_admin') return t('RetailNexa support');
     const p = (profiles ?? []).find((x) => x.id === r.actor_user_id);
-    return p?.full_name || p?.email || 'Team member';
+    return p?.full_name || p?.email || t('Team member');
   };
   return (
     <>
-      <PageHeader title="Audit log" description="A permanent record of changes to this business. Entries can’t be edited or deleted by anyone." />
-      {list.length === 0 ? <EmptyState title="No activity yet" /> : (
+      <PageHeader title={t('Audit log')} description={t('A permanent record of changes to this business. Entries can’t be edited or deleted by anyone.')} />
+      {list.length === 0 ? <EmptyState title={t('No activity yet')} /> : (
         <Card className="p-0">
           <ul className="divide-y divide-line">
             {list.slice(0, PAGE).map((r) => (
@@ -38,7 +40,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/app/audit'
                   <span className="text-sm text-muted">{new Date(r.created_at).toLocaleString()}</span>
                 </div>
                 {r.metadata && Object.keys(r.metadata).length > 0 && (
-                  <details><summary className="cursor-pointer text-sm text-muted">Details</summary><pre className="mt-1 overflow-x-auto rounded-lg bg-soft p-2 text-xs">{JSON.stringify(r.metadata, null, 2)}</pre></details>
+                  <details><summary className="cursor-pointer text-sm text-muted">{t('Details')}</summary><pre dir="ltr" className="mt-1 overflow-x-auto rounded-lg bg-soft p-2 text-xs">{JSON.stringify(r.metadata, null, 2)}</pre></details>
                 )}
               </li>
             ))}
@@ -46,8 +48,8 @@ export default async function AuditPage({ searchParams }: PageProps<'/app/audit'
         </Card>
       )}
       <div className="flex gap-2">
-        {page > 0 && <Link className={buttonClass('secondary', 'sm')} href={`/app/audit?page=${page - 1}`}>Newer</Link>}
-        {list.length > PAGE && <Link className={buttonClass('secondary', 'sm')} href={`/app/audit?page=${page + 1}`}>Older</Link>}
+        {page > 0 && <Link className={buttonClass('secondary', 'sm')} href={`/app/audit?page=${page - 1}`}>{t('Newer')}</Link>}
+        {list.length > PAGE && <Link className={buttonClass('secondary', 'sm')} href={`/app/audit?page=${page + 1}`}>{t('Older')}</Link>}
       </div>
     </>
   );
