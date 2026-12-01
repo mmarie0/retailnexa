@@ -87,7 +87,7 @@ export default async function EmployeesPage() {
 
   const row = (e: Employee) => {
     const pay = s.pays.get(e.id);
-    const days = (e.regular ?? []).map((r, i) => (r ? `${weekdayName(loc, i, 'short')} ${t12(r.in)}–${t12(r.out)}` : null)).filter(Boolean);
+    const days = (e.regular ?? []).map((r, i) => (r ? `${weekdayName(loc, i, 'short')} ${t12(r.in, lang)}–${t12(r.out, lang)}` : null)).filter(Boolean);
     const hours = e.regular ? e.regular.reduce((a, r) => a + shiftHours(r, s.rules.paid_lunch), 0) : pay?.weekly_hours ?? null;
     return (
       <li key={e.id}>
