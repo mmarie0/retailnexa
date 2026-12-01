@@ -4,7 +4,7 @@
  * in its directory can be forged. So the real inflated bytes are counted first
  * (checkInflatedSize, #129) and readXlsxLite only runs on a file under the cap.
  */
-import { readXlsxLite } from './xlsx-lite';
+import { LiteRowLimitError, readXlsxLite } from './xlsx-lite';
 import { checkInflatedSize } from './zip-guard';
 
 /** 5,000–6,000 products unpack to a few MB; 20 MB leaves room for styles and wide sheets. */
@@ -14,13 +14,22 @@ export class ItemXlsxTooLarge extends Error {
   constructor() { super('workbook inflates past the import limit'); }
 }
 
-/** The first tab with any text in it, as rows of text cells. Throws ItemXlsxTooLarge, or another error when unreadable. */
+/** More rows than the import reads (#256 Low 1), so the action can say how many instead of "couldn't be read". */
+export class ItemXlsxTooManyRows extends Error {
+  constructor(readonly maxRows: number) { super(`more than ${maxRows} rows`); }
+}
+
+/** The first tab with any text in it, as rows of text cells. Throws ItemXlsxTooLarge, ItemXlsxTooManyRows, or another error when unreadable. */
 export async function readItemXlsx(data: ArrayBuffer, maxRows = 6000, limit = ITEM_IMPORT_MAX_UNZIPPED): Promise<string[][]> {
   const check = await checkInflatedSize(data, limit);
   if (!check.ok) {
     if (check.reason === 'too-large') throw new ItemXlsxTooLarge();
     throw new Error('unreadable zip');
   }
-  const tabs = await readXlsxLite(data, maxRows);
+  let tabs;
+  try { tabs = await readXlsxLite(data, maxRows); } catch (e) {
+    if (e instanceof LiteRowLimitError) throw new ItemXlsxTooManyRows(maxRows);
+    throw e;
+  }
   return tabs.find((s) => s.rows.some((r) => r.some((c) => c.trim())))?.rows ?? [];
 }
