@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { AR_PLURALS, makeT, tn } from './config';
+import { plainT } from './testing';
 import { US_TIMEZONES } from '../timezones';
 import { BUSINESS_TYPE } from '@/app/app/settings/page';
 import { KIND } from '@/app/app/settings/locations/page';
@@ -23,7 +24,7 @@ describe('Arabic: Settings', () => {
     expect(src).not.toMatch(/message: `/);
   });
   it('the invoice-file count uses Arabic plural forms', () => {
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     for (const c of AR_PLURALS) expect(`{n} files|${c}` in AR, c).toBe(true);
     expect(tn(t, 'ar', 2, '1 file', '{n} files')).toBe('ملفان');
     expect(tn(t, 'ar', 5, '1 file', '{n} files')).toBe('5 ملفات');

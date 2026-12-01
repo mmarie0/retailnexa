@@ -135,6 +135,13 @@ export function productsFromPrices(items: { priceId: string; quantity: number }[
   return { products: [...products].sort(), extraLocations };
 }
 
+/**
+ * $1,234.56. A negative amount starts with an invisible left-to-right mark
+ * (U+200E) so it reads -$12.00, not $12.00-, in Arabic (right-to-left) text
+ * (#244 audit Low). Positive amounts are unchanged, so prices used in copy
+ * and as translation keys stay the same. Display only: never parse this back.
+ */
 export function formatMoney(cents: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+  const s = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+  return cents < 0 ? `\u200e${s}` : s;
 }
