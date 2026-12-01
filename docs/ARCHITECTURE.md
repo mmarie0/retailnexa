@@ -40,7 +40,7 @@ Authorization is enforced three times, from cheapest to most authoritative:
 
 Stripe is the source of truth. The app never stores card data and never trusts webhook payload bodies:
 
-1. Owner picks products on `/app/billing` → server creates/links a Stripe Customer (idempotency key per org), then a Checkout Session with `payment_method_collection: 'always'` and `trial_period_days: 7` **only if the org has never had a trial** (`organizations.trial_consumed_at`).
+1. Owner picks Retail, Wholesale or both on `/app/billing` → server creates/links a Stripe Customer (idempotency key per org), then a Checkout Session for the **one plan** (`STRIPE_PRICE_PLAN`, $99.99/month, quantity 1) with `payment_method_collection: 'always'` and `trial_period_days: 30` **only if the owner has never had a trial** (`organizations.trial_consumed_at`). The business type goes in the subscription's `metadata.business_type`; the webhook turns it into `subscriptions.products` (Retail gets up to 50 store locations). Built by `checkoutSessionParams()` in `src/lib/billing/checkout-params.ts`.
 2. Stripe redirects to `/app/billing/return`, which verifies the session belongs to the caller's org and syncs immediately.
 3. Webhooks (`/api/webhooks/stripe`) are signature-verified, claimed once in `stripe_events` (idempotent, retry-safe), and for every relevant event the **subscription is re-fetched from Stripe** and mirrored via `sync_subscription()` (order-independent; stale syncs ignored).
 4. A daily cron re-syncs any subscription not refreshed in 20h (missed-webhook safety net).

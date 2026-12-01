@@ -1,6 +1,6 @@
 import { PAST_DUE_GRACE_DAYS } from '@/lib/billing/access';
-import { PAYMENTS_CLOSED } from '@/lib/billing/copy';
-import { TRIAL_DAYS } from '@/lib/billing/plans';
+import { PAYMENTS_CLOSED, TRIAL_OFFER } from '@/lib/billing/copy';
+import { INCLUDED_STORES, TRIAL_DAYS } from '@/lib/billing/plans';
 
 /** Help center articles. Plain paragraphs; keep each article about one task. */
 export interface HelpArticle {
@@ -20,7 +20,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       'Go to Start free trial and enter your name, email and a password of at least 10 characters. Confirm your email from the message we send you.',
       'Next, enter your business name, choose retail, wholesale or both, and name your first location. You can add more locations later from Settings → Locations.',
-      `On the billing page, choose your plan and add a card through Stripe’s secure checkout. You pay nothing today. Your first payment is taken when the ${TRIAL_DAYS}-day trial ends unless you cancel before then.`,
+      `On the billing page, choose retail, wholesale or both and add a card through Stripe’s secure checkout. It’s one plan for any of them: ${TRIAL_OFFER}. You pay nothing today. Your first payment is taken when the ${TRIAL_DAYS}-day trial ends unless you cancel before then.`,
     ],
     whilePaymentsClosed: {
       title: 'Create your account',
@@ -59,7 +59,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       'Open Settings → Locations and choose Add location. Pick store, warehouse or office and enter the address and time zone.',
       'Locations can be turned off but not deleted, so their history stays intact.',
-      'On the Retail plan, each store beyond the first adds to your monthly price. Update your plan from the billing page.',
+      `The plan includes up to ${INCLUDED_STORES} store locations at no extra charge.`,
     ],
   },
   {

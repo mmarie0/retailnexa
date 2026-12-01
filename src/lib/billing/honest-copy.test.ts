@@ -2,15 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { computeAccess } from './access';
-import { PAYMENTS_CLOSED, billingStepLabel } from './copy';
+import { PAYMENTS_CLOSED, TRIAL_OFFER, billingStepLabel } from './copy';
 import { paymentsOpen } from './open';
 import { TRIAL_DAYS } from './plans';
 import { helpArticles } from '@/content/help';
 
 // #198: while Stripe isn't connected, nothing may promise a trial, a card checkout or a charge date.
-const STRIPE = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_RETAIL', 'STRIPE_PRICE_RETAIL_EXTRA_LOCATION', 'STRIPE_PRICE_WHOLESALE'];
-const saved = Object.fromEntries(STRIPE.map((k) => [k, process.env[k]]));
-afterEach(() => { for (const k of STRIPE) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
+const STRIPE = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PLAN'];
+const OLD_PRICES = ['STRIPE_PRICE_RETAIL', 'STRIPE_PRICE_RETAIL_EXTRA_LOCATION', 'STRIPE_PRICE_WHOLESALE'];
+const saved = Object.fromEntries([...STRIPE, ...OLD_PRICES].map((k) => [k, process.env[k]]));
+afterEach(() => { for (const k of [...STRIPE, ...OLD_PRICES]) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
 const PROMISE = /trial ends|add a card|first payment|day \d+|\d+-day|nothing is charged for/i;
 
 describe('payments open or closed (#198)', () => {
@@ -19,7 +20,16 @@ describe('payments open or closed (#198)', () => {
     expect(paymentsOpen()).toBe(false);
     for (const k of STRIPE) process.env[k] = 'x';
     expect(paymentsOpen()).toBe(true);
-    delete process.env.STRIPE_PRICE_WHOLESALE;
+    delete process.env.STRIPE_PRICE_PLAN;
+    expect(paymentsOpen()).toBe(false);
+  });
+
+  it('the old per-product prices neither open payments nor are needed (one plan, STRIPE_PRICE_PLAN)', () => {
+    for (const k of STRIPE) process.env[k] = 'x';
+    for (const k of OLD_PRICES) delete process.env[k];
+    expect(paymentsOpen()).toBe(true);
+    delete process.env.STRIPE_PRICE_PLAN;
+    for (const k of OLD_PRICES) process.env[k] = 'x';
     expect(paymentsOpen()).toBe(false);
   });
 
@@ -29,8 +39,8 @@ describe('payments open or closed (#198)', () => {
     expect(closed.state).toBe('billing_only');
     expect(closed.notice?.message).not.toMatch(/trial\.|payment method/i);
     expect(closed.notice?.message).toMatch(/aren’t connected yet.*Nothing is charged/);
-    // Open (and the default) keeps today's wording.
-    expect(computeAccess({ orgStatus: 'active', subscription: null, now }).notice?.message).toBe('Add a payment method to start your free trial.');
+    // Open (and the default) states the offer.
+    expect(computeAccess({ orgStatus: 'active', subscription: null, now }).notice?.message).toBe(`Add a payment method to start your free trial: ${TRIAL_OFFER}.`);
   });
 
   it('help articles promise no trial or card checkout while payments are closed', () => {
@@ -40,6 +50,8 @@ describe('payments open or closed (#198)', () => {
     expect(text).toContain(PAYMENTS_CLOSED);
     // Open: the trial article uses the real trial length.
     expect(helpArticles(true).find((a) => a.slug === 'start-your-trial')!.body.join(' ')).toContain(`${TRIAL_DAYS}-day trial`);
+    expect(helpArticles(true).find((a) => a.slug === 'start-your-trial')!.body.join(' ')).toContain(TRIAL_OFFER);
+    expect(text).not.toContain(TRIAL_OFFER);
     expect(closed.map((a) => a.slug)).toEqual(helpArticles(true).map((a) => a.slug));
   });
 

@@ -1,5 +1,5 @@
 import type Stripe from 'stripe';
-import { productsFromPrices, type PriceIds } from './plans';
+import { productsFromSubscription, type PriceIds } from './plans';
 
 /**
  * Stripe webhook processing, independent of HTTP and of the database client so
@@ -56,7 +56,7 @@ const idOf = (v: string | { id: string } | null | undefined) => (v == null ? nul
 
 export function subscriptionPayload(sub: Stripe.Subscription, prices: PriceIds, now: Date): SubscriptionPayload {
   const items = sub.items.data.map((i) => ({ priceId: i.price.id, quantity: i.quantity ?? 1 }));
-  const { products, extraLocations } = productsFromPrices(items, prices);
+  const { products, extraLocations } = productsFromSubscription(items, sub.metadata, prices);
   const starts = sub.items.data.map((i) => i.current_period_start).filter(Boolean);
   const ends = sub.items.data.map((i) => i.current_period_end).filter(Boolean);
   return {

@@ -1,17 +1,17 @@
 'use client';
 import { useActionState, useState } from 'react';
 import { initialActionState, type ActionState } from '@/lib/actions';
-import { FormMessage, Input, cx, buttonClass } from '@/components/ui';
+import { FormMessage, cx, buttonClass } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
-import { formatMoney, monthlyTotalCents, normalizeSelection, PLANS, TRIAL_DAYS, MAX_EXTRA_LOCATIONS } from '@/lib/billing/plans';
+import { formatMoney, INCLUDED_STORES, monthlyTotalCents, normalizeSelection, PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
+import { TRIAL_OFFER } from '@/lib/billing/copy';
 import { cancelSubscription, openPortal, resumeSubscription, startCheckout } from './actions';
 
-export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { defaults: { retail: boolean; wholesale: boolean; locations: number }; trialEligible: boolean; paymentsReady?: boolean }) {
+export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { defaults: { retail: boolean; wholesale: boolean }; trialEligible: boolean; paymentsReady?: boolean }) {
   const [state, action] = useActionState(startCheckout, initialActionState);
   const [retail, setRetail] = useState(defaults.retail);
   const [wholesale, setWholesale] = useState(defaults.wholesale);
-  const [locations, setLocations] = useState(defaults.locations);
-  const total = monthlyTotalCents(normalizeSelection({ retail, wholesale, extraLocations: locations - 1 }));
+  const total = monthlyTotalCents(normalizeSelection({ retail, wholesale }));
   return (
     <form action={action} className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -21,28 +21,21 @@ export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { 
             <label key={k} className={cx('flex cursor-pointer gap-3 rounded-xl border-2 p-4', on ? 'border-accent-strong bg-accent-soft' : 'border-line')}>
               <input type="checkbox" name={k} checked={on} onChange={(e) => (k === 'retail' ? setRetail : setWholesale)(e.target.checked)} className="mt-1 size-4 accent-[#3f63de]" />
               <span>
-                <span className="block font-bold">{PLANS[k].name} · {formatMoney(PLANS[k].monthlyCents)}/mo</span>
+                <span className="block font-bold">{PLANS[k].name}</span>
                 <span className="text-sm text-muted">{PLANS[k].summary}</span>
               </span>
             </label>
           );
         })}
       </div>
-      {retail && (
-        <label className="flex items-center gap-3">
-          <span className="font-semibold">Store locations</span>
-          <Input name="locations" type="number" min={1} max={MAX_EXTRA_LOCATIONS + 1} value={locations}
-            onChange={(e) => setLocations(Math.min(MAX_EXTRA_LOCATIONS + 1, Math.max(1, Number(e.target.value) || 1)))} className="w-24" />
-          <span className="text-sm text-muted">{formatMoney(PLANS.retail.extraLocationCents!)}/mo each after the first</span>
-        </label>
-      )}
       <div className="rounded-xl bg-soft p-4">
         <p className="num text-2xl font-extrabold">{formatMoney(total)}<span className="text-base font-medium text-muted"> /month + tax</span></p>
+        <p className="mt-1 text-sm text-muted">{`One plan for Retail, Wholesale or both. Up to ${INCLUDED_STORES} store locations included.`}</p>
         <p className="mt-1 text-sm text-muted">
           {!paymentsReady
             ? 'Prices once payments open. You can’t start a plan here yet.'
             : trialEligible
-            ? `You pay $0 today. Your first payment is taken when your ${TRIAL_DAYS}-day trial ends unless you cancel first.`
+            ? `${TRIAL_OFFER}. You pay $0 today. Your first payment is taken when your ${TRIAL_DAYS}-day trial ends unless you cancel first.`
             : 'Your first payment is taken today. The free trial is available once per owner.'}
         </p>
       </div>

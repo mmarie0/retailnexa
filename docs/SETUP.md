@@ -26,8 +26,8 @@ Everything below needs an account or a secret only the owner can create. Never p
 
 ## 3. Stripe
 1. Use **test mode** first.
-2. Products → create “RetailNexa Retail” with a monthly price ($129.99), “Retail additional location” monthly price ($99.99, per unit), “RetailNexa Wholesale” monthly price ($149.99). Confirm these amounts — they came from the prototype.
-3. Copy the three Price IDs into `STRIPE_PRICE_RETAIL`, `STRIPE_PRICE_RETAIL_EXTRA_LOCATION`, `STRIPE_PRICE_WHOLESALE`.
+2. Products → create one product “RetailNexa” with a recurring monthly price of $99.99 USD. It's the one plan for Retail, Wholesale or Both; the app adds the 30-day trial at checkout (don't set a trial on the price).
+3. Copy its Price ID into `STRIPE_PRICE_PLAN` (Vercel: Preview + Production while in test mode), then redeploy. The old `STRIPE_PRICE_RETAIL`, `STRIPE_PRICE_RETAIL_EXTRA_LOCATION` and `STRIPE_PRICE_WHOLESALE` are no longer required. The partner coupon (`STRIPE_COUPON_AGENT_WHOLESALE`, 50% forever) must apply to the RetailNexa product (or have no product restriction).
 4. Settings → Billing → Customer portal: enable payment-method updates, invoice history and cancellation (at period end).
 5. Developers → Webhooks → add endpoint `https://<domain>/api/webhooks/stripe` with the events listed in API_CONTRACTS.md; copy the signing secret to `STRIPE_WEBHOOK_SECRET`.
 6. Settings → Billing → Subscriptions and emails: turn on Smart Retries and failed-payment / trial-ending emails.

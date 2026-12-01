@@ -21,7 +21,7 @@ RetailNexa is a multi-tenant SaaS for independent retail stores and wholesale di
 5. AI reads with the user’s permissions, cites records, labels estimates, never changes money on its own (§12).
 
 ## Acceptance criteria by area (abbreviated)
-- **Subscriptions (§4):** card required before a 7-day trial; $0 at signup; first charge at trial end; statuses trialing/active/past_due/canceled/unpaid/suspended/reactivated represented; self-service cancel, payment method, invoices; failed-payment recovery; one trial per business.
+- **Subscriptions (§4):** card required before a 30-day trial (owner's decision, Dec 2026: 30 days free, then $99.99/month, one plan); $0 at signup; first charge at trial end; statuses trialing/active/past_due/canceled/unpaid/suspended/reactivated represented; self-service cancel, payment method, invoices; failed-payment recovery; one trial per business.
 - **Onboarding (§5):** guided wizard; imports (CSV, XLSX, PDF, photos) with OCR/AI extraction, preview, duplicate detection, user confirmation; imported history feeds reports.
 - **Dashboard (§6):** the listed KPIs, date ranges, same-weekday and year-over-year comparisons, projections, drill-down, exports, multi-location consolidation; drag-and-drop widgets.
 - **Bookkeeping (§7):** chart of accounts, GL, journals, trial balance, P&L, balance sheet, cash flow, AP/AR, bank reconciliation, cash & accrual, sales tax, credit memos, partial payments, period close, accountant role, imports, audit; postings atomic, idempotent, reversible by entries only; statements reconcile.

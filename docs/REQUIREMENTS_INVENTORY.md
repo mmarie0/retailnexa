@@ -42,7 +42,7 @@ None of the prototype features count as “implemented” for the SaaS: they hav
 ## §4 Subscriptions & trials
 | Requirement | Status | Notes |
 |---|---|---|
-| Card required before 7-day trial; $0 at signup; charge at day 7 | ✅ | Checkout `payment_method_collection: always`, `trial_period_days: 7`, disclosure on pricing, billing and Stripe page |
+| Card required before the 30-day trial; $0 at signup; charge at day 31 ($99.99/month, one plan, #79) | ✅ | Checkout `payment_method_collection: always`, `trial_period_days: 30`, one price `STRIPE_PRICE_PLAN`, disclosure on pricing, billing and Stripe page |
 | Statuses trialing/active/past_due/canceled/suspended/unpaid/reactivated | ✅ | Stripe mirror + `subscription_events` (reactivated recorded) + org suspension |
 | Self-cancel without destroying records; retention; export; reactivation | ✅ | Cancel at period end, resume, read-only after end, JSON export, reactivate (no second trial) |
 | Webhooks, failed-payment recovery, invoice history, self-service payment method | ✅ | Idempotent webhooks, 7-day grace from first failure, Stripe portal, invoice list; Stripe Smart Retries configured in dashboard |

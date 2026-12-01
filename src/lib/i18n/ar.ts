@@ -1011,12 +1011,20 @@ export const AR: Dict = {
   'refresh the page and try again': 'حدّث الصفحة وحاول مرة أخرى',
   'Finish setting up billing for {v0} before adding another business.': 'أكمل إعداد الفوترة لـ {v0} قبل إضافة نشاط تجاري آخر.',
   'your other business': 'نشاطك التجاري الآخر',
-  'Step 1 of 2. Next you’ll choose a plan and add a card. Nothing is charged for {v0} days.': 'الخطوة 1 من 2. بعد ذلك تختار خطة وتضيف بطاقة. لن يُخصم أي مبلغ لمدة {v0} أيام.',
+  'Step 1 of 2. Next you’ll add a card to start your free trial: {v0}. Nothing is charged today.': 'الخطوة 1 من 2. بعد ذلك تضيف بطاقة لبدء تجربتك المجانية: {v0}. لن يُخصم أي مبلغ اليوم.',
   'Step 1 of 2. Paid plans and free trials aren’t open yet, so you won’t be asked for a card and nothing is charged.': 'الخطوة 1 من 2. الخطط المدفوعة والتجربة المجانية غير متاحة بعد، لذلك لن نطلب منك بطاقة ولن يُخصم أي مبلغ.',
-  'Start your {v0}-day free trial': 'ابدأ تجربتك المجانية لمدة {v0} أيام',
+  'Start your {v0}-day free trial': 'ابدأ تجربتك المجانية لمدة {v0} يومًا',
   'Create your account': 'أنشئ حسابك',
   'Paid plans and free trials aren’t open yet. Nothing is charged until you choose a plan.': 'الخطط المدفوعة والتجربة المجانية غير متاحة بعد. لن يُخصم أي مبلغ حتى تختار خطة.',
-  'Add a payment method to start your free trial.': 'أضف وسيلة دفع لبدء تجربتك المجانية.',
+  // ---- Pricing: 30 days free, then $99.99/month, one plan (#79). TRIAL_OFFER and the banner are built from
+  // TRIAL_DAYS and PLAN_MONTHLY_CENTS; pricing-copy.test.ts checks these keys match what the code builds.
+  '30 days free, then $99.99/month': '30 يومًا مجانًا، ثم 99.99 دولارًا شهريًا',
+  'Add a payment method to start your free trial: 30 days free, then $99.99/month.': 'أضف وسيلة دفع لبدء تجربتك المجانية: 30 يومًا مجانًا، ثم 99.99 دولارًا شهريًا.',
+  'Up to 50 store locations included': 'حتى 50 متجرًا ضمن الخطة',
+  'Store locations included': 'المتاجر المشمولة',
+  'One plan for Retail, Wholesale or both. Up to {v0} store locations included.': 'خطة واحدة للتجزئة أو الجملة أو كليهما، وتشمل حتى {v0} متجرًا.',
+  '{v0}. You pay $0 today. Your first payment is taken when your {v1}-day trial ends unless you cancel first.': '{v0}. تدفع 0 دولار اليوم. تُخصم أول دفعة عند انتهاء التجربة المجانية ومدتها {v1} يومًا ما لم تُلغِ قبل ذلك.',
+  'Partner discount: 50% off the plan is applied at checkout when you include Wholesale. Prices below are before the discount.': 'خصم الشريك: يُطبَّق خصم 50% على الخطة عند الدفع إذا اخترت الجملة. الأسعار أدناه قبل الخصم.',
   'Payments aren’t connected yet, so plans and free trials can’t start. Nothing is charged.': 'الدفع غير مفعّل بعد، لذلك لا يمكن بدء الخطط أو التجربة المجانية. لن يُخصم أي مبلغ.',
   'this form was already used for another payout; refresh the page and try again': 'استُخدم هذا النموذج لدفعة أخرى؛ حدّث الصفحة وحاول مرة أخرى',
   // Database errors reach the screen capitalized and ending in a period (friendlyError), so that's the key that matches.

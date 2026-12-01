@@ -17,8 +17,7 @@ Checked against `main` @ `417f298` (after #127 and #132), plus the follow-up PR 
 - **AI/OCR reading of invoices and screenshots** stays off until the owner approves, because it costs money.
 
 ## Owner decisions pending (the PM takes these to the owner)
-- **P1:** Retail price, $129.99 now vs $149.99 in the old app.
-- **P3:** trial, 7 days now vs 30 days / up to 2 stores with a card at first sign-in after approval.
+- **P1 / P3: decided (owner, Nov 30 / Dec 1, #79):** the first month is free, then $99.99/month, one plan for Retail, Wholesale or Both (30-day trial through Stripe Checkout). Default chosen for "one plan": no separate charge per store, up to 50 stores included; the owner can ask to bring a per-location charge back.
 - **#15 follow-up:** a business on a billing waiver isn't store-capped. After it subscribes, stores above its plan stay active and the Locations page warns. Nothing is switched off automatically.
 
 ## The owner's 16 items, in build order
