@@ -38,7 +38,7 @@ export default async function SalesTaxPage({ searchParams }: PageProps<'/app/acc
         actions={can(ctx, 'accounting.post') && ctx.access.canWrite ? <LinkButton href="/app/deposits" variant="secondary">{t('Record a payment')}</LinkButton> : undefined} />
       <AccountingTabs active="/app/accounting/sales-tax" />
       <div className="flex flex-wrap items-end gap-3">
-        <nav aria-label={t('Period')} className="flex flex-wrap gap-1 rounded-full bg-soft p-1">
+        <nav aria-label={t('Period')} className="pill-row gap-1 self-start rounded-full bg-soft p-1">
           {PERIODS.map((x) => (
             <Link key={x.key} href={`/app/accounting/sales-tax?period=${x.key}`} aria-current={!custom && preset === x.key ? 'page' : undefined}
               className={cx('rounded-full px-3 py-1.5 text-sm font-semibold', !custom && preset === x.key ? 'bg-card text-ink shadow-[var(--shadow-card)]' : 'text-muted hover:text-ink')}>{t(x.label)}</Link>

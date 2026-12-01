@@ -855,6 +855,7 @@ export const AR: Dict = {
   'Invitation link': 'رابط الدعوة',
   'Copy link': 'نسخ الرابط',
   'Owner': 'المالك',
+  "Owner's equity": 'حقوق المالك',
   'Admin': 'مشرف',
   'Manager': 'مدير',
   'Accountant': 'محاسب',

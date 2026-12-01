@@ -38,7 +38,7 @@ export default async function BalanceSheetPage({ searchParams }: PageProps<'/app
         <Notice tone="danger">{t('Assets ({v0}) don’t equal liabilities plus equity ({v1}). This should never happen — contact support.', { v0: formatMoney(b.assets.total), v1: formatMoney(b.totalLiabilitiesAndEquity) })}</Notice>
       )}
       <Card className="overflow-x-auto p-0">
-        <table className="w-full min-w-[420px] text-[15px]">
+        <table className="w-full text-[15px] sm:min-w-[420px]">
           <caption className="sr-only">{t('Balance sheet')}</caption>
           <StatementSection section={b.assets} totalLabel={t('Total assets')} />
           <StatementSection section={b.liabilities} totalLabel={t('Total liabilities')} />
