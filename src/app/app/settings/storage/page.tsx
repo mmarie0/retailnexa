@@ -4,7 +4,7 @@ import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { Card, Eyebrow, Notice, PageHeader } from '@/components/ui';
 import { Stat } from '../../_dashboard/tiles';
 import { getLocale, getT } from '@/lib/i18n/server';
-import { dateLocale, tn } from '@/lib/i18n/config';
+import { dateLocale, tn, type T } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Storage' };
 export const GROUPS: { title: string; rows: [string, string][] }[] = [
@@ -14,7 +14,10 @@ export const GROUPS: { title: string; rows: [string, string][] }[] = [
   { title: 'Staff & upkeep', rows: [['employees', 'Employees'], ['shifts', 'Schedule shifts'], ['pay_runs', 'Pay runs'], ['maintenance_tasks', 'Maintenance tasks']] },
   { title: 'History', rows: [['audit_logs', 'Change history entries']] },
 ];
-const mb = (b: number) => (b < 1024 * 1024 ? `${Math.max(0, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
+// File sizes in the page language (#246 QA S4): the unit goes through t(), the number stays Western digits.
+const mb = (b: number, t: T) => (b < 1024 * 1024
+  ? t('{v0} KB', { v0: Math.max(0, Math.round(b / 1024)) })
+  : t('{v0} MB', { v0: (b / 1024 / 1024).toFixed(1) }));
 const num = (n: number, loc: string) => n.toLocaleString(loc);
 
 /** #116 Storage overview: what this business keeps in RetailNexa. */
@@ -31,7 +34,7 @@ export default async function StoragePage() {
       <PageHeader title={t('Storage')} description={t('What your business keeps in RetailNexa. There’s no storage limit to manage; this is here so you can see it.')} />
       <div className="grid grid-cols-2 gap-3">
         <Stat block="blue" label={t('Records')} value={num(records, loc)} sub={t('Across everything below')} />
-        <Stat label={t('Invoice files')} value={mb(n('invoice_bytes'))} sub={tn(t, lang, n('invoice_files'), '1 file', '{n} files')} />
+        <Stat label={t('Invoice files')} value={mb(n('invoice_bytes'), t)} sub={tn(t, lang, n('invoice_files'), '1 file', '{n} files')} />
       </div>
       {GROUPS.map((g) => (
         <Card key={g.title}>

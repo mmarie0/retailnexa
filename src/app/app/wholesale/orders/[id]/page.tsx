@@ -6,6 +6,7 @@ import { ActionForm } from '@/components/action-form';
 import { Card, Field, Input, LinkButton, PageHeader, Select } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { fmtQty } from '@/lib/wholesale/ledger';
+import { ltr } from '@/lib/i18n/config';
 import { fmtDate } from '../../../bills/format';
 import { loadCustomers, loadOrders, loadRepNames, wsContext } from '../../_data';
 import { OrderBadge, money } from '../../_ui';
@@ -64,7 +65,7 @@ export default async function OrderPage({ params }: PageProps<'/app/wholesale/or
                       className={l.picked ? 'grid size-6 flex-none place-items-center rounded-md bg-accent text-on-accent' : 'size-6 flex-none rounded-md border-2 border-line'}>{l.picked ? '✓' : ''}</button>
                   </ActionForm>
                 ) : null}
-                <span className="min-w-0"><span className="block truncate font-semibold">{l.name}</span><span className="text-sm text-muted">{[l.sku, `${fmtQty(l.qty)} × ${money(l.price_cents)}`].filter(Boolean).join(' · ')}</span></span>
+                <span className="min-w-0"><span className="block truncate font-semibold">{l.name}</span><span className="text-sm text-muted">{[l.sku, ltr(`${fmtQty(l.qty)} × ${money(l.price_cents)}`)].filter(Boolean).join(' · ')}</span></span>
               </span>
               <span className="num font-semibold">{money(Math.round(l.qty * l.price_cents))}</span>
             </li>

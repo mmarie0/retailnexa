@@ -11,7 +11,7 @@ import { cashFlow, type BalanceRow } from '@/lib/accounting/cash-flow';
 const PAGES = ['page.tsx', 'nav.tsx', 'statement-ui.tsx', 'sales-tax/page.tsx', 'journal/page.tsx', 'balance-sheet/page.tsx', 'profit-loss/page.tsx', 'cash-flow/page.tsx', 'trial-balance/page.tsx'].map((f) => `src/app/app/accounting/${f}`);
 // The standard chart of accounts every business starts with (supabase/migrations/20261110000100_ledger.sql).
 const STANDARD = ['Cash on hand', 'Bank account', 'Card payments in transit', 'Accounts receivable', 'Inventory', 'Accounts payable', 'Sales tax payable', 'Payroll liabilities',
-  'Customer credits', 'Owner', 'Owner draws / distributions', 'Retained earnings', 'Sales', 'Discounts and returns', 'Other income', 'Cost of goods sold',
+  'Customer credits', "Owner's equity", 'Owner draws / distributions', 'Retained earnings', 'Sales', 'Discounts and returns', 'Other income', 'Cost of goods sold',
   'Inventory shrink and adjustments', 'Payroll', 'Rent', 'Utilities', 'Card processing fees', 'Other operating expenses', 'Interest expense', 'Other expenses', 'Income taxes'];
 
 /** #221 batch 11: Accounting. */
@@ -23,7 +23,8 @@ describe('Arabic: Accounting', () => {
   it('every standard account name has Arabic, and the seed still uses these names', () => {
     expect(STANDARD.filter((k) => !(k in AR))).toEqual([]);
     const seed = fs.readFileSync('supabase/migrations/20261110000100_ledger.sql', 'utf8');
-    for (const n of STANDARD) expect(seed, n).toContain(`'${n}'`);
+    // The exact seeded name, SQL-quoted and followed by its column comma, so a shorter key ("Owner") can't pass on a substring (QA on #244).
+    for (const n of STANDARD) expect(seed, n).toContain(`'${n.replace(/'/g, "''")}',`);
   });
   it('statement section titles and built-in lines have Arabic', () => {
     const rows: LedgerRow[] = [

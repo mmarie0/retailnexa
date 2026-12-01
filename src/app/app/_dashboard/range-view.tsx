@@ -7,7 +7,7 @@ import { DailySalesChart } from './daily-sales-chart';
 import { TrendChart } from './trend-chart';
 import { Pct, Stat } from './tiles';
 import { getLocale, getT } from '@/lib/i18n/server';
-import { dateLocale, tn } from '@/lib/i18n/config';
+import { dateLocale, tn, ltr } from '@/lib/i18n/config';
 
 const money0 = (c: number) => formatMoney(Math.round(c / 100) * 100).replace(/\.00$/, '');
 const fmtIn = (dl: string) => (d: string, year = true) => new Date(`${d}T00:00:00Z`).toLocaleDateString(dl, { timeZone: 'UTC', month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
@@ -78,15 +78,15 @@ export async function RangeView({ ctx, range, perm }: { ctx: OrgContext; range: 
       {!perm.sales && !perm.bills && <Notice tone="warning">{t('You don’t have access to sales or bills.')}</Notice>}
       <div className="grid grid-cols-2 gap-3">
         {cur && <Stat block="blue" label={t('Net sales')} value={money0(cur.net)}
-          sub={prev?.any ? <>{money0(prev.net)} {t('last year')} <Pct v={pct(cur.net, prev.net)} /></> : t('No sales last year for these dates')} />}
+          sub={prev?.any ? <>{ltr(money0(prev.net))} {t('last year')} <Pct v={pct(cur.net, prev.net)} /></> : t('No sales last year for these dates')} />}
         {cur && <Stat label={t('Daily average')} value={cur.avg.cents === null ? '—' : money0(cur.avg.cents)}
-          sub={<>{tn(t, lang, cur.avg.days, '1 day with sales', '{n} days with sales')}{cur.reportMonths ? t(' (plus monthly reports)') : ''}{prev?.avg.cents ? <> {t('· LY')} {money0(prev.avg.cents)} <Pct v={pct(cur.avg.cents, prev.avg.cents)} /></> : null}</>} />}
+          sub={<>{tn(t, lang, cur.avg.days, '1 day with sales', '{n} days with sales')}{cur.reportMonths ? t(' (plus monthly reports)') : ''}{prev?.avg.cents ? <> {t('· LY')} {ltr(money0(prev.avg.cents))} <Pct v={pct(cur.avg.cents, prev.avg.cents)} /></> : null}</>} />}
         {payUse !== null && <Stat block="indigo" label={t('Payroll')} value={money0(payUse)} sub={pay!.runs ? t('{v0} pay run{v1} paid', { v0: pay!.runs, v1: pay!.runs === 1 ? '' : 's' }) : payEst?.complete === false ? t('Estimated from schedules (too many shifts to read them all; shorten the dates)') : t('Estimated from schedules')} />}
         {b && <Stat label={t('Bills due')} value={money0(b.total)} sub={t('{v0} paid · {v1} left', { v0: money0(b.paid), v1: money0(b.left) })} />}
       </div>
       {perm.profit && (
         <Stat block={profit !== null && profit < 0 ? 'coral' : 'sunset'} label={t('Profit for these dates')} value={profit === null ? '—' : money0(profit)}
-          sub={profit === null ? t('No sales recorded for these dates') : <>{t('Sales')} {money0(cur!.net)} {t('+ tax')} {money0(cur!.tax)} {t('− bills')} {money0(b!.total)} {t('− payroll')} {money0(payUse!)}{lyProfit !== null ? <> {t('· last year')} {money0(lyProfit)} <Pct v={pct(profit, lyProfit)} /></> : null}</>} />
+          sub={profit === null ? t('No sales recorded for these dates') : <>{t('Sales')} {ltr(money0(cur!.net))} {t('+ tax')} {ltr(money0(cur!.tax))} {t('− bills')} {ltr(money0(b!.total))} {t('− payroll')} {ltr(money0(payUse!))}{lyProfit !== null ? <> {t('· last year')} {ltr(money0(lyProfit))} <Pct v={pct(profit, lyProfit)} /></> : null}</>} />
       )}
       {chart && <Card>{chart}</Card>}
     </>

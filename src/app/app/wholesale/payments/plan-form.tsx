@@ -3,6 +3,7 @@ import { useActionState, useState } from 'react';
 import { Button, Field, FormMessage, Input, Select } from '@/components/ui';
 import { initialActionState, type ActionState } from '@/lib/actions';
 import { formatMoney } from '@/lib/billing/plans';
+import { ltr } from '@/lib/i18n/config';
 import { centsToInput, parseDollarsToCents } from '@/lib/money';
 import { PAY_METHODS, addDays, splitPlan } from '@/lib/wholesale/ledger';
 import { useT } from '@/lib/i18n/client';
@@ -37,7 +38,7 @@ export function PlanForm({ action, customers, today, initialCustomer }: {
         <Field label={t('Customer')} htmlFor="pc">
           <Select id="pc" name="customer_id" value={cust} onChange={(e) => { setCust(e.target.value); const x = customers.find((y) => y.id === e.target.value); if (x) setTotal(centsToInput(x.unscheduled)); }} required>
             <option value="">{t('Choose…')}</option>
-            {customers.map((x) => <option key={x.id} value={x.id}>{x.name} {t('· owes')} {formatMoney(x.balance)}</option>)}
+            {customers.map((x) => <option key={x.id} value={x.id}>{x.name} {t('· owes')} {ltr(formatMoney(x.balance))}</option>)}
           </Select>
         </Field>
         <Field label={t('Amount to schedule')} htmlFor="pt" hint={c ? t('{v0} isn’t scheduled yet.', { v0: formatMoney(c.unscheduled) }) : undefined}><Input id="pt" inputMode="decimal" className="num" value={total} onChange={(e) => setTotal(e.target.value)} /></Field>
