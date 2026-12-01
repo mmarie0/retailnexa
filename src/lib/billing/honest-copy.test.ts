@@ -2,10 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { computeAccess } from './access';
-import { PAYMENTS_CLOSED, billingStepLabel } from './copy';
+import { CLOSED_ACCESS, PAYMENTS_CLOSED, billingStepLabel } from './copy';
 import { paymentsOpen } from './open';
 import { TRIAL_DAYS } from './plans';
 import { helpArticles } from '@/content/help';
+import { pricingFaq, pricingLead } from '@/content/pricing-faq';
+import { AR } from '@/lib/i18n/ar';
 
 // #198: while Stripe isn't connected, nothing may promise a trial, a card checkout or a charge date.
 const STRIPE = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_RETAIL', 'STRIPE_PRICE_RETAIL_EXTRA_LOCATION', 'STRIPE_PRICE_WHOLESALE'];
@@ -64,5 +66,25 @@ describe('payments open or closed (#198)', () => {
     expect(billingStepLabel(true)).toBe('Choose a plan and start your trial');
     const page = fs.readFileSync(path.join(process.cwd(), 'src/app/app/page.tsx'), 'utf8');
     expect(page).not.toContain("'Choose a plan and start your trial'");
+  });
+
+  it('while payments are closed, sign-up screens say a new business only sees its billing page (launch checklist, #79)', () => {
+    expect(computeAccess({ orgStatus: 'active', subscription: null, now: new Date(), paymentsOpen: false }).canUseApp).toBe(false);
+    for (const f of ['src/app/(marketing)/page.tsx', 'src/app/(auth)/signup/page.tsx', 'src/app/onboarding/page.tsx', 'src/content/help.ts', 'src/content/pricing-faq.ts', 'src/app/(marketing)/legal/billing/page.tsx']) {
+      expect(fs.readFileSync(path.join(process.cwd(), f), 'utf8'), f).toContain('CLOSED_ACCESS');
+    }
+    expect(helpArticles(false).find((a) => a.slug === 'start-your-trial')!.body.join(' ')).toContain(CLOSED_ACCESS);
+    expect(AR[CLOSED_ACCESS]).toBeTruthy();
+    expect(AR[PAYMENTS_CLOSED]).toBeTruthy();
+  });
+
+  it('pricing questions promise no card or trial while payments are closed, and the trial is one per owner when open', () => {
+    const closed = pricingFaq(false).flat().join('\n') + pricingLead(false);
+    expect(closed).not.toMatch(PROMISE);
+    expect(closed).not.toMatch(/card|trial ends|cancel/i);
+    expect(closed).toContain(CLOSED_ACCESS);
+    const open = pricingFaq(true).flat().join('\n') + pricingLead(true);
+    expect(open).not.toMatch(/every plan starts with/i);
+    expect(pricingLead(true)).toContain(`${TRIAL_DAYS}-day free trial, one per owner`);
   });
 });
