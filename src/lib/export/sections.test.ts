@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROLE_DEFAULTS, type Permission } from '@/lib/auth/permissions';
-import { COMMISSION_PERMS, COST_PERMS, EXPORT_SECTIONS, allowedSection, exportNote, withCost, withPagedCost } from './sections';
+import { COMMISSION_PERMS, COST_PERMS, EXPORT_SECTIONS, allowedSection, exportNote, pagedCosts, withCost } from './sections';
 
 const has = (role: keyof typeof ROLE_DEFAULTS) => (p: Permission) => ROLE_DEFAULTS[role].includes(p);
 
@@ -43,20 +43,18 @@ describe('export sections (D5)', () => {
   };
 
   it('pages item/order costs, so rows past the first 1,000 still get their cost (Auditor #262)', async () => {
-    const rows = Array.from({ length: 2500 }, (_, i) => ({ id: `i${i}` }));
     const calls: [number, number][] = [];
-    const r = await withPagedCost(rows, costSource(2500, calls));
-    expect(r.truncated).toBe(false);
-    expect(r.rows!.filter((x) => x.cost_cents === null)).toEqual([]);
-    expect(r.rows![2499].cost_cents).toBe(2499);
-    expect(calls.map((c) => c[0])).toEqual([0, 1000, 2000]);
+    const c = await pagedCosts(costSource(2500, calls));
+    const rows = Array.from({ length: 2500 }, (_, i) => c.add({ id: `i${i}` }));
+    expect(c.truncated).toBe(false);
+    expect(rows.filter((x) => x.cost_cents === null)).toEqual([]);
+    expect(rows[2499].cost_cents).toBe(2499);
+    expect(c.add({ id: 'missing' }).cost_cents).toBeNull();
+    expect(calls.map((x) => x[0])).toEqual([0, 1000, 2000]);
   });
 
-  it('withPagedCost skips the read when the section is hidden and throws read errors', async () => {
-    const calls: [number, number][] = [];
-    expect(await withPagedCost(null, costSource(10, calls))).toEqual({ rows: null, truncated: false });
-    expect(calls).toEqual([]);
-    await expect(withPagedCost([{ id: 'a' }], async () => ({ data: null, error: new Error('nope') }))).rejects.toThrow('nope');
+  it('pagedCosts throws read errors', async () => {
+    await expect(pagedCosts(async () => ({ data: null, error: new Error('nope') }))).rejects.toThrow('nope');
   });
 
   it('the note names cut-off sections (#263) and stays plain when nothing was cut', () => {
