@@ -10,6 +10,7 @@ import { AppShell } from './app-shell';
 import { FAB, SIDE_COOKIE, cleanOrder, visibleAreas, visibleMore } from './nav';
 import { switchOrganization } from './org-actions';
 import { getLocale, getT } from '@/lib/i18n/server';
+import { logoSrc } from '@/lib/branding/logo';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const t = await getT();
@@ -22,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const more = visibleMore(has).map(tr);
   const sb = await getSupabase();
   const [{ data: orgRow }, { data: navRow }] = await Promise.all([
-    sb.from('organizations').select('timezone, is_demo').eq('id', ctx.org.id).maybeSingle(),
+    sb.from('organizations').select('timezone, is_demo, logo_updated_at').eq('id', ctx.org.id).maybeSingle(),
     // #231: this person's side menu order here (RLS: own rows only). Missing or unreadable = default order.
     sb.from('nav_preferences').select('area_order').eq('user_id', ctx.user.id).eq('organization_id', ctx.org.id).maybeSingle(),
   ]);
@@ -47,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const navOrder = navRow ? cleanOrder(navRow.area_order) : null;
   return (
     <LocaleRoot>
-    <AppShell theme={theme} areas={areas} more={more} orgName={ctx.org.name} orgSwitcher={switcher} email={ctx.user.email} today={today} fabPerms={fabPerms} navOrder={navOrder} sideCollapsed={jar.get(SIDE_COOKIE)?.value === '1'}>
+    <AppShell theme={theme} areas={areas} more={more} orgName={ctx.org.name} logoSrc={logoSrc(ctx.org.id, orgRow?.logo_updated_at)} orgSwitcher={switcher} email={ctx.user.email} today={today} fabPerms={fabPerms} navOrder={navOrder} sideCollapsed={jar.get(SIDE_COOKIE)?.value === '1'}>
       {orgRow?.is_demo && <Notice tone="info">{t('Demo account: every name and number here is made up.')}</Notice>}
       {notice && (
         <Notice tone={notice.tone} action={can(ctx, 'billing.view') && <Link href="/app/billing" className={buttonClass('secondary', 'sm')}>{t('Go to billing')}</Link>}>

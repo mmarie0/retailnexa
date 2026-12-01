@@ -53,13 +53,29 @@ function BrandMark() {
   );
 }
 
-export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, today, fabPerms, navOrder, sideCollapsed, children }: {
+/** #230: the business logo when there is one; the RetailNexa mark if there's none or it doesn't load. */
+function HeaderBrand({ logoSrc, orgName }: { logoSrc?: string | null; orgName: string }) {
+  const t = useT();
+  const [failed, setFailed] = useState<string | null>(null);
+  if (logoSrc && failed !== logoSrc) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a private, per-business file served by /app/logo; next/image would add nothing here
+      <img src={logoSrc} alt={orgName} onError={() => setFailed(logoSrc)}
+        className="block h-9 w-auto max-w-[180px] flex-none object-contain max-[421px]:h-8 max-[421px]:max-w-[120px]" />
+    );
+  }
+  return <><BrandMark /><span className="truncate">{t('RetailNexa')}</span></>;
+}
+
+export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, email, today, fabPerms, navOrder, sideCollapsed, children }: {
   /** Theme id from Appearance (#116); "sky" is the default look. */
   theme: string;
   areas: NavArea[];
   /** Bills → More pages this user may see; listed directly in the menu. */
   more: NavPage[];
   orgName: string;
+  /** #230: header logo URL (/app/logo?…), or null for the RetailNexa mark. */
+  logoSrc?: string | null;
   orgSwitcher?: ReactNode;
   email: string;
   today: string;
@@ -151,7 +167,7 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
                 </div>
               </nav>
             )}
-            <Link href="/app" className="flex min-w-0 items-center gap-2 text-[22px] font-bold tracking-[-.02em] max-[421px]:text-xl"><BrandMark /><span className="truncate">{t('RetailNexa')}</span></Link>
+            <Link href="/app" className="flex min-w-0 items-center gap-2 text-[22px] font-bold tracking-[-.02em] max-[421px]:text-xl"><HeaderBrand logoSrc={logoSrc} orgName={orgName} /></Link>
           </div>
           <span className="flex flex-none items-center gap-2.5">
             <span className="text-[13px] text-muted max-[421px]:hidden">{today}</span>
