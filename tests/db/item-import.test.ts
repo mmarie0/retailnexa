@@ -105,6 +105,18 @@ describe('import_items', () => {
       `select metadata from public.audit_logs where organization_id = $1 and action = 'items.imported' order by created_at`, [org]);
     expect(rows.map((x) => x.metadata.mode)).toEqual(['add', 'update', 'both', 'add', 'add', 'both']);
   });
+
+  it('a bad line number on one row does not abort the import (#238 L4)', async () => {
+    const r = await imp(owner, 'add', [
+      { line: 'zz', name: 'Edge comb', upc: '012300000014' },
+      { line: '99999999999', name: 'Rat tail comb' },
+      'not a row',
+      { line: 5, name: 'Duck clips' },
+    ]);
+    expect([r.added, r.skipped]).toEqual([3, 1]);
+    expect(r.problems).toEqual([{ line: 0, kind: 'error', message: 'new products need a name' }]);
+    expect((await item(`name = 'Edge comb'`, [])).upc).toBe('012300000014');
+  });
 });
 
 describe('photo suggestions', () => {

@@ -1,11 +1,12 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- suggestions come through our own preview route, not optimizable */
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Button, Card, FormMessage, cx } from '@/components/ui';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { useT } from '@/lib/i18n/client';
 import type { ActionState } from '@/lib/actions';
+import { nextWait } from '@/lib/wholesale/lookup-pace';
 import { approvePhoto, lookupPhotos, queuePhotoLookups, setItemImage, setPhotoReview } from '../../actions';
 
 export interface ReviewItem { id: string; name: string; upc: string; brand: string | null; status: 'pending' | 'ready' | 'none'; count: number }
@@ -25,15 +26,22 @@ export function PhotoReview({ org, items, unqueued, canWrite }: { org: string; i
   const target = useRef<string | null>(null);
   const pending = items.filter((i) => i.status === 'pending').length;
 
+  // One lookup at a time, at most every 12 seconds (UPCitemdb's free plan allows 6 a minute; #238 L3).
+  const stop = useRef(false);
+  useEffect(() => () => { stop.current = true; }, []);
   async function findAll() {
+    stop.current = false;
     setRunning(true); setMsg({ ok: false, message: null });
     let done = 0;
-    for (let round = 0; round < 200; round++) {
+    for (let round = 0; round < 300 && !stop.current; round++) {
+      const startedAt = Date.now();
       const r = await lookupPhotos();
       done += r.looked ?? 0;
       setProgress({ done, left: r.left ?? 0 });
-      if (!r.ok || r.limit || !r.left || !r.looked) { setMsg(r); break; }
-      startTransition(() => router.refresh());
+      if (r.looked) startTransition(() => router.refresh());
+      const wait = nextWait(r, Date.now(), startedAt);
+      if (wait === null) { if (r.message || !r.ok) setMsg(r); break; }
+      await new Promise((res) => setTimeout(res, wait));
     }
     setRunning(false);
     router.refresh();
@@ -66,14 +74,16 @@ export function PhotoReview({ org, items, unqueued, canWrite }: { org: string; i
         <Card className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-bold">{pending ? t('{v0} products waiting for a photo search', { v0: pending }) : t('No products waiting for a search')}</p>
-            <p className="text-sm text-muted">{t('The free lookup is slow and allows about 100 searches a day, so large imports may take more than one day.')}</p>
+            <p className="text-sm text-muted">{t('The free lookup searches about 5 products a minute and 100 a day, so large imports may take more than one day.')}</p>
             {progress && <p className="num text-sm" aria-live="polite">{t('Looked up {v0} · {v1} left', { v0: progress.done, v1: progress.left })}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             {unqueued > 0 && (
               <Button variant="secondary" size="sm" disabled={running} onClick={() => void act('queue', queuePhotoLookups)}>{t('Add {v0} other products with a UPC', { v0: unqueued })}</Button>
             )}
-            <Button disabled={running || !pending} onClick={() => void findAll()}>{running ? t('Searching…') : t('Find photos')}</Button>
+            {running
+              ? <Button variant="secondary" onClick={() => { stop.current = true; }}>{t('Stop searching')}</Button>
+              : <Button disabled={!pending} onClick={() => void findAll()}>{t('Find photos')}</Button>}
           </div>
         </Card>
       )}

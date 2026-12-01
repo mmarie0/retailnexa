@@ -1,5 +1,7 @@
 import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { PhotoFetchError, fetchPhoto } from '@/lib/wholesale/upc-lookup';
+import { PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
+import { rateLimit } from '@/lib/request';
 
 /**
  * Shows one suggested photo (?item=<id>&i=<0-5>) through our server, so the
@@ -16,6 +18,9 @@ export async function GET(req: Request) {
   const { data } = await (await getSupabase()).from('items').select('image_suggestions').eq('organization_id', ctx.org.id).eq('id', item).maybeSingle();
   const url = (data?.image_suggestions as string[] | null)?.[i];
   if (!url) return new Response('Not found', { status: 404 });
+  if (!(await rateLimit(`ws-photo-fetch:org:${ctx.org.id}`, PHOTO_FETCHES_PER_10_MIN, 600))) {
+    return new Response('Too many requests', { status: 429, headers: { 'Retry-After': '120' } });
+  }
   try {
     const p = await fetchPhoto(url);
     return new Response(new Uint8Array(p.bytes), { headers: {

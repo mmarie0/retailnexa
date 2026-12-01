@@ -28,7 +28,7 @@ export default async function PhotosPage() {
   return (
     <>
       <PageHeader title={t('Product photos')} description={t('We look up each UPC online and suggest photos. Pick one, upload your own, or skip.')} />
-      <p className="text-sm"><Link href="/app/wholesale/inventory" className="font-semibold text-accent-strong">← {t('Products & inventory')}</Link></p>
+      <p className="text-sm"><Link href="/app/wholesale/inventory" className="font-semibold text-accent-strong"><span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {t('Products & inventory')}</Link></p>
       <ReadOnlyNotice show={!ctx.access.canWrite} />
       {items.length === 0 && !unqueued ? (
         <EmptyState title={t('Nothing to review')}>{t('Products with a UPC and no photo show up here after an import.')}</EmptyState>
