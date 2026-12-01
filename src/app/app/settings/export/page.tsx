@@ -13,7 +13,7 @@ export default async function ExportPage() {
     <>
       <PageHeader title={t('Export data')} description={t('Download your business records. Exports stay available even after a subscription ends.')} />
       <Card className="max-w-2xl">
-        <p>{t('The export is a JSON file containing your business profile, locations, team members and roles, subscription history and audit log, plus your sales days, vendors, bills and payments (including recurring bill templates), the ledger (accounts and journal entries) and bank statement imports. As new modules ship, such as inventory, their records are added too.')}</p>
+        <p>{t('The export is a JSON file with your business profile, locations, team and roles, subscription history and audit log; sales by day, month and category; vendors, bills, payments, recurring bills, budgets, vendor statements and location balances; the ledger and bank imports; a list of uploaded invoice files; staff, schedules and payroll; profit partners and distributions; maintenance; and wholesale products, stock moves, customers, orders, invoices, payments, sales reps and commissions. Each part is included only if your role can see it, and invoice files themselves are downloaded in the app.')}</p>
         <a href="/app/export" className={`${buttonClass('primary')} mt-4`} download>{t('Download export')}</a>
       </Card>
     </>

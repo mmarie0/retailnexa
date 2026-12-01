@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { COMMISSION_PERMS, COST_PERMS, EXPORT_SECTIONS, allowedSection, withCost } from '@/lib/export/sections';
 
 /**
  * Tenant data export. Reads with the user's own client (RLS applies), so the
@@ -25,11 +26,15 @@ export async function GET() {
 
   // Financial records (#48). Each section only for people allowed to see it; RLS still applies.
   // Supabase returns at most 1,000 rows per request, so read in pages.
-  const all = async (table: string, columns: string, order: string, allowed: boolean) => {
+  const all = async (table: string, columns: string, order: string | string[], allowed: boolean) => {
     if (!allowed) return null;
     const out: Record<string, unknown>[] = [];
+    // The last sort column is unique (id), so pages never skip or repeat a row.
+    const orders = Array.isArray(order) ? order : order === 'id' ? ['id'] : [order, 'id'];
     for (let from = 0; from < 200_000; from += 1000) {
-      const { data, error } = await supabase.from(table).select(columns).eq('organization_id', org).order(order).range(from, from + 999);
+      let q = supabase.from(table).select(columns).eq('organization_id', org);
+      for (const o of orders) q = q.order(o);
+      const { data, error } = await q.range(from, from + 999);
       if (error) throw error;
       out.push(...((data ?? []) as unknown as Record<string, unknown>[]));
       if (!data || data.length < 1000) break;
@@ -51,7 +56,7 @@ export async function GET() {
       all('sales_days', 'id, location_id, register, business_date, gross_sales_cents, discounts_cents, sales_tax_cents, cash_cents, card_cents, customer_credit_cents, transaction_count, source, import_batch_id, journal_entry_id, voided_at, void_reason, created_at', 'business_date', can(ctx, 'sales.view')),
       all('sales_day_categories', 'id, sales_day_id, category, net_sales_cents, quantity', 'id', can(ctx, 'sales.view')),
       all('sales_import_batches', 'id, source, filename, row_count, created_at', 'created_at', can(ctx, 'sales.view')),
-      all('bill_payment_voids', 'payment_id, reversal_entry_id, reason, voided_by, voided_at', 'voided_at', can(ctx, 'bills.view')),
+      all('bill_payment_voids', 'payment_id, reversal_entry_id, reason, voided_by, voided_at', ['voided_at', 'payment_id'], can(ctx, 'bills.view')),
       all('bank_import_batches', 'id, filename, inserted_count, duplicate_count, created_at', 'created_at', can(ctx, 'bank.view')),
       all('bank_lines', 'id, batch_id, posted_on, description, amount_cents, status, journal_entry_id, note, resolved_at, created_at', 'posted_on', can(ctx, 'bank.view')),
       all('recurring_bills', 'id, vendor_id, location_id, name, lines, frequency, day_of_month, next_date, end_date, due_days, is_active, created_at', 'name', can(ctx, 'bills.view')),
@@ -65,6 +70,24 @@ export async function GET() {
       sales_days: salesDays, sales_day_categories: salesCategories, sales_import_batches: salesBatches,
       bill_payment_voids: paymentVoids, bank_import_batches: bankBatches, bank_lines: bankLines, recurring_bills: recurringBills,
     };
+
+    // D5: the rest of the business — wholesale, staff and payroll, partners, balances, statements, invoice files, budgets, maintenance.
+    const has = (p: Parameters<typeof can>[1]) => can(ctx, p);
+    const rest = await Promise.all(EXPORT_SECTIONS.map((s) => all(s.table, s.columns, s.order, allowedSection(s, has))));
+    EXPORT_SECTIONS.forEach((s, i) => { finance[s.key] = rest[i]; });
+    // Cost isn't a granted column on items or orders; it comes from item_costs()/order_costs() for people allowed to see it.
+    if (allowedSection({ perms: COST_PERMS }, has)) {
+      const [itemCosts, orderCosts] = await Promise.all([supabase.rpc('item_costs', { p_org: org }), supabase.rpc('order_costs', { p_org: org })]);
+      if (itemCosts.error || orderCosts.error) throw itemCosts.error ?? orderCosts.error;
+      if (finance.items) finance.items = withCost(finance.items as { id: unknown }[], itemCosts.data);
+      if (finance.sales_orders) finance.sales_orders = withCost(finance.sales_orders as { id: unknown }[], orderCosts.data);
+    }
+    // Rep records with rates: everyone's for the owner (or a granted member), your own as a rep, nobody else's.
+    if (allowedSection({ perms: COMMISSION_PERMS }, has)) {
+      const reps = await supabase.rpc('sales_rep_details', { p_org: org });
+      if (reps.error) throw reps.error;
+      finance.sales_reps = reps.data;
+    } else finance.sales_reps = null;
   } catch {
     return NextResponse.json({ error: 'export failed' }, { status: 500 });
   }
@@ -75,8 +98,8 @@ export async function GET() {
   await createAdminClient().from('audit_logs').insert({ organization_id: org, actor_user_id: ctx.user.id, actor_type: 'user', action: 'data.exported', metadata: { format: 'json' } });
 
   const body = JSON.stringify({
-    format: 'retailnexa-export', version: 2, exported_at: new Date().toISOString(),
-    note: 'Amounts are integer cents. Sections are null when your role cannot see them.',
+    format: 'retailnexa-export', version: 3, exported_at: new Date().toISOString(),
+    note: 'Amounts are integer cents. Sections are null when your role cannot see them. Invoice files are listed with their storage path; download the files themselves in the app.',
     organization: organization.data, locations: locations.data,
     team: (memberships.data ?? []).map((m) => ({ ...m, ...(profiles ?? []).find((p) => p.id === m.user_id) })),
     subscription: subscription.data, subscription_events: subscriptionEvents.data, audit_log: audit.data,
