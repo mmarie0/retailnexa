@@ -188,7 +188,7 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
                   {layout.images && it.image && <img loading="lazy" src={it.image} alt="" className="size-10 flex-none rounded-lg object-cover" />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{it.name}</span>
-                    <span className="block truncate text-xs text-muted">{[it.sku, it.brand, it.subcategory ?? it.category, it.casePack && it.casePack > 1 ? `${it.casePack}/case` : null].filter(Boolean).join(' · ')}</span>
+                    <span className="block truncate text-xs text-muted">{[it.sku, it.brand, it.subcategory ?? it.category, it.casePack && it.casePack > 1 ? t('{v0}/case', { v0: it.casePack }) : null].filter(Boolean).join(' · ')}</span>
                     <span className="block text-xs sm:hidden"><span className="num font-semibold text-ink">{formatMoney(tierPrice(it.price, pct))}</span> · <span className={it.free <= 0 ? 'text-late' : 'text-muted'}>{it.free <= 0 ? t('Out of stock') : t('{v0} free', { v0: fmtQty(it.free) })}</span></span>
                   </span>
                   <span className="hidden flex-none text-end sm:block">
@@ -210,7 +210,7 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
                     ? <img loading="lazy" src={it.image} alt="" className="-mx-3 -mt-3 mb-1 aspect-square w-[calc(100%+1.5rem)] max-w-none object-cover" />
                     : <span aria-hidden className="-mx-3 -mt-3 mb-1 grid aspect-square w-[calc(100%+1.5rem)] place-items-center bg-soft text-2xl font-bold text-muted">{it.name.slice(0, 1)}</span>)}
                   <p className="text-[14.5px] font-bold leading-snug">{it.name}</p>
-                  <p className="text-xs text-muted">{[it.sku, it.casePack && it.casePack > 1 ? `${it.casePack}/case` : null].filter(Boolean).join(' · ')}</p>
+                  <p className="text-xs text-muted">{[it.sku, it.casePack && it.casePack > 1 ? t('{v0}/case', { v0: it.casePack }) : null].filter(Boolean).join(' · ')}</p>
                   <p className="num text-[15px] font-semibold">{formatMoney(tierPrice(it.price, pct))}{pct > 0 && <span className="ms-1 text-xs font-normal text-muted line-through">{formatMoney(it.price)}</span>}</p>
                   <p className={cx('text-xs', it.free <= 0 ? 'text-late' : 'text-muted')}>{it.free <= 0 ? t('Out of stock') : t('{v0} free', { v0: fmtQty(it.free) })}</p>
                   <div className="mt-auto">{qtyControl(it, line)}</div>

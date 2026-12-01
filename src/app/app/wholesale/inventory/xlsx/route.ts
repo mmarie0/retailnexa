@@ -2,6 +2,8 @@ import ExcelJS from 'exceljs';
 import { can, getOrgContext } from '@/lib/auth/context';
 import { exportRows } from '@/lib/wholesale/item-import';
 import { canSeeCost, loadItems } from '../../_data';
+import { SHEET_DOWNLOADS_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
+import { rateLimit } from '@/lib/request';
 
 /**
  * All of a Wholesale business's products as an Excel file, in the same columns
@@ -13,6 +15,9 @@ export async function GET(req: Request) {
   if (ctx.org.businessType === 'retail') return new Response('Not found', { status: 404 });
   if (!can(ctx, 'inventory.view') && !can(ctx, 'wholesale.catalog.manage')) return new Response('Not allowed', { status: 403 });
   const template = new URL(req.url).searchParams.get('template') === '1';
+  if (!template && !(await rateLimit(`ws-sheet:org:${ctx.org.id}`, SHEET_DOWNLOADS_PER_10_MIN, 600))) {
+    return new Response('Too many downloads. Wait a few minutes and try again.', { status: 429, headers: { 'Retry-After': '300' } });
+  }
   const seeCost = canSeeCost(ctx);
   const items = template ? [] : await loadItems(ctx.org.id);
   const { headers, rows } = exportRows(items, seeCost);
