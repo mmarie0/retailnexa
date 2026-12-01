@@ -13,6 +13,8 @@ import { parseCsv } from '@/lib/sales/csv';
 import { readXlsxLite } from '@/lib/import/xlsx-lite';
 import { ImportFileError, parseItemSheet, toRpcRow } from '@/lib/wholesale/item-import';
 import { PhotoFetchError, fetchPhoto, lookupUpc } from '@/lib/wholesale/upc-lookup';
+import { LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
+import { rateLimit } from '@/lib/request';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
 const NOT_WS = 'Wholesale features are for Wholesale accounts.';
@@ -567,6 +569,7 @@ export async function importItems(_p: ImportResult, form: FormData): Promise<Imp
   const t = await getT();
   try {
     const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    if (!(await rateLimit(`ws-import:org:${ctx.org.id}`, 30, 3600))) return fail(t('Too many imports in the last hour. Wait a while and try again.'));
     const mode = z.enum(['add', 'update', 'both']).safeParse(form.get('mode'));
     if (!mode.success) return fail(t('Pick what the import should do.'));
     if (mode.data !== 'add' && form.get('confirm') !== 'yes') return fail(t('Tick the box to confirm existing products will be updated.'));
@@ -606,37 +609,42 @@ export async function importItems(_p: ImportResult, form: FormData): Promise<Imp
   } catch (e) { return failFrom(e); }
 }
 
-export interface PhotoLookupState extends ActionState { looked?: number; found?: number; left?: number; limit?: boolean }
-const LOOKUP_BATCH = 4;
+export interface PhotoLookupState extends ActionState { looked?: number; found?: number; left?: number; limit?: boolean; retryAt?: number; wait?: number }
 
 /**
- * Looks up the next few products waiting for a photo search. Small batches,
- * spaced out, because the free lookup plan allows only slow bursts; the page
- * calls this again until none are left or the daily limit is reached.
+ * Looks up the next product waiting for a photo search: one per call. The page
+ * calls this at most every 12 seconds (see lookup-pace.ts), and the server
+ * refuses more than 5 a minute per business, because UPCitemdb's free plan
+ * allows 6 a minute and 100 a day.
  */
 export async function lookupPhotos(): Promise<PhotoLookupState> {
   const t = await getT();
   try {
     const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
     const sb = await getSupabase();
-    const { data, error } = await sb.from('items').select('id, upc').eq('organization_id', ctx.org.id).eq('image_review', 'pending')
-      .is('image_path', null).not('upc', 'is', null).order('created_at').limit(LOOKUP_BATCH);
-    if (error) throw error;
-    let looked = 0, found = 0, limit = false;
-    for (const [i, it] of (data ?? []).entries()) {
-      if (i > 0) await new Promise((r) => setTimeout(r, 2200));
-      const res = await lookupUpc(it.upc!);
-      if (res.status === 'limit') { limit = true; break; }
-      if (res.status === 'error') continue; // stays pending; tried again next time
-      const { error: e2 } = await sb.rpc('save_image_suggestions', { p_org: ctx.org.id, p_item: it.id, p_urls: res.status === 'found' ? res.images : [] });
-      if (e2) throw e2;
-      looked++; if (res.status === 'found') found++;
+    const pendingLeft = async () => (await sb.from('items').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('image_review', 'pending')
+      .is('image_path', null).not('upc', 'is', null)).count ?? 0;
+    if (!(await rateLimit(`upc-lookup:org:${ctx.org.id}`, LOOKUPS_PER_MINUTE, 60))) {
+      return { ok: true, message: null, looked: 0, found: 0, left: await pendingLeft(), wait: 15 };
     }
-    const { count } = await sb.from('items').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('image_review', 'pending')
-      .is('image_path', null).not('upc', 'is', null);
+    const { data, error } = await sb.from('items').select('id, upc').eq('organization_id', ctx.org.id).eq('image_review', 'pending')
+      .is('image_path', null).not('upc', 'is', null).order('created_at').limit(1);
+    if (error) throw error;
+    let looked = 0, found = 0, limit = false, retryAt: number | undefined;
+    const it = data?.[0];
+    if (it) {
+      const res = await lookupUpc(it.upc!);
+      if (res.status === 'limit') { limit = true; retryAt = res.retryAt; }
+      else if (res.status !== 'error') { // an error leaves it pending, tried again next time
+        const { error: e2 } = await sb.rpc('save_image_suggestions', { p_org: ctx.org.id, p_item: it.id, p_urls: res.status === 'found' ? res.images : [] });
+        if (e2) throw e2;
+        looked = 1; if (res.status === 'found') found = 1;
+      }
+    }
+    const left = await pendingLeft();
     if (looked) done();
-    if (limit) return { ...fail(t('The free photo lookup has reached its limit for now. Try again later, or upload photos yourself.')), looked, found, left: count ?? 0, limit };
-    return { ...ok(t('Looked up {v0} products.', { v0: looked })), looked, found, left: count ?? 0 };
+    if (limit) return { ...fail(t('The free photo lookup has reached its limit for now. Try again later, or upload photos yourself.')), looked, found, left, limit, retryAt };
+    return { ...ok(t('Looked up {v0} products.', { v0: looked })), looked, found, left };
   } catch (e) { return failFrom(e); }
 }
 
@@ -646,6 +654,7 @@ export async function approvePhoto(itemId: string, index: number): Promise<Actio
   try {
     const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
     if (!uuid.safeParse(itemId).success) return fail(t('That item wasn’t found.'));
+    if (!(await rateLimit(`ws-photo-fetch:org:${ctx.org.id}`, PHOTO_FETCHES_PER_10_MIN, 600))) return fail(t('Too many photos at once. Wait a few minutes and try again.'));
     const sb = await getSupabase();
     const { data: it } = await sb.from('items').select('image_path, image_suggestions').eq('organization_id', ctx.org.id).eq('id', itemId).maybeSingle();
     if (!it) return fail(t('That item wasn’t found.'));

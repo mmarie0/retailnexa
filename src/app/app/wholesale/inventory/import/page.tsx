@@ -18,7 +18,7 @@ export default async function ImportPage() {
   return (
     <>
       <PageHeader title={t('Import and export products')} description={t('Add or update many products at once from an Excel file, or download all of them.')} />
-      <p className="text-sm"><Link href="/app/wholesale/inventory" className="font-semibold text-accent-strong">← {t('Products & inventory')}</Link></p>
+      <p className="text-sm"><Link href="/app/wholesale/inventory" className="font-semibold text-accent-strong"><span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {t('Products & inventory')}</Link></p>
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-bold">{t('Export to Excel')}</h2>
         <p className="text-muted">{canSeeCost(ctx)
