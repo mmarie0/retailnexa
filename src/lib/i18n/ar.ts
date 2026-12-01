@@ -2445,8 +2445,6 @@ export const AR: Dict = {
   'Customize Overview': 'تخصيص النظرة العامة',
   'Pick the boxes on your Overview and their order. Only you see this layout. Boxes you don’t have access to stay hidden.': 'اختر المربعات في نظرتك العامة وترتيبها. هذا التخطيط يظهر لك وحدك. تبقى المربعات التي لا تملك صلاحية الوصول إليها مخفية.',
   'On your Overview (top to bottom)': 'في نظرتك العامة (من الأعلى إلى الأسفل)',
-  'Move {v0} up': 'نقل {v0} إلى الأعلى',
-  'Move {v0} down': 'نقل {v0} إلى الأسفل',
   'Nothing yet. Add boxes below.': 'لا شيء بعد. أضف مربعات من الأسفل.',
   'Add a box': 'إضافة مربع',
   'Add {v0}': 'إضافة {v0}',
