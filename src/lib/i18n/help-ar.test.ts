@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { makeT } from './config';
+import { plainT } from './testing';
 import { untranslatedText } from './scan';
 import NOT_YET from './not-yet-arabic.json';
 import { APP_HELP } from '@/content/app-help';
@@ -29,7 +30,8 @@ describe('Arabic: Help, audit log, two-factor and invite', () => {
     expect(['System', 'RetailNexa support', 'Team member'].filter((k) => !(k in AR))).toEqual([]);
   });
   it('two-factor messages keep the Supabase error text in Arabic and are unchanged in English', () => {
-    const ar = makeT(AR);
+    // plainT drops the direction isolates t() adds around filled-in values (#247); the wording is what's checked here.
+    const ar = plainT(makeT(AR));
     expect(ar('Could not turn two-factor off: {v0}', { v0: 'AAL2 required' })).toBe('تعذّر إيقاف التحقق بخطوتين: AAL2 required');
     expect(makeT(null)('Could not start two-factor setup: {v0}. Reload the page to try again.', { v0: 'x' }))
       .toBe('Could not start two-factor setup: x. Reload the page to try again.');
