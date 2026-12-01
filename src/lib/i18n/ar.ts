@@ -2625,6 +2625,7 @@ export const AR: Dict = {
   'Choose an Excel or CSV file.': 'اختر ملف Excel أو CSV.',
   'That file is too big. Split it into files under 900 KB (about 5,000 products each).': 'هذا الملف كبير جدًا. قسّمه إلى ملفات أصغر من 900 كيلوبايت (نحو 5,000 منتج لكل ملف).',
   'Use an .xlsx or .csv file. In Excel, choose File › Save As › Excel Workbook.': 'استخدم ملف ‎.xlsx أو ‎.csv. في Excel اختر ملف › حفظ باسم › مصنف Excel.',
+  'That workbook unpacks to more than 20 MB. Split it or save it as CSV.': 'يتجاوز حجم هذا المصنف بعد فكّ ضغطه 20 ميغابايت. قسّمه أو احفظه بصيغة CSV.',
   'That file couldn’t be read. Save it again as an Excel Workbook (.xlsx) and retry.': 'تعذّرت قراءة هذا الملف. احفظه مرة أخرى كمصنف Excel ‏(‎.xlsx) وأعد المحاولة.',
   'No products to import. Check the rows below.': 'لا توجد منتجات للاستيراد. راجع الصفوف أدناه.',
   'Import finished: {v0} added, {v1} updated, {v2} skipped.': 'اكتمل الاستيراد: أُضيف {v0}، وحُدِّث {v1}، وتُخطّي {v2}.',
