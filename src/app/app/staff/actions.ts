@@ -6,6 +6,8 @@ import type { Permission } from '@/lib/auth/permissions';
 import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
 import { parseDollarsToCents } from '@/lib/money';
 import { payLineError } from '@/lib/staff/payroll';
+import { getLocale, getT } from '@/lib/i18n/server';
+import { dateLocale, tn, weekdayName } from '@/lib/i18n/config';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
 async function guard(p: Permission): Promise<{ ctx: OrgContext; error?: undefined } | { error: ActionState }> {
@@ -19,14 +21,14 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal('')).transform
 const issues = (e: z.ZodError) => Object.fromEntries(e.issues.map((i) => [String(i.path[0]), i.message]));
 
 /** 7 days from fields like reg-on-1, reg-in-1, reg-out-1, reg-lunch-1 (Sunday = 0). */
-function weekFrom(form: FormData, prefix: string, offValue: 'null' | 'off') {
+async function weekFrom(form: FormData, prefix: string, offValue: 'null' | 'off') {
   const days: (null | { off: true } | { in: string; out: string; lunch: number })[] = [];
   for (let i = 0; i < 7; i++) {
     const on = form.get(`${prefix}-on-${i}`) === 'on';
     const inn = String(form.get(`${prefix}-in-${i}`) ?? ''), out = String(form.get(`${prefix}-out-${i}`) ?? '');
     const lunch = Number(form.get(`${prefix}-lunch-${i}`) ?? 0) || 0;
     if (!on) { days.push(offValue === 'off' ? { off: true } : null); continue; }
-    if (!time.test(inn) || !time.test(out)) return { error: `Day ${i + 1}: enter start and end times.` };
+    if (!time.test(inn) || !time.test(out)) return { error: (await getT())('{v0}: enter start and end times.', { v0: weekdayName(dateLocale(await getLocale()), i) }) };
     days.push({ in: inn, out, lunch: Math.min(240, Math.max(0, Math.round(lunch))) });
   }
   return { days };
@@ -47,7 +49,7 @@ export async function saveEmployee(_p: ActionState, form: FormData): Promise<Act
     }).safeParse(Object.fromEntries(form));
     if (!p.success) return fail('Check the highlighted fields.', issues(p.error));
     const useRegular = form.get('use_regular') === 'on';
-    const wk = useRegular ? weekFrom(form, 'reg', 'null') : { days: null };
+    const wk = useRegular ? await weekFrom(form, 'reg', 'null') : { days: null };
     if ('error' in wk) return fail(wk.error ?? 'Check the schedule.');
     let pay: Record<string, unknown> | null = null;
     if (can(g.ctx, 'payroll.manage') && form.has('pay_type')) {
@@ -67,7 +69,7 @@ export async function saveEmployee(_p: ActionState, form: FormData): Promise<Act
     });
     if (error) throw error;
     revalidatePath('/app/staff', 'layout');
-    return ok(d.id ? 'Saved.' : `Added ${d.name}.`);
+    return ok(d.id ? 'Saved.' : (await getT())('Added {v0}.', { v0: d.name }));
   } catch (e) {
     return failFrom(e);
   }
@@ -85,7 +87,7 @@ export async function saveWeek(_p: ActionState, form: FormData): Promise<ActionS
       revalidatePath('/app/staff', 'layout');
       return ok('Back to the regular schedule for this week.');
     }
-    const wk = weekFrom(form, 'wk', 'off');
+    const wk = await weekFrom(form, 'wk', 'off');
     if ('error' in wk) return fail(wk.error ?? 'Check the times.');
     // Clock-in/out times, when entered.
     const days = wk.days!.map((d, i) => {
@@ -110,7 +112,7 @@ export async function copyWeek(_p: ActionState, form: FormData): Promise<ActionS
     const { data, error } = await (await getSupabase()).rpc('copy_week', { p_org: g.ctx.org.id, p_week: week });
     if (error) throw error;
     revalidatePath('/app/staff', 'layout');
-    return ok(data ? `Copied ${data} shift${data === 1 ? '' : 's'} from last week.` : 'Last week had no changes from the regular schedule, so this week follows it too.');
+    return ok(data ? tn(await getT(), await getLocale(), Number(data), 'Copied {n} shift from last week.', 'Copied {n} shifts from last week.') : 'Last week had no changes from the regular schedule, so this week follows it too.');
   } catch (e) {
     return failFrom(e);
   }
@@ -185,7 +187,7 @@ export async function createPayRun(_p: ActionState, form: FormData): Promise<Act
       const bonus = bonusRaw ? parseDollarsToCents(bonusRaw) : 0;
       const hours = Number(form.get(`hours-${id}`) ?? 0), ot = Number(form.get(`ot-${id}`) ?? 0);
       if (bonus === null || bonus > 1_000_000 || !(hours >= 0 && hours <= 400) || !(ot >= 0 && ot <= hours)) {
-        return fail(payLineError(String(form.get(`name-${id}`) ?? 'an employee')));
+        return fail(payLineError(String(form.get(`name-${id}`) ?? ''), await getT()));
       }
       lines.push({ employee_id: id, hours, overtime_hours: ot, bonus_cents: bonus, pay_method: String(form.get(`method-${id}`) ?? '') || null,
         advance_ids: form.getAll(`adv-${id}`).map(String).filter((a) => z.string().uuid().safeParse(a).success) });
@@ -198,7 +200,7 @@ export async function createPayRun(_p: ActionState, form: FormData): Promise<Act
     });
     if (error) throw error;
     revalidatePath('/app/staff', 'layout');
-    return ok(`Pay run saved for ${lines.length} employee${lines.length === 1 ? '' : 's'}. Open Paystubs to print them.`);
+    return ok(tn(await getT(), await getLocale(), lines.length, 'Pay run saved for {n} employee. Open Paystubs to print them.', 'Pay run saved for {n} employees. Open Paystubs to print them.'));
   } catch (e) {
     return failFrom(e);
   }

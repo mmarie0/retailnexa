@@ -111,7 +111,7 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
   return (
     <>
       <PageHeader title={t('Vendors')} description={t('The suppliers you buy from. Vendors can be turned off but not deleted, so their bill history stays intact.')}
-        actions={showMoney ? <a href="/app/vendors/calendar" download className="rounded-full bg-card px-3.5 py-2 text-sm font-semibold text-accent-strong shadow-[var(--shadow-card)]">{t('Calendar (.ics)')}</a> : undefined} />
+        actions={showMoney ? <a href="/app/vendors/calendar" download className="rounded-full bg-card px-3.5 py-2 text-sm font-semibold text-accent-strong shadow-[var(--shadow-card)]">{t('Calendar')} <bdi dir="ltr">{'(.ics)'}</bdi></a> : undefined} />
       <ReadOnlyNotice show={can(ctx, 'vendors.manage') && !ctx.access.canWrite} />
       {showMoney && vendors.length > 0 && (
         <div className="grid grid-cols-3 gap-2.5">
@@ -124,7 +124,7 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
         <Link href="/app/bills/reps" className="flex items-center justify-between gap-2 rounded-[14px] bg-accent-soft px-4 py-3 text-[15px] font-semibold text-accent-strong">
           <span>{repsToday.length
             ? t('Today ({v0}) usually: {v1}', { v0: weekdays(dl)[todayDow], v1: `${repsToday.slice(0, 3).map((r) => r.name).join(lang === 'ar' ? '، ' : ', ')}${repsToday.length > 3 ? '…' : ''}` })
-            : t('Rep schedule: which days each vendor comes')}</span><span aria-hidden>›</span>
+            : t('Rep schedule: which days each vendor comes')}</span><span aria-hidden className="rtl-flip inline-block">›</span>
         </Link>
       )}
       {vendors.length > 0 && (
@@ -163,7 +163,7 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
                         : v.is_active ? <Badge tone="good">{t('Active')}</Badge> : <Badge>{t('Turned off')}</Badge>}
                     </span>
                     <span className="flex flex-wrap gap-x-2 text-[13px] text-muted">
-                      <span>{t('Net {v0}', { v0: v.payment_terms_days })}</span>
+                      <span>{tn(t, lang, Number(v.payment_terms_days), 'Net {n}', 'Net {n}')}</span>
                       <span>· {v.pay_method && PAY_METHODS[v.pay_method] ? t(PAY_METHODS[v.pay_method]) : t('Payment method not set')}</span>
                       {showMoney && (s.pastDue > 0 ? <span className="font-semibold text-late">· {t('{v0} past due', { v0: formatMoney(s.pastDue) })}</span>
                         : s.next ? <span>· {t('next due {v0}', { v0: fmtDate(s.next, dl) })}</span> : null)}

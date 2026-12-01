@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
+import { hasMoreAtEnd } from './page-tabs';
 import { fabFor, locate, type IconKey, type NavArea, type NavPage } from './nav';
 import { useT } from '@/lib/i18n/client';
 import { LanguageSwitch } from '@/components/language-switch';
@@ -90,6 +91,22 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
     if (cur && tabsRef.current!.scrollWidth > tabsRef.current!.clientWidth) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [here.page]);
 
+  // The end fade is a "more tabs" cue: show it only while a tab is still hidden past the end (#235 QA Low).
+  const [moreEnd, setMoreEnd] = useState(false);
+  useEffect(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const update = () => setMoreEnd(hasMoreAtEnd({
+      scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollLeft: el.scrollLeft,
+      padEnd: parseFloat(getComputedStyle(el).paddingInlineEnd) || 0,
+    }));
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', update); ro.disconnect(); };
+  }, [area.key]);
+
   const firstHref = (a: NavArea) => a.pages.find((p) => p.href)?.href;
 
   return (
@@ -148,8 +165,8 @@ export function AppShell({ theme, areas, more, orgName, orgSwitcher, email, toda
           </span>
         </div>
         {area.pages.length > 1 ? (
-          <nav ref={tabsRef} aria-label={t('Pages')} data-page-tabs
-            className="mt-2 flex gap-1 overflow-x-auto scroll-px-6 [scrollbar-width:none] max-sm:pe-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] max-sm:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)]">
+          <nav ref={tabsRef} aria-label={t('Pages')} data-page-tabs data-more-end={moreEnd || undefined}
+            className="mt-2 flex gap-1 overflow-x-auto scroll-px-6 [scrollbar-width:none] max-sm:pe-8 max-sm:data-more-end:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] max-sm:data-more-end:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)]">
             {area.pages.map((p) => p.href ? (
               <Link key={p.key} href={p.href} aria-current={here.page === p.key ? 'page' : undefined}
                 className={cx('whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-2', here.page === p.key ? 'border-accent font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink')}>
