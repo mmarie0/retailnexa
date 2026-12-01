@@ -9,7 +9,7 @@
 - **Partial** = some of it exists.
 - **Missing** = not built.
 
-Checked against `main` @ `3218db6` (Nov 30, 2026). Rows 1, 7 and 14 were re-checked for #136; the other rows were last checked at `417f298` (after #127 and #132) plus the follow-up PR for #133–#137.
+Checked against `main` @ `3218db6` (Nov 30, 2026). Rows 1, 7 and 14 were re-checked for #136, and the old-spec table (#120) at the same SHA; the other rows were last checked at `417f298` (after #127 and #132) plus the follow-up PR for #133–#137.
 
 ## Excluded by the owner (don't build)
 - **Cash & safe tracking:** weekly cash summary, payouts, into/out of safe, weekly note, and the cash tiles.
@@ -77,21 +77,23 @@ Still open:
 `src/lib/billing/plans.ts` lists only shipped features. Everything else is marked "(coming soon)", and a unit test enforces this.
 - **P2:** a wholesale-only subscription can't add store locations. Warehouses and offices aren't capped.
 
-## Old-spec features not on the owner's 16-item list: waiting on the owner (#120)
-These came from the older RetailOS spec (closed issues #81–#92). They aren't in the owner's live-app list, so nothing is being built for them yet. They aren't dropped either. The PM is asking the owner to **keep, defer or drop** each one. Pricing and marketing copy only lists what's built (#100); anything still advertised is marked "coming soon".
+## Old-spec features not on the owner's 16-item list (#120)
+These came from the older RetailOS spec (closed issues #81–#92). They aren't in the owner's live-app list. Each row below was checked against `main` @ `3218db6` for #120 (evidence in the #120 comment of Dec 1, 2026). **Nothing here is dropped:** anything not built is **After launch (owner to confirm)** until the owner says keep, defer or drop. Only the owner can move a row to Excluded. Pricing and marketing copy lists only what's built (#100); everything else stays "(coming soon)".
 
-| Old spec feature | Was tracked in | State |
-|---|---|---|
-| Signup approval in HQ, HQ sets Retail/Wholesale (customer can't change), access-request status page | #81 | Not built. Owner decision. |
-| Store switcher with an All stores view; search, filters, date range and CSV export on every list (using `csvCell`) | #82 | Not built. CSV exports also unblock the #27 L1 retest. |
-| Wholesale W1–W5: Excel product import, barcode scan, tier pricing, per-customer pricing and ordering, AR and price history | #90 | Not built. Pricing shows these as "coming soon". |
-| Wholesale single location: warehouse and office locations are uncapped (`store_limit_lock.sql:18`) | #99, #90 | Uncapped. Owner decision. |
-| HQ: support tickets, bugs & patches, costs & P&L, export/backup | #91 | Not built |
-| i18n: en/es/fr/ht/ar (RTL)/ko/zh-Hans | #92 | Not built |
-| Staff beyond #102: time clock and iPad kiosk PIN (with rate limit), tasks with rotation, leave requests, private employee documents | #85 | Not built. Pricing shows "time clock and tasks (coming soon)". |
-| Bills: card/ACH/check payment methods, invoice line items (item, UPC, qty, unit cost), duplicate warning | #84 | Partly in #105 and #109. Line items not built. |
-| Overview alerts (uncleared checks >14 days, low-margin days, missing daily sales), sales heat map, best/worst days, items below a margin %, net profit per month and store | #87 | Partly in #108 and #103 |
-| Store settings (hours, tax rate, budget), 10-second Undo, storage folders with expiry reminders, appearance accent/logo/language | #88 | Partly in #101 (budget) and #116 (themes, storage) |
-| Inventory, labels and stock counts | — | Not built. Pricing shows "coming soon". |
+**State:** Built = all of it exists. Partial = some of it exists (the gap is named). After launch (owner to confirm) = not built and not planned before launch. Owner decision = the behavior exists and the owner has to say whether it stays.
+
+| Old spec feature | Was tracked in | State | What the code shows |
+|---|---|---|---|
+| Signup approval in HQ, HQ sets Retail/Wholesale (customer can't change), access-request status page | #81 | After launch (owner to confirm) | `org_status` is active/suspended/closed only. Sign-up goes straight to `/onboarding`, where the customer picks the business type (`src/app/onboarding/form.tsx`). HQ has no action to set or lock the type, and there's no access-request page. |
+| Store switcher with an All stores view; search, filters, date range and CSV export on every list (using `csvCell`) | #82 | Partial | There's a business switcher, no store switcher; members can be limited to their stores (#27). Search exists on Vendors, Invoices, Location balances and the wholesale lists. Status filters exist on `/app/bills/list` and wholesale invoices. Date ranges exist on Overview, Sales and the accounting reports. CSV export exists only for sales history and location balances, plus the year-end .xlsx and the JSON export. **Gap:** store switcher, All stores view, and search/filters/date range/CSV on the remaining lists. |
+| Wholesale W1–W5: Excel product import, barcode scan, tier pricing, per-customer pricing and ordering, AR and price history | #90 | Partial | **Built:** tier pricing (`/app/wholesale/tiers`), staff-entered orders and quotes, invoices, A/R aging and payments, credit terms and limits, reps and commissions, and inventory with stock moves. **Gap:** product import from Excel/CSV, barcode scanning (UPC is a text field), per-customer negotiated prices, a customer ordering portal, and price history. |
+| Wholesale single location: warehouse and office locations are uncapped (`store_limit_lock.sql:18`) | #99, #90 | Owner decision | The store limit counts only `kind = 'store'`, so warehouses and offices are uncapped. Stock isn't tracked per warehouse: `items.qty` is one number per item, and "Multiple warehouses" is marked `in_development` on the marketing pages. |
+| HQ: support tickets, bugs & patches, costs & P&L, export/backup | #91 | After launch (owner to confirm) | `/admin` has customers, leads, announcements, audit, import, system, agents and demo. None of the four HQ items exist. The only export is the customer's own `/app/export` (JSON), which leaves out the wholesale and staff tables. |
+| i18n: en/es/fr/ht/ar (RTL)/ko/zh-Hans | #92 | Partial | English and Arabic (RTL) with a language picker. Screens still listed in `src/lib/i18n/not-yet-arabic.json` are being translated in #221 batches. **Gap:** es, fr, ht, ko and zh-Hans, and the rest of #221. |
+| Staff beyond #102: time clock and iPad kiosk PIN (with rate limit), tasks with rotation, leave requests, private employee documents | #85 | After launch (owner to confirm) | The schedule, payroll, labor % and paystubs from #102 are built. Time clock, kiosk PIN, task rotation, leave requests and employee documents are not. Pricing shows "Time clock and tasks with photo proof (coming soon)". |
+| Bills: card/ACH/check payment methods, invoice line items (item, UPC, qty, unit cost), duplicate warning | #84 | Partial | A payment's source is bank or cash, with the check number in a free-text reference; card/ACH/check is only the vendor's default (`vendors.pay_method`). `bill_lines` are account + amount. A repeated vendor + bill number is refused outright (unique), not warned. **Gap:** card/ACH/check as the payment's own method, item/UPC/qty/unit-cost lines, and a warning instead of a hard block. |
+| Overview alerts (uncleared checks >14 days, low-margin days, missing daily sales), sales heat map, best/worst days, items below a margin %, net profit per month and store | #87 | Partial | Profit per month is built (`/app/profit`). `/app/bank/checks` flags checks outstanding over 14 days, but there's no Overview alert. **Gap:** Overview alerts, low-margin and missing-sales alerts, the heat map, best/worst days, items below a margin %, and profit per store. |
+| Store settings (hours, tax rate, budget), 10-second Undo, storage folders with expiry reminders, appearance accent/logo/language | #88 | Partial | The bills budget is business-wide (`bill_budgets`). Undo exists as buttons (bank, deposits), not a 10-second toast. Storage shows record counts and invoice file size only. Appearance has the 8 themes and the language picker. The business logo (#230) and the side menu (#231) are on branches, not on `main` yet. **Gap:** store hours and a per-store tax rate, a 10-second Undo, storage folders with expiry reminders, a custom accent color. |
+| Inventory, labels and stock counts | — | Partial (wholesale only) | Wholesale has products, stock and stock adjustments with reorder alerts; "Cycle count" is an adjustment reason, not a count screen. **Gap:** label printing (pricing shows "Barcode labels (coming soon)"), a stock-count screen, and anything for retail-only businesses. |
 
 Excluded by the owner: cash drawer (#83) and the Ask-a-question AI box.
