@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { hasMoreAtEnd, hasMoreAtStart } from './page-tabs';
+import { revealDelta, hasMoreAtEnd, hasMoreAtStart } from './page-tabs';
 
 describe('page tabs fade only while a tab is still hidden past the end (Sales "Categorie" Low on #235)', () => {
   it('no fade when the tabs fit', () => {
@@ -44,5 +44,22 @@ describe('page tabs fade only while a tab is still hidden past the end (Sales "C
     // Both edges, mirrored in Arabic, never behind a breakpoint.
     expect(css).toMatch(/\n:is\(\.pill-row, \[data-page-tabs\]\):is\(\[data-more-start\], \[data-more-end\]\) \{\n  mask-image: linear-gradient\(to right, transparent, #000 var\(--fade-start\), #000 calc\(100% - var\(--fade-end\)\), transparent\)/);
     expect(css).toMatch(/\[dir='rtl'\] :is\(\.pill-row, \[data-page-tabs\]\):is\(\[data-more-start\], \[data-more-end\]\) \{\n  mask-image: linear-gradient\(to left,/);
+  });
+});
+
+describe('bringing the current tab into view without moving the page (Auditor Low on #248)', () => {
+  const row = { left: 16, right: 374 };
+  it('does nothing when the tab is already fully visible', () => {
+    expect(revealDelta(row, { left: 100, right: 180 })).toBe(0);
+  });
+  it('moves the row by just enough, either way (the same delta works in RTL)', () => {
+    expect(revealDelta(row, { left: 340, right: 420 })).toBe(46);
+    expect(revealDelta(row, { left: -60, right: 20 })).toBe(-76);
+  });
+  it('a tab wider than the row lines up with its start', () => {
+    expect(revealDelta(row, { left: 300, right: 800 })).toBe(284);
+  });
+  it('no scrollIntoView is left, so the page itself never scrolls', () => {
+    for (const f of ['src/app/app/pill-row-fades.tsx', 'src/app/app/app-shell.tsx']) expect(fs.readFileSync(f, 'utf8')).not.toContain('scrollIntoView');
   });
 });

@@ -197,3 +197,42 @@ export function fabFor(path: string, can: (perm: string) => boolean): { label: s
   const f = key ? FAB[key] : undefined;
   return f && can(f.perm) ? { label: f.label, href: f.href } : null;
 }
+
+/* ---------------------------------------------------------------------------
+ * #231 Side menu order. Each person can reorder the menu's sections per
+ * business; the saved list only changes the order, never what's shown.
+ * ------------------------------------------------------------------------- */
+
+/** The cookie that remembers a collapsed side menu on this device. */
+export const SIDE_COOKIE = 'rn_side';
+const AREA_KEYS = new Set<string>(AREAS.map((a) => a.key));
+
+/** A saved order from a form or the database: known section keys only, no repeats. */
+export function cleanOrder(input: unknown): AreaKey[] {
+  if (!Array.isArray(input)) return [];
+  const out: AreaKey[] = [];
+  for (const k of input) if (typeof k === 'string' && AREA_KEYS.has(k) && !out.includes(k as AreaKey)) out.push(k as AreaKey);
+  return out;
+}
+
+/**
+ * Puts the saved order on top of the default one. Sections the person can't
+ * see stay out even if they're in the saved list; sections missing from it
+ * keep their default place after the saved ones.
+ */
+export function applyOrder<T extends { key: string }>(items: T[], saved: readonly string[] | null | undefined): T[] {
+  const order = cleanOrder(saved);
+  const rank = (k: string) => { const i = order.indexOf(k as AreaKey); return i === -1 ? order.length : i; };
+  return items.map((it, i) => ({ it, i })).sort((x, y) => rank(x.it.key) - rank(y.it.key) || x.i - y.i).map((x) => x.it);
+}
+
+/** Moves one key by `by` places (keyboard reordering); out-of-range moves leave the list as it is. */
+export function moveKey(keys: string[], key: string, by: number): string[] {
+  const from = keys.indexOf(key);
+  const to = from + by;
+  if (from === -1 || to < 0 || to >= keys.length) return keys;
+  const next = [...keys];
+  next.splice(from, 1);
+  next.splice(to, 0, key);
+  return next;
+}
