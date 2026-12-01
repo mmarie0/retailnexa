@@ -153,7 +153,7 @@ export function DueView({ ym, curYm, today, K, F, bills, templates, vendorName, 
           <p className="text-sm opacity-90">{t('Bills for the stores you work in. The monthly budget covers the whole business, so only owners and admins see it.')}</p>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-white/40 pt-3 text-sm">
-            <span>{after === null ? t('No budget set for this month') : after >= 0 ? <><b>{formatMoney(after)}</b> {t('under budget after all bills')}</> : <><b>{formatMoney(-after)}</b> {t('over budget')}</>}{budget && !budget.own && <span className="block text-xs opacity-90">{t('Your every-month budget')}</span>}</span>
+            <span>{after === null ? t('No budget set for this month') : after >= 0 ? <><b className="num">{formatMoney(after)}</b> {t('under budget after all bills')}</> : <><b className="num">{formatMoney(-after)}</b> {t('over budget')}</>}{budget && !budget.own && <span className="block text-xs opacity-90">{t('Your every-month budget')}</span>}</span>
             {canBudget && (
               <details className="group">
                 <summary className="cursor-pointer list-none rounded-full bg-white/20 px-3.5 py-1.5 font-semibold hover:bg-white/30">{t(budget ? 'Edit budget' : 'Set budget')}</summary>

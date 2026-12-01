@@ -6,6 +6,7 @@ import { ActionForm } from '@/components/action-form';
 import { Badge, Card, Eyebrow, Field, Notice, Select, cx } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { formatMoney } from '@/lib/billing/plans';
+import { ltr } from '@/lib/i18n/config';
 import { matchStatement, notOnStatement, type BillLite, type LineStatus, type StatementLine } from '@/lib/bills/statements';
 import { fmtDate } from '../../format';
 import { Stat } from '../../../_dashboard/tiles';
@@ -85,7 +86,7 @@ export default async function StatementPage({ params }: PageProps<'/app/bills/st
                       <summary className="cursor-pointer text-muted">{t('Change')}</summary>
                       <ActionForm action={setLine} className="mt-1 flex flex-col gap-1.5">
                         <input type="hidden" name="statement_id" value={id} /><input type="hidden" name="line_id" value={m.id} />
-                        <Select name="bill_id" aria-label={t('Bill for this line')} defaultValue={m.bill_id ?? ''}><option value="">{t('No bill picked (match automatically)')}</option>{openBills.slice(0, 300).map((b) => <option key={b.id} value={b.id}>#{b.bill_number} · {fmtDate(b.bill_date, dl)} · {formatMoney(Number(b.total_cents))}</option>)}</Select>
+                        <Select name="bill_id" aria-label={t('Bill for this line')} defaultValue={m.bill_id ?? ''}><option value="">{t('No bill picked (match automatically)')}</option>{openBills.slice(0, 300).map((b) => <option key={b.id} value={b.id}>#{b.bill_number} · {fmtDate(b.bill_date, dl)} · {ltr(formatMoney(Number(b.total_cents)))}</option>)}</Select>
                         <label className="flex items-center gap-1.5"><input type="checkbox" name="dismissed" value="true" defaultChecked={m.dismissed} className="size-4 accent-[#3f63de]" />{t('Set aside (no bill needed)')}</label>
                         <SubmitButton size="sm" variant="secondary">{t('Save')}</SubmitButton>
                       </ActionForm>

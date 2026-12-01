@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { makeT } from './config';
+import { plainT } from './testing';
 import { untranslatedText } from './scan';
 import NOT_YET from './not-yet-arabic.json';
 import { APP_HELP } from '@/content/app-help';
@@ -29,10 +30,16 @@ describe('Arabic: Help, audit log, two-factor and invite', () => {
     expect(['System', 'RetailNexa support', 'Team member'].filter((k) => !(k in AR))).toEqual([]);
   });
   it('two-factor messages keep the Supabase error text in Arabic and are unchanged in English', () => {
-    const ar = makeT(AR);
+    const ar = plainT(makeT(AR));
     expect(ar('Could not turn two-factor off: {v0}', { v0: 'AAL2 required' })).toBe('تعذّر إيقاف التحقق بخطوتين: AAL2 required');
     expect(makeT(null)('Could not start two-factor setup: {v0}. Reload the page to try again.', { v0: 'x' }))
       .toBe('Could not start two-factor setup: x. Reload the page to try again.');
+  });
+  it('2FA error phrases kept in state for later translation (#250) have Arabic', () => {
+    const src = fs.readFileSync('src/app/admin/mfa/mfa-client.tsx', 'utf8');
+    const kept = [...src.matchAll(/kind: 'error', text: '([^']+)'/g)].map((m) => m[1]);
+    expect(kept.length).toBe(3);
+    expect(kept.filter((k) => !AR[k])).toEqual([]);
   });
   it('account security names the signed-in email in both languages', () => {
     const k = 'Signed in as {v0}. Add an authenticator app so a password alone can’t open your account.';

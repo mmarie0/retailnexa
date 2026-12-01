@@ -11,6 +11,7 @@ import { Stat } from '../../_dashboard/tiles';
 import { ReadOnlyNotice } from '../../read-only-notice';
 import { loadCommission, wsContext } from '../_data';
 import { money, money0 } from '../_ui';
+import { ltr } from '@/lib/i18n/config';
 import { recordPayout, voidPayout } from '../actions';
 import { getLocale, getT } from '@/lib/i18n/server';
 
@@ -103,7 +104,7 @@ export default async function CommissionsPage({ searchParams }: PageProps<'/app/
           <h2 className="font-bold">{t('Record a payout')}</h2>
           <ActionForm action={recordPayout} className="mt-3 grid gap-3 sm:grid-cols-3">
             <Field label={t('Rep')} htmlFor="pr">
-              <Select id="pr" name="rep_id" defaultValue={focus || rows[0].rep_id}>{rows.map((r) => <option key={r.rep_id} value={r.rep_id}>{r.name} {t('· owed')} {money(r.balance_cents)}</option>)}</Select>
+              <Select id="pr" name="rep_id" defaultValue={focus || rows[0].rep_id}>{rows.map((r) => <option key={r.rep_id} value={r.rep_id}>{r.name} {t('· owed')} {ltr(money(r.balance_cents))}</option>)}</Select>
             </Field>
             <Field label={t('Amount')} htmlFor="pa"><Input id="pa" name="amount" inputMode="decimal" className="num" required defaultValue={(() => { const r = rows.find((x) => x.rep_id === (focus || rows[0].rep_id)); return r && r.balance_cents > 0 ? centsToInput(r.balance_cents) : ''; })()} /></Field>
             <Field label={t('Paid on')} htmlFor="pd"><Input id="pd" name="paid_on" type="date" defaultValue={ctx.today} max={ctx.today} required /></Field>

@@ -7,3 +7,8 @@ export function hasMoreAtEnd(m: { scrollWidth: number; clientWidth: number; scro
   const remaining = m.scrollWidth - m.clientWidth - Math.abs(m.scrollLeft);
   return remaining > Math.max(1, m.padEnd);
 }
+
+// The start fade says "there are tabs behind you": only once the row has been scrolled past its start padding.
+export function hasMoreAtStart(m: { scrollLeft: number; padStart: number }): boolean {
+  return Math.abs(m.scrollLeft) > Math.max(1, m.padStart);
+}

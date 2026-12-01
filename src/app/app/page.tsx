@@ -241,7 +241,7 @@ export default async function OverviewPage({ searchParams }: PageProps<'/app'>) 
           </span>
           <span className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="num text-[22px] font-medium">{formatMoney(b.left)} <span className="text-sm text-muted">{t('left to pay')}</span></span>
-            <span className="text-sm text-muted">{formatMoney(b.paid)} {t('of')} {formatMoney(b.total)} {t('paid')}{b.budget !== null ? t(' · budget {v0}', { v0: formatMoney(b.budget) }) : ''}</span>
+            <span className="text-sm text-muted"><span className="num">{formatMoney(b.paid)}</span> {t('of')} <span className="num">{formatMoney(b.total)}</span> {t('paid')}{b.budget !== null ? t(' · budget {v0}', { v0: formatMoney(b.budget) }) : ''}</span>
           </span>
           <span role="img" aria-label={t('Paid {v0}, unpaid {v1}', { v0: formatMoney(b.paid), v1: formatMoney(b.left) })} className="relative flex h-2.5 rounded-md bg-soft">
             <span className="h-full rounded-s-md bg-paid" style={{ width: `${(b.paid / scale) * 100}%` }} />

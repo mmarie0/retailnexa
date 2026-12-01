@@ -94,7 +94,7 @@ export default async function UpkeepPage() {
           )}
           {x.history.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-sm font-semibold text-muted">{t('History')} · {tn(t, lang, x.history.length, '{n} time', '{n} times')}{x.spentCents ? ` · ${formatMoney(x.spentCents)}` : ''}</summary>
+              <summary className="cursor-pointer text-sm font-semibold text-muted">{t('History')} · {tn(t, lang, x.history.length, '{n} time', '{n} times')}{x.spentCents ? <> · <span className="num">{formatMoney(x.spentCents)}</span></> : ''}</summary>
               <ul className="mt-1 flex flex-col gap-1 text-sm">
                 {x.history.map((h) => (
                   <li key={h.id} className="flex flex-wrap items-center justify-between gap-2">
