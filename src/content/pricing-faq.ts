@@ -8,7 +8,7 @@ import { formatMoney, INCLUDED_STORES, PLAN_MONTHLY_CENTS, TRIAL_DAYS } from '@/
 export function pricingFaq(paymentsOpen: boolean): [question: string, answer: string][] {
   const always: [string, string][] = [
     ['Can I run retail and wholesale on one account?', `Yes. Choose both and they share one set of books and one team, for the same ${formatMoney(PLAN_MONTHLY_CENTS)} a month.`],
-    ['Do more stores cost more?', `No. The plan includes up to ${INCLUDED_STORES} store locations at no extra charge.`],
+    ['Do more stores cost more?', `No. With Retail (on its own or with Wholesale), the plan includes up to ${INCLUDED_STORES} store locations at no extra charge. Wholesale on its own doesn’t include store locations.`],
   ];
   if (!paymentsOpen) {
     return [

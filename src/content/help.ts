@@ -59,7 +59,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       'Open Settings → Locations and choose Add location. Pick store, warehouse or office and enter the address and time zone.',
       'Locations can be turned off but not deleted, so their history stays intact.',
-      `The plan includes up to ${INCLUDED_STORES} store locations at no extra charge.`,
+      `With Retail (on its own or with Wholesale), the plan includes up to ${INCLUDED_STORES} store locations at no extra charge. Wholesale on its own doesn’t include store locations.`,
     ],
   },
   {

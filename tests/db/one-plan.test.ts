@@ -1,6 +1,6 @@
 import type Stripe from 'stripe';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { as, sys, createUser, createOrg, expectDenied, closeDb, type TestUser } from './helpers';
+import { as, sys, createUser, createOrg, closeDb, type TestUser } from './helpers';
 import { subscriptionPayload } from '@/lib/billing/webhook';
 import { INCLUDED_STORES } from '@/lib/billing/plans';
 
@@ -32,7 +32,9 @@ describe('one $99.99 plan (#79)', () => {
     expect(s).toEqual({ products: ['retail'], extra_locations: INCLUDED_STORES - 1, price_ids: ['price_plan'] });
     for (let i = await activeStores(org); i < INCLUDED_STORES; i++) await addStore(org, `Store ${i + 1}`);
     expect(await activeStores(org)).toBe(INCLUDED_STORES);
-    await expectDenied(addStore(org, 'One too many'), new RegExp(`your plan includes ${INCLUDED_STORES} store location`));
+    // No "add locations on the billing page": one plan has no per-location option (#241 audit L2).
+    const err = await addStore(org, 'One too many').then(() => null, (e: Error) => e);
+    expect(err?.message).toBe(`your plan includes up to ${INCLUDED_STORES} store locations; turn off one you no longer use before adding another`);
   });
 
   it('Wholesale on the plan: wholesale product only; Both: both products', async () => {

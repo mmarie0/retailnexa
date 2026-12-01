@@ -69,7 +69,7 @@ describe('plan location limit (finding 2)', () => {
     const o = await createOrg(u, 'Limit Co', 'retail');
     await setSubscription(o, 'active', { products: ['retail'], extraLocations: 1 });
     await addStore(u, o, 'Second store');
-    await expectDenied(addStore(u, o, 'Third store'), /plan includes 2 store/);
+    await expectDenied(addStore(u, o, 'Third store'), /plan includes up to 2 store locations; turn off one you no longer use/);
     await as(u, `insert into public.locations (organization_id, name, kind) values ($1, 'Back warehouse', 'warehouse')`, [o]);
     await as(u, `update public.locations set is_active = false where organization_id = $1 and name = 'Second store'`, [o]);
     await addStore(u, o, 'Replacement store');

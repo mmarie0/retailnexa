@@ -100,4 +100,13 @@ describe('payments open or closed (#198)', () => {
     expect(pricingLead(true)).toContain(TRIAL_OFFER); // #79: 30 days free, then $99.99/month
     expect(pricingLead(true)).toMatch(/free trial is one per owner/);
   });
+  it('store-count answers say the stores come with Retail; Wholesale on its own has none (#241 audit L6)', () => {
+    for (const open of [true, false]) {
+      const faq = pricingFaq(open).find(([q]) => q === 'Do more stores cost more?')?.[1] ?? '';
+      expect(faq).toMatch(/With Retail .* Wholesale on its own doesn’t include store locations/);
+    }
+    const help = helpArticles(true).flatMap((a) => a.body).filter((b) => /store locations at no extra charge/.test(b));
+    expect(help.length).toBeGreaterThan(0);
+    for (const b of help) expect(b).toMatch(/^With Retail/);
+  });
 });
