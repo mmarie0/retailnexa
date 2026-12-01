@@ -2588,7 +2588,7 @@ export const AR: Dict = {
   'Your subscription will end at the close of the current period. Your records are kept.': 'سينتهي اشتراكك في نهاية الفترة الحالية. سجلاتك محفوظة.',
   'Your subscription will continue as normal.': 'سيستمر اشتراكك كالمعتاد.',
   'For stores: sales, bills, vendors, bank, staff schedules and payroll records, profit and bookkeeping.': 'للمتاجر: المبيعات والفواتير والموردون والبنك وجداول الموظفين وسجلات الرواتب والأرباح والمحاسبة.',
-  'For distributors: bookkeeping today; inventory, catalog, customer pricing, sales reps and ordering are coming soon.': 'للموزعين: المحاسبة متاحة اليوم؛ والمخزون والكتالوج وأسعار العملاء ومندوبو المبيعات والطلبات قادمة قريبًا.',
+  'For distributors: products and stock, customer pricing and credit, orders and invoicing, sales reps and commissions, and bookkeeping. A customer ordering portal is coming soon.': 'للموزعين: المنتجات والمخزون، وأسعار العملاء والائتمان، والطلبات والفواتير، ومندوبو المبيعات وعمولاتهم، والمحاسبة. بوابة طلبات لعملائك قادمة قريبًا.',
   // ---- From main: wholesale product import, photos and the #242 follow-up
   'Pick what the import should do.': 'اختر ما يجب أن يفعله الاستيراد.',
   'Tick the box to confirm existing products will be updated.': 'ضع علامة في المربع لتأكيد تحديث المنتجات الموجودة.',
