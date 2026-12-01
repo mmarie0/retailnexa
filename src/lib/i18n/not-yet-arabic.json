@@ -10,7 +10,6 @@
  "src/app/(marketing)/legal/privacy/page.tsx",
  "src/app/(marketing)/legal/terms/page.tsx",
  "src/app/(marketing)/page.tsx",
- "src/app/(marketing)/pricing/calculator.tsx",
  "src/app/(marketing)/pricing/page.tsx",
  "src/app/(marketing)/request-demo/page.tsx",
  "src/app/(marketing)/solutions/accounting/page.tsx",
