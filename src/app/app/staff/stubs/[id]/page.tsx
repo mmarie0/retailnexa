@@ -47,7 +47,7 @@ export default async function RunStubsPage({ params, searchParams }: PageProps<'
   return (
     <>
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
-        <Link href="/app/staff/stubs" className="font-semibold text-accent-strong">‹ {t('All pay runs')}</Link>
+        <Link href="/app/staff/stubs" className="font-semibold text-accent-strong"><span className="rtl-flip inline-block">‹</span> {t('All pay runs')}</Link>
         <PrintButton label={t('Print / save as PDF')} />
       </div>
       <nav aria-label={t('Filter')} className="no-print flex flex-wrap gap-1.5">

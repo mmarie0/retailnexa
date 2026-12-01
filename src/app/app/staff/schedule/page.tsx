@@ -76,7 +76,7 @@ export default async function SchedulePage({ searchParams }: PageProps<'/app/sta
                     const weekOff = s.idx.get(`${e.id}|${d}`)?.off;
                     return (
                       <td key={d} className={cx('px-2 py-2.5', p?.fromWeek && 'font-semibold text-accent-strong')}>
-                        {p ? <>{t12(p.in)}–{t12(p.out)}{p.actIn && p.actOut && <span className="block text-xs text-muted">{t('in {v0}', { v0: `${t12(p.actIn)}–${t12(p.actOut)}` })}</span>}</> : <span className="text-muted">{weekOff ? t('Off') : '—'}</span>}
+                        {p ? <>{t12(p.in, lang)}–{t12(p.out, lang)}{p.actIn && p.actOut && <span className="block text-xs text-muted">{t('in {v0}', { v0: `${t12(p.actIn, lang)}–${t12(p.actOut, lang)}` })}</span>}</> : <span className="text-muted">{weekOff ? t('Off') : '—'}</span>}
                       </td>
                     );
                   })}
