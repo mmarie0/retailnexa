@@ -62,9 +62,9 @@ export default async function ChecksPage({ searchParams }: PageProps<'/app/bank/
         <Stat label={t('Over 14 days')} value={String(outstanding.filter((c) => c.stale).length)} tone={outstanding.some((c) => c.stale) ? 'late' : undefined} sub={t('Check with the payee or the bank')} />
       </div>
       <nav aria-label={t('Month')} className="flex items-center justify-between gap-2">
-        <Link href={qs({ m: ymAdd(ym, -1) })} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">‹</Link>
+        <Link href={qs({ m: ymAdd(ym, -1) })} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">‹</span></Link>
         <h2 className="text-[20px] font-bold tracking-tight">{label(ym)}</h2>
-        {ym < today.slice(0, 7) ? <Link href={qs({ m: ymAdd(ym, 1) })} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">›</Link> : <span className="size-10" />}
+        {ym < today.slice(0, 7) ? <Link href={qs({ m: ymAdd(ym, 1) })} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">›</span></Link> : <span className="size-10" />}
       </nav>
 
       <Card className="p-3">

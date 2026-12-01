@@ -10,7 +10,7 @@ export function builderData(customers: Customer[], tiers: Tier[], items: Item[],
     taxExempt: c.tax_exempt, terms: c.terms, warnings: warn(c),
   }));
   const bi: BuilderItem[] = items.filter((i) => i.is_active).map((i) => ({
-    id: i.id, name: i.name, sku: i.sku, brand: i.brand, category: i.category, subcategory: i.subcategory, price: i.price_cents, free: freeOf(i.id), casePack: i.case_pack,
+    id: i.id, name: i.name, sku: i.sku, upc: i.upc, brand: i.brand, category: i.category, subcategory: i.subcategory, price: i.price_cents, free: freeOf(i.id), casePack: i.case_pack,
     sort: i.sort_order, sold: extra.sold?.get(i.id) ?? 0, image: extra.images?.get(i.id) ?? null,
   }));
   return { bc, bi };

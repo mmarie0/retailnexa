@@ -35,6 +35,10 @@ export const SHIPPED_PLAN_FEATURES = new Set([
   'Monthly sales report and sales history',
   'Staff schedules, payroll records and labor %',
   'Profit by month, partners and year-end report',
+  'Products, stock adjustments and reorder alerts',
+  'Customer price tiers, payment terms and credit limits',
+  'Orders and quotes with case packs, pick lists and invoicing',
+  'Sales rep logins and commissions',
 ]);
 
 export const PLANS: Record<ProductKey, PlanDef> = {
@@ -61,16 +65,18 @@ export const PLANS: Record<ProductKey, PlanDef> = {
     name: 'Wholesale',
     monthlyCents: 14999,
     extraLocationCents: null,
-    summary: 'For distributors: bookkeeping today; inventory, catalog, customer pricing, sales reps and ordering are coming soon.',
+    summary: 'For distributors: products and stock, customer pricing and credit, orders and invoicing, sales reps and commissions, and bookkeeping. A customer ordering portal is coming soon.',
     includes: [
       'One warehouse location included',
-      'Inventory, labels and stock counts (coming soon)',
-      'Vendor price-increase alerts (coming soon)',
-      'Customer pricing tiers and credit terms (coming soon)',
-      'Sales rep logins and commissions (coming soon)',
-      'Branded ordering portal with case packs (coming soon)',
-      'Picking, packing, invoicing and returns (coming soon)',
+      'Products, stock adjustments and reorder alerts',
+      'Customer price tiers, payment terms and credit limits',
+      'Orders and quotes with case packs, pick lists and invoicing',
+      'Sales rep logins and commissions',
       'Double-entry bookkeeping and reports',
+      'Barcode labels (coming soon)',
+      'Vendor price-increase alerts (coming soon)',
+      'Branded ordering portal for your customers (coming soon)',
+      'Packing, partial shipments and returns (coming soon)',
     ],
   },
 };
@@ -135,6 +141,13 @@ export function productsFromPrices(items: { priceId: string; quantity: number }[
   return { products: [...products].sort(), extraLocations };
 }
 
+/**
+ * $1,234.56. A negative amount starts with an invisible left-to-right mark
+ * (U+200E) so it reads -$12.00, not $12.00-, in Arabic (right-to-left) text
+ * (#244 audit Low). Positive amounts are unchanged, so prices used in copy
+ * and as translation keys stay the same. Display only: never parse this back.
+ */
 export function formatMoney(cents: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+  const s = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+  return cents < 0 ? `\u200e${s}` : s;
 }

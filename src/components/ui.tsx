@@ -98,10 +98,12 @@ export function PageHeader({ title, description, actions }: { title: string; des
   );
 }
 
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+/** `heading`: the title is the page's h1 (error and not-found pages have no other heading). */
+export function EmptyState({ title, children, action, heading = false }: { title: string; children?: ReactNode; action?: ReactNode; heading?: boolean }) {
+  const Title = heading ? 'h1' : 'p';
   return (
     <div className="flex flex-col items-center gap-2.5 rounded-[18px] bg-card px-4 py-[22px] text-center text-muted shadow-[var(--shadow-card)]">
-      <p className="text-[17px] font-bold text-ink">{title}</p>
+      <Title className="text-[17px] font-bold text-ink">{title}</Title>
       {children && <div className="mx-auto max-w-md">{children}</div>}
       {action && <div className="mt-1">{action}</div>}
     </div>
@@ -138,5 +140,5 @@ export function Block({ tone = 'blue', className, ...rest }: ComponentProps<'div
 
 /** Small uppercase label used above numbers and sections. */
 export function Eyebrow({ className, ...rest }: ComponentProps<'span'>) {
-  return <span className={cx('text-[11px] font-semibold uppercase tracking-[.08em] text-muted', className)} {...rest} />;
+  return <span className={cx('text-[11px] font-semibold uppercase tracking-[.08em] text-muted rtl:normal-case rtl:tracking-normal', className)} {...rest} />;
 }

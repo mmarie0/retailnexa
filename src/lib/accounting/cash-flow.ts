@@ -13,7 +13,8 @@
 import type { AccountType } from './statements';
 
 export interface BalanceRow { id: string; code: string; name: string; type: AccountType; role: string | null; balance: number }
-export interface FlowLine { id: string; label: string; amount: number }
+/** `move` and `account` let a page rebuild a working-capital label in another language (#221). */
+export interface FlowLine { id: string; label: string; amount: number; move?: 'Increase' | 'Decrease'; account?: string }
 export interface CashFlow {
   netIncome: number;
   operating: FlowLine[]; operatingTotal: number;
@@ -36,6 +37,7 @@ export function cashFlow(start: BalanceRow[], end: BalanceRow[]): CashFlow {
   const netIncome = -delta.filter((r) => r.type === 'revenue' || r.type === 'expense').reduce((a, r) => a + r.change, 0);
 
   const line = (r: (typeof delta)[number], label: string): FlowLine => ({ id: r.id, label, amount: -r.change });
+  const wc = (r: (typeof delta)[number], move: 'Increase' | 'Decrease'): FlowLine => ({ ...line(r, `${move} in ${r.name.toLowerCase()}`), move, account: r.name });
   const operating: FlowLine[] = [{ id: 'net-income', label: 'Net income', amount: netIncome }];
   const investing: FlowLine[] = [];
   const financing: FlowLine[] = [];
@@ -45,10 +47,10 @@ export function cashFlow(start: BalanceRow[], end: BalanceRow[]): CashFlow {
     if (r.role && CASH.has(r.role)) continue;
     // A debit-normal increase in an asset uses cash; an increase in a liability/equity (more negative) provides it.
     if (r.type === 'asset') {
-      if (r.role && WORKING_CAPITAL_ASSETS.has(r.role)) operating.push(line(r, `${r.change > 0 ? 'Increase' : 'Decrease'} in ${r.name.toLowerCase()}`));
+      if (r.role && WORKING_CAPITAL_ASSETS.has(r.role)) operating.push(wc(r, r.change > 0 ? 'Increase' : 'Decrease'));
       else investing.push(line(r, r.name));
     } else if (r.type === 'liability') {
-      if (!r.role || WORKING_CAPITAL_LIABILITIES.has(r.role)) operating.push(line(r, `${r.change < 0 ? 'Increase' : 'Decrease'} in ${r.name.toLowerCase()}`));
+      if (!r.role || WORKING_CAPITAL_LIABILITIES.has(r.role)) operating.push(wc(r, r.change < 0 ? 'Increase' : 'Decrease'));
       else financing.push(line(r, r.name));
     } else if (r.type === 'equity') {
       // Retained earnings moves only at year-end close, which is already inside net income history.

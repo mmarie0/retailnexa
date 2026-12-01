@@ -102,12 +102,12 @@ export function DueView({ ym, curYm, today, K, F, bills, templates, vendorName, 
     <>
       {/* Month bar */}
       <nav aria-label={t('Month')} className="flex items-center justify-between gap-2">
-        <Link href={href({ m: ymAdd(ym, -1) })} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">‹</Link>
+        <Link href={href({ m: ymAdd(ym, -1) })} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">‹</span></Link>
         <div className="text-center">
           <h1 className="text-[22px] font-bold tracking-tight">{ymLabel(ym)}</h1>
           {ym !== curYm && <Link href={href({ m: curYm })} className="text-sm font-semibold text-accent-strong">{t('Back to this month')}</Link>}
         </div>
-        <Link href={href({ m: ymAdd(ym, 1) })} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">›</Link>
+        <Link href={href({ m: ymAdd(ym, 1) })} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">›</span></Link>
       </nav>
 
       {/* Orders / Bills */}
@@ -175,7 +175,7 @@ export function DueView({ ym, curYm, today, K, F, bills, templates, vendorName, 
       <Card>
         <details>
           <summary className="flex cursor-pointer list-none flex-col gap-1">
-            <span className="flex items-center justify-between gap-2"><Eyebrow>{t('{v0} 1–15 · all expenses', { v0: monLabel(nx) })}</Eyebrow><span className="text-sm text-muted">{tn(t, lang, f15.length, '1 item', '{n} items')} ›</span></span>
+            <span className="flex items-center justify-between gap-2"><Eyebrow>{t('{v0} 1–15 · all expenses', { v0: monLabel(nx) })}</Eyebrow><span className="text-sm text-muted">{tn(t, lang, f15.length, '1 item', '{n} items')} <span className="rtl-flip inline-block">›</span></span></span>
             <span className="flex flex-wrap items-baseline gap-x-3"><b className="num text-xl">{formatMoney(f15t.total)}</b><span className="text-sm text-muted">{f15t.left < f15t.total ? `${t('{v0} still to pay', { v0: formatMoney(f15t.left) })} · ` : ''}{tn(t, lang, f15orders, '1 order', '{n} orders')}, {tn(t, lang, f15.length - f15orders, '1 bill', '{n} bills')}</span></span>
           </summary>
           {f15.length ? (
