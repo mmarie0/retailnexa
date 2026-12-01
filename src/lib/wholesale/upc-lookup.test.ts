@@ -83,6 +83,22 @@ describe('fetchPhoto', () => {
     await expect(fetchPhoto('https://cdn.shop.com/1', (async () => img('text/html')) as unknown as typeof fetch, pub)).rejects.toThrow(/JPEG, PNG or WebP/);
     await expect(fetchPhoto('https://cdn.shop.com/1', (async () => img('image/png', 3 * 1024 * 1024 + 1)) as unknown as typeof fetch, pub)).rejects.toThrow(/3 MB/);
   });
+  it('a body that breaks off or times out mid-download is a photo error, not a crash (#243)', async () => {
+    const broken = () => {
+      let sent = false;
+      const body = new ReadableStream<Uint8Array>({
+        pull(c) { if (!sent) { sent = true; c.enqueue(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])); } else c.error(new Error('aborted')); },
+      });
+      return new Response(body, { status: 200, headers: { 'content-type': 'image/jpeg' } });
+    };
+    const err = await fetchPhoto('https://cdn.shop.com/1', (async () => broken()) as unknown as typeof fetch, pub).catch((e) => e);
+    expect(err).toBeInstanceOf(PhotoFetchError);
+    expect(err.message).toMatch(/didn’t load/);
+    const timeout = () => new Response(new ReadableStream<Uint8Array>({
+      pull(c) { c.error(new DOMException('The operation was aborted due to timeout', 'TimeoutError')); },
+    }), { status: 200, headers: { 'content-type': 'image/png' } });
+    await expect(fetchPhoto('https://cdn.shop.com/1', (async () => timeout()) as unknown as typeof fetch, pub)).rejects.toBeInstanceOf(PhotoFetchError);
+  });
   it('trusts the first bytes, not the Content-Type (#238 L2)', async () => {
     await expect(fetchPhoto('https://cdn.shop.com/1', (async () => img('image/png', 10, {}, [0x3c, 0x73, 0x76, 0x67])) as unknown as typeof fetch, pub)).rejects.toThrow(/JPEG, PNG or WebP/);
     const r = await fetchPhoto('https://cdn.shop.com/1', (async () => img('image/jpeg', 10, {}, PNG)) as unknown as typeof fetch, pub);

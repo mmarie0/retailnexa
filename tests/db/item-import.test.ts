@@ -123,17 +123,53 @@ describe('photo suggestions', () => {
   let bw: string;
   beforeAll(async () => { bw = (await item(`lower(sku) = 'ss-bw10'`, [])).id; });
 
-  it('catalog managers store https suggestions; nobody else can', async () => {
-    await expectDenied(as(rep, `select public.save_image_suggestions($1, $2, $3)`, [org, bw, ['https://cdn.example.com/a.jpg']]));
-    await expectDenied(as(outsider, `select public.save_image_suggestions($1, $2, $3)`, [other, bw, ['https://cdn.example.com/a.jpg']]), /not found|permission/);
-    await expectDenied(as(owner, `select public.save_image_suggestions($1, $2, $3)`, [org, bw, ['http://cdn.example.com/a.jpg']]), /https/);
-    await expectDenied(as(owner, `select public.save_image_suggestions($1, $2, $3)`, [org, bw, ['https://x.com/"onerror']]), /https/);
-    await expectDenied(as(owner, `select public.save_image_suggestions($1, $2, $3)`, [org, bw, Array(7).fill('https://a.com/x.jpg')]), /at most 6/);
-    await as(mgr, `select public.save_image_suggestions($1, $2, $3)`, [org, bw, ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg']]);
+  const service = { kind: 'service' as const };
+  const record = (upc: string, urls: string[]) => as(service, `select public.record_upc_lookup($1, $2)`, [upc, urls]);
+
+  it('only the server records lookups; users can neither write nor read them (#242 L1)', async () => {
+    for (const u of [owner, mgr, rep, outsider]) {
+      await expectDenied(as(u, `select public.record_upc_lookup($1, $2)`, ['066019100104', ['https://evil.example/x.jpg']]));
+      await expectDenied(as(u, `select * from public.get_upc_lookup($1)`, ['066019100104']));
+      await expectDenied(as(u, `select * from private.upc_lookups`));
+    }
+    await expectDenied(as({ kind: 'anon' }, `select public.record_upc_lookup($1, $2)`, ['066019100104', []]));
+    // The old form that took URLs from the caller is gone.
+    await expect(as(owner, `select public.save_image_suggestions($1, $2, $3)`, [org, bw, ['https://any.example/x.jpg']])).rejects.toThrow(/does not exist/);
+    await expect(record('066019100104', ['http://cdn.example.com/a.jpg'])).rejects.toThrow(/https/);
+    await expect(record('066019100104', ['https://x.com/"onerror'])).rejects.toThrow(/https/);
+    await expect(record('066019100104', Array(7).fill('https://a.com/x.jpg'))).rejects.toThrow(/at most 6/);
+    await expect(record('no digits', [])).rejects.toThrow(/needs digits/);
+  });
+
+  it('catalog managers copy the server’s lookup for the item’s own barcode; nobody else can', async () => {
+    await expectDenied(as(owner, `select public.save_image_suggestions($1, $2)`, [org, bw]), /not been looked up/);
+    await record('0 66019 10010 4', ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg']);
+    const [hit] = await as<{ urls: string[]; age_seconds: string }>(service, `select * from public.get_upc_lookup($1)`, ['066019100104']);
+    expect(hit.urls).toHaveLength(2);
+    expect(Number(hit.age_seconds)).toBeLessThan(60);
+    await expectDenied(as(rep, `select public.save_image_suggestions($1, $2)`, [org, bw]));
+    await expectDenied(as(outsider, `select public.save_image_suggestions($1, $2)`, [other, bw]), /not found|permission/);
+    await as(mgr, `select public.save_image_suggestions($1, $2)`, [org, bw]);
     const r = (await as<{ image_review: string; image_suggestions: string[] }>(owner, `select image_review, image_suggestions from public.items where id = $1`, [bw]))[0];
     expect(r).toEqual({ image_review: 'ready', image_suggestions: ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg'] });
-    await as(owner, `select public.save_image_suggestions($1, $2, $3)`, [org, braid, []]);
+    // Same barcode in EAN-13 form; an empty lookup means "no photo found".
+    await record('0077120300031', []);
+    await as(owner, `select public.save_image_suggestions($1, $2)`, [org, braid]);
     expect((await item('id = $2', [braid])).image_review).toBe('none');
+  });
+
+  it('a barcode with no usable digits is marked "no photo found", so the search moves on (#245 blocker)', async () => {
+    const ids: string[] = [];
+    for (const upc of ['N/A', '000000', '-']) {
+      ids.push((await as<{ r: string }>(owner, `select public.save_item($1, null, $2::jsonb) as r`, [org, j({ name: `No barcode ${upc}`, upc })]))[0].r);
+    }
+    await sys(`update public.items set image_review = 'pending' where id = any($1::uuid[])`, [ids]);
+    for (const id of ids) await as(mgr, `select public.save_image_suggestions($1, $2)`, [org, id]);
+    const rows = await sys<{ image_review: string; image_suggestions: string[] | null }>(`select image_review, image_suggestions from public.items where id = any($1::uuid[])`, [ids]);
+    expect(rows).toEqual(ids.map(() => ({ image_review: 'none', image_suggestions: null })));
+    // Still only for catalog managers of that business.
+    await expectDenied(as(rep, `select public.save_image_suggestions($1, $2)`, [org, ids[0]]));
+    await expectDenied(as(outsider, `select public.save_image_suggestions($1, $2)`, [other, ids[0]]), /not found|permission/);
   });
 
   it('skip and search again', async () => {

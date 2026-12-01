@@ -167,7 +167,9 @@ export async function fetchPhoto(raw: string, f: Fetch = pinnedFetch, resolve: (
     if (!TYPES[type]) throw new PhotoFetchError('That link isn’t a JPEG, PNG or WebP photo.');
     const len = Number(res.headers.get('content-length') ?? 0);
     if (len > MAX_PHOTO_BYTES) throw new PhotoFetchError('That photo is over 3 MB.');
-    const bytes = await readCapped(res, MAX_PHOTO_BYTES);
+    let bytes: Uint8Array | null;
+    // A timeout or a dropped connection while the body arrives is a failed download, not a crash (#243).
+    try { bytes = await readCapped(res, MAX_PHOTO_BYTES); } catch { throw new PhotoFetchError('That photo didn’t load. Try another one.'); }
     if (!bytes) throw new PhotoFetchError('That photo is over 3 MB.');
     const real = sniffImage(bytes);
     if (!real) throw new PhotoFetchError('That link isn’t a JPEG, PNG or WebP photo.');

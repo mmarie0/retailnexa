@@ -13,7 +13,9 @@ import { parseCsv } from '@/lib/sales/csv';
 import { readXlsxLite } from '@/lib/import/xlsx-lite';
 import { ImportFileError, parseItemSheet, toRpcRow } from '@/lib/wholesale/item-import';
 import { PhotoFetchError, fetchPhoto, lookupUpc } from '@/lib/wholesale/upc-lookup';
-import { LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
+import { LOOKUPS_PER_BUSINESS_PER_DAY, LOOKUPS_PER_DAY, LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
+import { findPhotos } from '@/lib/wholesale/photo-lookup';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/request';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
@@ -609,13 +611,15 @@ export async function importItems(_p: ImportResult, form: FormData): Promise<Imp
   } catch (e) { return failFrom(e); }
 }
 
-export interface PhotoLookupState extends ActionState { looked?: number; found?: number; left?: number; limit?: boolean; retryAt?: number; wait?: number }
+export interface PhotoLookupState extends ActionState { looked?: number; found?: number; left?: number; limit?: boolean; retryAt?: number; wait?: number; cached?: boolean }
 
 /**
  * Looks up the next product waiting for a photo search: one per call. The page
- * calls this at most every 12 seconds (see lookup-pace.ts), and the server
- * refuses more than 5 a minute per business, because UPCitemdb's free plan
- * allows 6 a minute and 100 a day.
+ * calls this at most every 12 seconds (see lookup-pace.ts). Calls that reach
+ * UPCitemdb are paced at 5 a minute per business and 5 a minute and 100 a day
+ * for the whole app, because the free plan's 6/min and 100/day are per server
+ * address. Results are recorded by barcode with the server key (photo-lookup.ts)
+ * and the business copies them with its own session.
  */
 export async function lookupPhotos(): Promise<PhotoLookupState> {
   const t = await getT();
@@ -624,27 +628,48 @@ export async function lookupPhotos(): Promise<PhotoLookupState> {
     const sb = await getSupabase();
     const pendingLeft = async () => (await sb.from('items').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('image_review', 'pending')
       .is('image_path', null).not('upc', 'is', null)).count ?? 0;
-    if (!(await rateLimit(`upc-lookup:org:${ctx.org.id}`, LOOKUPS_PER_MINUTE, 60))) {
-      return { ok: true, message: null, looked: 0, found: 0, left: await pendingLeft(), wait: 15 };
-    }
     const { data, error } = await sb.from('items').select('id, upc').eq('organization_id', ctx.org.id).eq('image_review', 'pending')
       .is('image_path', null).not('upc', 'is', null).order('created_at').limit(1);
     if (error) throw error;
-    let looked = 0, found = 0, limit = false, retryAt: number | undefined;
     const it = data?.[0];
-    if (it) {
-      const res = await lookupUpc(it.upc!);
-      if (res.status === 'limit') { limit = true; retryAt = res.retryAt; }
-      else if (res.status !== 'error') { // an error leaves it pending, tried again next time
-        const { error: e2 } = await sb.rpc('save_image_suggestions', { p_org: ctx.org.id, p_item: it.id, p_urls: res.status === 'found' ? res.images : [] });
-        if (e2) throw e2;
-        looked = 1; if (res.status === 'found') found = 1;
-      }
+    if (!it) return { ...ok(t('Looked up {v0} products.', { v0: 0 })), looked: 0, found: 0, left: 0 };
+
+    // Server key only for the barcode record (public catalogue data, no business id); see SECURITY_RULES.md.
+    const admin = createAdminClient();
+    const res = await findPhotos(it.upc!, {
+      cached: async (upc) => {
+        const { data: rows, error: e } = await admin.rpc('get_upc_lookup', { p_upc: upc });
+        if (e) throw e;
+        const row = (rows as { urls: string[]; age_seconds: number }[] | null)?.[0];
+        return row ? { urls: row.urls ?? [], ageSeconds: Number(row.age_seconds) } : null;
+      },
+      record: async (upc, urls) => {
+        const { error: e } = await admin.rpc('record_upc_lookup', { p_upc: upc, p_urls: urls });
+        if (e) throw e;
+      },
+      gate: async () => {
+        if (!(await rateLimit(`upc-lookup:org:${ctx.org.id}`, LOOKUPS_PER_MINUTE, 60))) return { ok: false, wait: 15 };
+        if (!(await rateLimit('upc-lookup:global', LOOKUPS_PER_MINUTE, 60))) return { ok: false, wait: 15 };
+        // Day counters last, so they count only calls that go ahead: a fair share per business, then the app-wide quota.
+        if (!(await rateLimit(`upc-lookup:org-day:${ctx.org.id}`, LOOKUPS_PER_BUSINESS_PER_DAY, 86_400))) return { ok: false, daily: true };
+        if (!(await rateLimit('upc-lookup:global-day', LOOKUPS_PER_DAY, 86_400))) return { ok: false, daily: true };
+        return { ok: true };
+      },
+      lookup: (upc) => lookupUpc(upc),
+    });
+    if (res.status === 'wait') return { ok: true, message: null, looked: 0, found: 0, left: await pendingLeft(), wait: res.wait };
+    if (res.status === 'limit') {
+      return { ...fail(t('The free photo lookup has reached its limit for now. Try again later, or upload photos yourself.')), looked: 0, found: 0, left: await pendingLeft(), limit: true, retryAt: res.retryAt };
     }
-    const left = await pendingLeft();
-    if (looked) done();
-    if (limit) return { ...fail(t('The free photo lookup has reached its limit for now. Try again later, or upload photos yourself.')), looked, found, left, limit, retryAt };
-    return { ...ok(t('Looked up {v0} products.', { v0: looked })), looked, found, left };
+    let looked = 0, found = 0;
+    // "unusable": no digits to look up; the save marks it "no photo found" and the queue moves on.
+    if (res.status === 'recorded' || res.status === 'unusable') { // an error leaves it pending, tried again next time
+      const { error: e2 } = await sb.rpc('save_image_suggestions', { p_org: ctx.org.id, p_item: it.id });
+      if (e2) throw e2;
+      looked = 1; if (res.status === 'recorded' && res.found) found = 1;
+      done();
+    }
+    return { ...ok(t('Looked up {v0} products.', { v0: looked })), looked, found, left: await pendingLeft(), cached: res.status === 'unusable' || (res.status === 'recorded' && res.cached) };
   } catch (e) { return failFrom(e); }
 }
 
