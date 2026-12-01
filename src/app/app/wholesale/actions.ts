@@ -10,8 +10,8 @@ import { ADJUST_REASONS } from '@/lib/wholesale/ledger';
 import { getT } from '@/lib/i18n/server';
 import { randomUUID } from 'node:crypto';
 import { parseCsv } from '@/lib/sales/csv';
-import { ItemXlsxTooLarge, readItemXlsx } from '@/lib/import/item-xlsx';
-import { ImportFileError, parseItemSheet, toRpcRow } from '@/lib/wholesale/item-import';
+import { ItemXlsxTooLarge, ItemXlsxTooManyRows, readItemXlsx } from '@/lib/import/item-xlsx';
+import { ImportFileError, MAX_IMPORT_ROWS, parseItemSheet, toRpcRow } from '@/lib/wholesale/item-import';
 import { PhotoFetchError, fetchPhoto, lookupUpc } from '@/lib/wholesale/upc-lookup';
 import { LOOKUPS_PER_BUSINESS_PER_DAY, LOOKUPS_PER_DAY, LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
 import { findPhotos } from '@/lib/wholesale/photo-lookup';
@@ -591,6 +591,7 @@ export async function importItems(_p: ImportResult, form: FormData): Promise<Imp
       }
     } catch (e) {
       if (e instanceof ItemXlsxTooLarge) return fail(t('That workbook unpacks to more than 20 MB. Split it or save it as CSV.'));
+      if (e instanceof ItemXlsxTooManyRows) return fail(t('This sheet has more than {v0} rows. Import up to {v1} products at a time.', { v0: e.maxRows.toLocaleString('en-US'), v1: MAX_IMPORT_ROWS.toLocaleString('en-US') }));
       return fail(t('That file couldn’t be read. Save it again as an Excel Workbook (.xlsx) and retry.'));
     }
     let parsed;

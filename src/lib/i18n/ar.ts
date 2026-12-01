@@ -2712,6 +2712,7 @@ export const AR: Dict = {
   'No product with UPC {v0}.': 'لا يوجد منتج برمز UPC ‏{v0}.',
   'Search or scan a UPC': 'ابحث أو امسح رمز UPC',
   'Couldn’t find the column headings. The first row should name the columns, like UPC, Name, Cost, Price, Item number, Vendor, Brand.': 'تعذّر العثور على عناوين الأعمدة. يجب أن يسمّي الصف الأول الأعمدة، مثل UPC والاسم والتكلفة والسعر ورقم الصنف والمورّد والعلامة التجارية.',
+  'This sheet has more than {v0} rows. Import up to {v1} products at a time.': 'تحتوي هذه الورقة على أكثر من {v0} صف. استورد حتى {v1} منتج في كل مرة.',
   'This file has {v0} products. Import up to {v1} at a time.': 'يحتوي هذا الملف على {v0} منتج. استورد حتى {v1} في كل مرة.',
   'Cost “{v0}” isn’t an amount': 'التكلفة «{v0}» ليست مبلغًا',
   'Price “{v0}” isn’t an amount': 'السعر «{v0}» ليس مبلغًا',
