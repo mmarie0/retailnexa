@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { makeT } from './config';
+import { plainT } from './testing';
 import { PLANS } from '@/lib/billing/plans';
 import { CHECKOUT_MSG, INVOICE_STATUS, STATUS } from '@/app/app/billing/page';
 
@@ -19,7 +20,7 @@ describe('Billing in Arabic (#221)', () => {
     expect(msgs.filter((k) => !(k in AR))).toEqual([]);
   });
   it('the trial wording says the same thing in Arabic: $0 today, first payment when the trial ends', () => {
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     expect(t('You pay $0 today. Your first payment is taken when your {v0}-day trial ends unless you cancel first.', { v0: 7 })).toContain('7');
     expect(AR['Payments aren’t connected yet, so plans and free trials can’t be started here, and nothing is charged.']).toMatch(/لا يُخصم/);
   });

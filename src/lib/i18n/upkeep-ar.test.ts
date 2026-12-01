@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { makeT } from './config';
+import { plainT } from './testing';
 import { EVERY_LABELS, EVERY_N, TEMPLATES, everyText } from '@/lib/upkeep';
 import { PILL, UNITS } from '@/app/app/upkeep/page';
 
 describe('Upkeep in Arabic (#221)', () => {
-  const t = makeT(AR);
+  const t = plainT(makeT(AR));
   it('suggested tasks, their areas, statuses, units and "every" labels have Arabic', () => {
     const keys = [...TEMPLATES.flatMap((x) => [x.name, x.area]), ...Object.values(PILL).map(([, l]) => l), ...Object.values(UNITS), ...EVERY_LABELS];
     expect(keys.filter((k) => !(k in AR))).toEqual([]);

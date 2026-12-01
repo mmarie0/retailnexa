@@ -146,6 +146,11 @@ body:has(main [data-fab-hide], main details[open] form, main form :focus, main #
    uses it; :lang(ar) body covers anything portaled to <body> once <html lang> is set after load (#216). */
 [lang='ar'], :lang(ar) body { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, var(--font-sans, system-ui), sans-serif; }
 [dir='rtl'] .rtl-flip { transform: scaleX(-1); }
+/* An amount shown inline after Arabic words (<b class="num">$12.50</b>) reads $12.50, not 12.50$: isolate it from the
+   words around it. Blocks (table cells, flex rows) already isolate their text, so this only changes inline .num; it
+   doesn't change direction, so alignment and flex order stay right-to-left. Negatives also need formatMoney's leading
+   left-to-right mark (#244 audit Low; QA on #244). */
+[dir='rtl'] .num { unicode-bidi: isolate; }
 
 /* Tab pills (Profit, Bank, Accounting, Bill status): one row that scrolls sideways on narrow phones
    instead of wrapping a label inside its pill (QA Lows on #234 and #236). */

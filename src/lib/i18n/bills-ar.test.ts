@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { makeT } from './config';
+import { plainT } from './testing';
 import { DESC } from '@/app/app/bills/more/page';
 import { visibleMore } from '@/app/app/nav';
 import { FREQS } from '@/app/app/bills/reps/page';
@@ -82,7 +83,7 @@ describe('Bills in Arabic (#221 batch 2)', () => {
       ...[...src.matchAll(/\? '([A-Z][^']+)' : '([A-Z][^']+)'/g)].flatMap((m) => [m[1], m[2]])];
     expect(fromAction).toEqual(expect.arrayContaining(['Balance added.', 'Payment recorded.', 'Must add up to the amount', 'After the date', 'Who is it with?']));
     expect(fromAction.filter((k) => !(k in AR))).toEqual([]);
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     expect(parseLinesAr('just words', (x) => Number(x) || null, t).error).toBe('السطر 1: اكتب الوصف ثم المبلغ (مثل «باروكات 120.00»).');
     expect(parseLinesAr(Array(51).fill('Wigs 1').join('\n'), (x) => Number(x) || null, t).error).toBe(AR['Up to 50 lines.']);
   });
@@ -99,7 +100,7 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     expect(keys.filter((k) => !(k in AR))).toEqual([]);
   });
   it('bank: a row error with a value keeps the value and translates the words', () => {
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     expect(rowError(t, '“13/45/2026” is not a date')).toBe('«13/45/2026» ليس تاريخًا');
     expect(rowError(t, 'amount is zero')).toBe(AR['amount is zero']);
   });
@@ -133,7 +134,7 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     expect(AR['Bill']).toBe('فاتورة');
   });
   it('vendor messages and payment terms are Arabic (#232 audit Lows)', () => {
-    const t = makeT(AR), net = (n: number) => tn(t, 'ar', n, 'Net {n}', 'Net {n}');
+    const t = plainT(makeT(AR)), net = (n: number) => tn(t, 'ar', n, 'Net {n}', 'Net {n}');
     expect([net(0), net(1), net(7), net(30)]).toEqual(['الدفع خلال 0 يوم', 'الدفع خلال يوم واحد', 'الدفع خلال 7 أيام', 'الدفع خلال 30 يومًا']);
     expect(tn(makeT(null), 'en', 30, 'Net {n}', 'Net {n}')).toBe('Net 30');
     expect('You already have a vendor with that name.' in AR && 'Added {v0}.' in AR).toBe(true);
@@ -166,7 +167,7 @@ describe('Bills in Arabic (#221 batch 2)', () => {
     }
   });
   it('Profit: Calculator amounts stay in one LTR piece inside Arabic text, and the Report picker has a clear label (QA Lows on #236)', () => {
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     expect(t('You’re {v0} short of what’s set aside.', { v0: ltr('$0.00') })).toContain('\u2066$0.00\u2069');
     const calc = fs.readFileSync('src/app/app/profit/calculator/page.tsx', 'utf8');
     expect(calc).toContain('v1: ltr(formatMoney(nextMonthEarlyBills))');
