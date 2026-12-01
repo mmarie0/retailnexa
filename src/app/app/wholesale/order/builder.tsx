@@ -292,7 +292,7 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
 
       {lines.length > 0 && (
         <a href="#review" className="fixed inset-x-4 bottom-[calc(84px+env(safe-area-inset-bottom,0px))] z-30 mx-auto flex max-w-[560px] items-center justify-between rounded-full bg-accent px-5 py-3 font-semibold text-on-accent shadow-[0_10px_24px_rgba(91,127,245,.45)]">
-          <span>{t('{n} lines', { n: lines.length })} · <span className="num">{formatMoney(totals.total)}</span></span><span>{t('Review')} {noun} <span className="rtl-flip inline-block">›</span></span>
+          <span>{t('{n} lines', { n: lines.length })} · <span className="num">{formatMoney(totals.total)}</span></span><span>{t('Review')} {noun} <span className="inline-block">›</span></span>
         </a>
       )}
     </form>

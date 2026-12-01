@@ -52,9 +52,9 @@ export default async function CategoriesPage({ searchParams }: PageProps<'/app/s
   return (
     <>
       <nav aria-label={t('Month')} className="flex items-center justify-between gap-2">
-        <Link href={`/app/sales/categories?m=${prev}`} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">‹</span></Link>
+        <Link href={`/app/sales/categories?m=${prev}`} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="inline-block">‹</span></Link>
         <h1 className="text-[22px] font-bold tracking-tight">{label(ym)}</h1>
-        <Link href={`/app/sales/categories?m=${ymAdd(ym, 1)}`} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">›</span></Link>
+        <Link href={`/app/sales/categories?m=${ymAdd(ym, 1)}`} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="inline-block">›</span></Link>
       </nav>
       {truncated && <Notice tone="warning">{t('This month has more category rows than one page can show, so totals may be short. Contact support.')}</Notice>}
       {editable && <Card><CategoryUpload stores={(locs ?? []) as { id: string; name: string }[]} month={ym} /></Card>}

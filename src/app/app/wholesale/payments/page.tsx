@@ -71,7 +71,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/app/who
       </Card>
     </li>
   );
-  const group = (title: string, list: ExpectedPayment[]) => list.length ? <section className="flex flex-col gap-2"><Eyebrow>{title} · {money(list.reduce((s, e) => s + e.amount_cents, 0))}</Eyebrow><ul className="flex flex-col gap-2">{list.map(expRow)}</ul></section> : null;
+  const group = (title: string, list: ExpectedPayment[]) => list.length ? <section className="flex flex-col gap-2"><Eyebrow>{title} · <span className="num">{money(list.reduce((s, e) => s + e.amount_cents, 0))}</span></Eyebrow><ul className="flex flex-col gap-2">{list.map(expRow)}</ul></section> : null;
   const depositsByDate = [...rec.payments.filter((p) => p.deposit_date && DEPOSITABLE.includes(p.method)).reduce((m, p) => m.set(p.deposit_date!, [...(m.get(p.deposit_date!) ?? []), p]), new Map<string, typeof rec.payments>())]
     .sort(([a], [b]) => b.localeCompare(a)).slice(0, 40);
 
@@ -149,8 +149,8 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/app/who
               <Link href={`/app/wholesale/customers/${c.id}`} className="block rounded-[16px] bg-card px-4 py-3 shadow-[var(--shadow-card)] hover:bg-soft">
                 <div className="flex justify-between gap-2"><span className="font-bold">{c.name}</span><span className="num font-bold">{money(s.balance)}</span></div>
                 <p className="text-sm text-muted">
-                  {[s.overdue && `${money(s.overdue)} overdue`, sched && `${money(sched)} scheduled`, unscheduled && `${money(unscheduled)} not scheduled`,
-                    next && `next ${fmtDate(next.due_date)}`, last ? `last paid ${fmtDate(last.paid_on)}` : 'no payments yet'].filter(Boolean).join(' · ')}
+                  {[s.overdue && t('{v0} overdue', { v0: money(s.overdue) }), sched && t('{v0} scheduled', { v0: money(sched) }), unscheduled && t('{v0} not scheduled', { v0: money(unscheduled) }),
+                    next && t('next {v0}', { v0: fmtDate(next.due_date) }), last ? t('last paid {v0}', { v0: fmtDate(last.paid_on) }) : t('no payments yet')].filter(Boolean).join(' · ')}
                 </p>
               </Link>
             </li>

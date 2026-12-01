@@ -52,9 +52,9 @@ export default async function CardDepositsPage({ searchParams }: PageProps<'/app
       <BankTabs active="/app/bank/card-deposits" />
       {seesAll !== true && <Notice>{t('You see only your stores’ card sales, so deposits for other stores won’t match.')}</Notice>}
       <nav aria-label={t('Month')} className="flex items-center justify-between gap-2">
-        <Link href={qs(ymAdd(ym, -1))} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">‹</span></Link>
+        <Link href={qs(ymAdd(ym, -1))} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="inline-block">‹</span></Link>
         <h2 className="text-[20px] font-bold tracking-tight">{label(ym)}</h2>
-        {ym < today.slice(0, 7) ? <Link href={qs(ymAdd(ym, 1))} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">›</span></Link> : <span className="size-10" />}
+        {ym < today.slice(0, 7) ? <Link href={qs(ymAdd(ym, 1))} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="inline-block">›</span></Link> : <span className="size-10" />}
       </nav>
       <div className="grid grid-cols-3 gap-3 max-[520px]:grid-cols-1">
         <Stat block="blue" label={t('Card sales')} value={formatMoney(cardMonth)} sub={tn(t, lang, [...byDay.keys()].filter((d) => d.startsWith(ym)).length, '1 day with sales', '{n} days with sales')} />

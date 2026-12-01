@@ -157,3 +157,16 @@ body:has(main [data-fab-hide], main details[open] form, main form :focus, main #
 .pill-row { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .pill-row::-webkit-scrollbar { display: none; }
 .pill-row > * { flex-shrink: 0; white-space: nowrap; }
+/* Edge fades on rows that scroll sideways: these pills and the page tabs under the header (QA S3 on d1e6d9e,
+   #246 QA S4, #235). PillRowFades sets data-more-end while something is hidden past the end and data-more-start
+   once scrolled; the end is on the left in Arabic. */
+:is(.pill-row, [data-page-tabs]) { --fade-start: 0px; --fade-end: 0px; }
+:is(.pill-row, [data-page-tabs])[data-more-start] { --fade-start: 2rem; }
+:is(.pill-row, [data-page-tabs])[data-more-end] { --fade-end: 2rem; }
+[data-page-tabs][data-more-end] { --fade-end: 2.5rem; }
+:is(.pill-row, [data-page-tabs]):is([data-more-start], [data-more-end]) {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}
+[dir='rtl'] :is(.pill-row, [data-page-tabs]):is([data-more-start], [data-more-end]) {
+  mask-image: linear-gradient(to left, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}

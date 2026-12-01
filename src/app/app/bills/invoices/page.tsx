@@ -5,6 +5,7 @@ import { ActionForm } from '@/components/action-form';
 import { SubmitButton } from '@/components/submit-button';
 import { Badge, Block, Card, EmptyState, Eyebrow, Field, Input, Notice, PageHeader, Select, cx } from '@/components/ui';
 import { formatMoney } from '@/lib/billing/plans';
+import { ltr } from '@/lib/i18n/config';
 import { ReadOnlyNotice } from '../../read-only-notice';
 import { fmtDate } from '../format';
 import { discardInvoice, reviewInvoice } from './actions';
@@ -157,7 +158,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/app/bil
                             {can(ctx, 'bills.view') && (
                               <Field label={t('Bill (optional)')} htmlFor={`b-${i.id}`} hint={t('Link the bill you entered for this invoice.')}>
                                 <Select id={`b-${i.id}`} name="bill_id" defaultValue={i.bill_id ?? ''}><option value="">{t('None')}</option>
-                                  {vendorBills.map((b) => <option key={b.id} value={b.id}>{vendorName.get(b.vendor_id)} #{b.bill_number} · {formatMoney(Number(b.total_cents))}</option>)}
+                                  {vendorBills.map((b) => <option key={b.id} value={b.id}>{vendorName.get(b.vendor_id)} #{b.bill_number} · {ltr(formatMoney(Number(b.total_cents)))}</option>)}
                                 </Select>
                               </Field>
                             )}

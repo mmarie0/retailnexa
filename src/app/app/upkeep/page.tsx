@@ -12,7 +12,7 @@ import { ReadOnlyNotice } from '../read-only-notice';
 import { Stat } from '../_dashboard/tiles';
 import { markDone, removeUpkeepItem, saveTask } from './actions';
 import { getLocale, getT } from '@/lib/i18n/server';
-import { dateLocale, tn, type Locale, type T } from '@/lib/i18n/config';
+import { dateLocale, tn, type Locale, type T, ltr } from '@/lib/i18n/config';
 
 export const metadata: Metadata = { title: 'Upkeep' };
 export const PILL = { late: ['danger', 'Overdue'], soon: ['warning', 'Due soon'], ok: ['good', 'On track'] } as const;
@@ -94,7 +94,7 @@ export default async function UpkeepPage() {
           )}
           {x.history.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-sm font-semibold text-muted">{t('History')} · {tn(t, lang, x.history.length, '{n} time', '{n} times')}{x.spentCents ? ` · ${formatMoney(x.spentCents)}` : ''}</summary>
+              <summary className="cursor-pointer text-sm font-semibold text-muted">{t('History')} · {tn(t, lang, x.history.length, '{n} time', '{n} times')}{x.spentCents ? ` · ${ltr(formatMoney(x.spentCents))}` : ''}</summary>
               <ul className="mt-1 flex flex-col gap-1 text-sm">
                 {x.history.map((h) => (
                   <li key={h.id} className="flex flex-wrap items-center justify-between gap-2">

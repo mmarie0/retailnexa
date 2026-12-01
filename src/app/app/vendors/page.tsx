@@ -124,7 +124,7 @@ export default async function VendorsPage({ searchParams }: PageProps<'/app/vend
         <Link href="/app/bills/reps" className="flex items-center justify-between gap-2 rounded-[14px] bg-accent-soft px-4 py-3 text-[15px] font-semibold text-accent-strong">
           <span>{repsToday.length
             ? t('Today ({v0}) usually: {v1}', { v0: weekdays(dl)[todayDow], v1: `${repsToday.slice(0, 3).map((r) => r.name).join(lang === 'ar' ? '، ' : ', ')}${repsToday.length > 3 ? '…' : ''}` })
-            : t('Rep schedule: which days each vendor comes')}</span><span aria-hidden className="rtl-flip inline-block">›</span>
+            : t('Rep schedule: which days each vendor comes')}</span><span aria-hidden className="inline-block">›</span>
         </Link>
       )}
       {vendors.length > 0 && (

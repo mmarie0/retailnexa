@@ -148,6 +148,8 @@ export function productsFromPrices(items: { priceId: string; quantity: number }[
  * and as translation keys stay the same. Display only: never parse this back.
  */
 export function formatMoney(cents: number, currency = 'USD'): string {
+  // Negative zero (e.g. -(0) from a sum) would print as "-$0.00" with no mark, which reads "$0.00-" in Arabic (QA S2 on #247).
+  if (cents === 0) cents = 0;
   const s = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
   return cents < 0 ? `\u200e${s}` : s;
 }
