@@ -6,6 +6,7 @@ import { isMemberRole, isPermission, type Permission } from '@/lib/auth/permissi
 import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
 import { siteUrl } from '@/lib/env';
 import { TIMEZONE_IDS } from '@/lib/timezones';
+import { getT } from '@/lib/i18n/server';
 
 const READ_ONLY = 'Your account is read-only right now, so changes can’t be saved. Check the billing page.';
 
@@ -70,7 +71,7 @@ export async function createLocation(_p: ActionState, form: FormData): Promise<A
     const { error } = await supabase.from('locations').insert({ ...parsed.data, organization_id: ctx.org.id });
     if (error) throw error;
     revalidatePath('/app/settings/locations');
-    return ok(`Added ${parsed.data.name}.`);
+    return ok((await getT())('Added {v0}.', { v0: parsed.data.name }));
   } catch (e) {
     return failFrom(e);
   }
@@ -107,7 +108,7 @@ export async function inviteMember(_p: ActionState, form: FormData): Promise<Act
     if (error) throw error;
     const token = (data as { token: string }[])[0]?.token;
     revalidatePath('/app/settings/team');
-    return { ok: true, message: `Invitation created for ${parsed.data.email}. Send them this link — it works once, for that email, for 7 days.`, data: { link: `${siteUrl()}/invite/${token}` } };
+    return { ok: true, message: (await getT())('Invitation created for {v0}. Send them this link — it works once, for that email, for 7 days.', { v0: parsed.data.email }), data: { link: `${siteUrl()}/invite/${token}` } };
   } catch (e) {
     return failFrom(e);
   }
@@ -178,7 +179,7 @@ export async function grantSupportAccess(_p: ActionState, form: FormData): Promi
     const { error } = await supabase.rpc('grant_support_access', { p_org: ctx.org.id, p_hours: parsed.data.hours, p_reason: parsed.data.reason });
     if (error) throw error;
     revalidatePath('/app/settings/support-access');
-    return ok(`Support can access your records for ${parsed.data.hours} hours.`);
+    return ok((await getT())('Support can access your records for {v0} hours.', { v0: parsed.data.hours }));
   } catch (e) {
     return failFrom(e);
   }

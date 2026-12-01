@@ -9,6 +9,7 @@ import { agentCouponId, siteUrl, stripeEnv } from '@/lib/env';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
 import { CheckoutBlockedError, guardedCheckout, type CheckoutGuardDeps } from '@/lib/billing/checkout-guard';
+import { getT } from '@/lib/i18n/server';
 
 function checkoutGuardDeps(): CheckoutGuardDeps {
   const stripe = getStripe();
@@ -86,8 +87,8 @@ export async function startCheckout(_p: ActionState, form: FormData): Promise<Ac
       claimedTrial = holder === ctx.org.id;
       if (!claimedTrial && form.get('skip_trial') !== 'on') {
         // Don't silently charge on day one: say why there's no trial and let the owner choose (#73).
-        const other = ctx.orgs.find((o) => o.id === holder)?.name ?? 'another business';
-        return { ...fail(`Your free trial is reserved by a checkout started for ${other} in the last day. Finish that checkout, or pay now without the trial.`), data: { trialReserved: '1' } };
+        const tr = await getT(), other = ctx.orgs.find((o) => o.id === holder)?.name ?? tr('another business');
+        return { ...fail(tr('Your free trial is reserved by a checkout started for {v0} in the last day. Finish that checkout, or pay now without the trial.', { v0: other })), data: { trialReserved: '1' } };
       }
       trial = claimedTrial;
     }

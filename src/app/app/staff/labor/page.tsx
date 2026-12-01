@@ -26,9 +26,9 @@ export default async function LaborPage({ searchParams }: PageProps<'/app/staff/
   const T = s.rules.labor_target_pct;
   const nav = (
     <nav aria-label={t('Month')} className="flex items-center justify-between gap-2">
-      <Link href={`/app/staff/labor?m=${ymAdd(ym, -1)}`} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">‹</Link>
+      <Link href={`/app/staff/labor?m=${ymAdd(ym, -1)}`} aria-label={t('Previous month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">‹</span></Link>
       <h1 className="text-[22px] font-bold tracking-tight">{dl(`${ym}-01`, { month: 'long', year: 'numeric' })}</h1>
-      <Link href={`/app/staff/labor?m=${ymAdd(ym, 1)}`} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]">›</Link>
+      <Link href={`/app/staff/labor?m=${ymAdd(ym, 1)}`} aria-label={t('Next month')} className="grid size-10 place-items-center rounded-full bg-card text-lg shadow-[var(--shadow-card)]"><span className="rtl-flip inline-block">›</span></Link>
     </nav>
   );
   if (!s.employees.length) return <>{nav}<EmptyState title={t('Add employees first')}>{t('Labor % uses each person’s schedule and pay rate.')} <Link href="/app/staff" className="font-semibold text-accent-strong">{t('Go to Employees')}</Link></EmptyState></>;
