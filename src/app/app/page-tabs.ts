@@ -1,4 +1,4 @@
-// The page tabs under the header scroll sideways on phones, with a fade at the end as a "more" cue.
+// The page tabs under the header scroll sideways when they don’t fit (phones, and long rows like Selling at desktop), with a fade at the end as a "more" cue.
 // The fade is only wanted while a tab is still hidden past the end. Once the remaining scroll is no
 // more than the row's end padding, the last tab is already fully on screen, and a fade would cut it
 // (QA on #235: "Categories" read as "Categorie" at 390px).
