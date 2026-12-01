@@ -10,7 +10,7 @@ import { ADJUST_REASONS } from '@/lib/wholesale/ledger';
 import { getT } from '@/lib/i18n/server';
 import { randomUUID } from 'node:crypto';
 import { parseCsv } from '@/lib/sales/csv';
-import { readXlsxLite } from '@/lib/import/xlsx-lite';
+import { ItemXlsxTooLarge, readItemXlsx } from '@/lib/import/item-xlsx';
 import { ImportFileError, parseItemSheet, toRpcRow } from '@/lib/wholesale/item-import';
 import { PhotoFetchError, fetchPhoto, lookupUpc } from '@/lib/wholesale/upc-lookup';
 import { LOOKUPS_PER_BUSINESS_PER_DAY, LOOKUPS_PER_DAY, LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
@@ -584,12 +584,13 @@ export async function importItems(_p: ImportResult, form: FormData): Promise<Imp
       if (name.endsWith('.csv') || name.endsWith('.txt')) {
         sheet = parseCsv(await file.text());
       } else if (name.endsWith('.xlsx') || name.endsWith('.xlsm')) {
-        const tabs = await readXlsxLite(await file.arrayBuffer(), 6000);
-        sheet = tabs.find((s) => s.rows.some((r) => r.some((c) => c.trim())))?.rows ?? [];
+        // Counts the bytes the zip really inflates to before reading it (zip-bomb guard, #129).
+        sheet = await readItemXlsx(await file.arrayBuffer());
       } else {
         return fail(t('Use an .xlsx or .csv file. In Excel, choose File › Save As › Excel Workbook.'));
       }
-    } catch {
+    } catch (e) {
+      if (e instanceof ItemXlsxTooLarge) return fail(t('That workbook unpacks to more than 20 MB. Split it or save it as CSV.'));
       return fail(t('That file couldn’t be read. Save it again as an Excel Workbook (.xlsx) and retry.'));
     }
     let parsed;
