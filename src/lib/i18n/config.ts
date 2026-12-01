@@ -19,11 +19,23 @@ export type Vars = Record<string, string | number>;
 export type Dict = Record<string, string>;
 export type T = (text: string, vars?: Vars) => string;
 
-/** Build t() for a dictionary: lookup, then fill {name} placeholders. */
+/** Unicode first-strong isolate and its closing mark (U+2068, U+2069). */
+export const FSI = '\u2068';
+export const PDI = '\u2069';
+
+/**
+ * Build t() for a dictionary: lookup, then fill {name} placeholders.
+ * In a translated (Arabic) sentence each filled-in value is wrapped in
+ * FSI…PDI, so an amount (-$12.00), a range or a date keeps its own direction
+ * inside right-to-left text instead of the minus or the order flipping
+ * (#244 audit Low; the same thing Fluent's `useIsolating` does). English
+ * output, and any text with no translation, is unchanged.
+ */
 export function makeT(dict: Dict | null): T {
   return (text, vars) => {
-    let out = (dict && dict[text]) || text;
-    if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v));
+    const hit = dict?.[text];
+    let out = hit || text;
+    if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(hit ? `${FSI}${v}${PDI}` : String(v));
     return out;
   };
 }

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AR } from './ar';
 import { makeT, tn, weekdayName } from './config';
+import { plainT } from './testing';
 import { PAY_METHOD_LABEL, TAX_TYPE_LABEL, payLineError } from '../staff/payroll';
 
 const STAFF_PAGES = [
@@ -25,11 +26,11 @@ describe('Arabic: Staff', () => {
   it('the pay-line error is Arabic with an Arabic page, and unchanged in English', () => {
     expect(payLineError('Ana')).toBe('Check Ana: hours 0 to 400, overtime no more than hours, bonus 0 to 10,000 dollars.');
     expect(payLineError('')).toContain('Check an employee:');
-    expect(payLineError('Ana', makeT(AR))).toMatch(/^راجع Ana:/);
-    expect(payLineError('', makeT(AR))).toContain('أحد الموظفين');
+    expect(payLineError('Ana', plainT(makeT(AR)))).toMatch(/^راجع Ana:/);
+    expect(payLineError('', plainT(makeT(AR)))).toContain('أحد الموظفين');
   });
   it('counts on Staff pages use Arabic plurals', () => {
-    const t = makeT(AR);
+    const t = plainT(makeT(AR));
     expect(tn(t, 'ar', 2, '1 employee', '{n} employees')).toBe('موظفان');
     expect(tn(t, 'ar', 5, '1 person', '{n} people')).toBe('5 أشخاص');
     expect(tn(t, 'ar', 12, 'Copied {n} shift from last week.', 'Copied {n} shifts from last week.')).toBe('تم نسخ 12 وردية من الأسبوع الماضي.');
