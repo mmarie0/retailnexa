@@ -122,7 +122,7 @@ export function SideMenu({ areas, more, order, setOrder, collapsed, setCollapsed
             <button type="button" disabled={pending} onClick={() => save(keys)}
               className="rounded-[10px] bg-accent px-3 py-1.5 text-[13.5px] font-bold text-on-accent disabled:opacity-60">{t('Save order')}</button>
             <button type="button" disabled={pending} onClick={() => { setOrder(areas.map((a) => a.key)); save(null); }}
-              className="rounded-[10px] px-3 py-1.5 text-[13.5px] font-semibold text-accent-strong hover:bg-soft disabled:opacity-60">{t('Reset to default order')}</button>
+              data-side-edit className="rounded-[10px] px-3 py-1.5 text-[13.5px] font-semibold text-accent-strong hover:bg-soft disabled:opacity-60">{t('Reset to default order')}</button>
           </div>
         </div>
       ) : (
@@ -132,7 +132,7 @@ export function SideMenu({ areas, more, order, setOrder, collapsed, setCollapsed
               <p className="flex items-center gap-1.5 px-2 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted"><Icon k={a.icon} className="size-4 text-accent" />{a.label}</p>
               {pagesOf(a).map((p) => p.href ? (
                 <Link key={p.key} href={p.href} aria-current={on(p.href) ? 'page' : undefined}
-                  className={cx('flex items-center gap-2.5 rounded-[10px] px-2 py-[7px] text-[14px] font-medium hover:bg-soft', on(p.href) && 'bg-accent-soft font-bold text-accent-strong')}>
+                  className={cx('flex items-center gap-2.5 rounded-[10px] px-2 py-[7px] text-[14px] font-medium', on(p.href) ? 'bg-accent-soft font-bold text-accent-strong' : 'hover:bg-soft')}>
                   <Icon k={p.icon} className="text-accent" /><span className="min-w-0 truncate">{p.label}</span>
                 </Link>
               ) : (

@@ -184,7 +184,8 @@ body:has(main [data-fab-hide], main details[open] form, main form :focus, main #
 /* In a coloured side menu the current page's icon takes the current page's text colour. */
 :is([data-theme="navy"], [data-theme="emerald"], [data-theme="coral"], [data-theme="mono"], [data-theme="purple"], [data-theme="sandmin"])
   [data-side-menu] a[aria-current="page"] svg { color: currentColor; }
-/* …and its "edit order" link uses the menu's text colour (accent-strong there is the current-page text colour). */
+/* …and its "Edit menu order" and "Reset to default order" controls use the menu's text colour
+   (accent-strong there is the current-page text colour, so it can match the menu background, #270). */
 :is([data-theme="navy"], [data-theme="emerald"], [data-theme="coral"], [data-theme="mono"], [data-theme="purple"], [data-theme="sandmin"])
   [data-side-menu] [data-side-edit] { color: var(--color-ink); }
 
@@ -239,7 +240,7 @@ body:has(main [data-fab-hide], main details[open] form, main form :focus, main #
   --blk-sunset: linear-gradient(110deg, #d9472b, #e8826f 55%, #e0943c); --blk-shadow: 0 8px 22px rgba(217, 71, 43, 0.2);
 }
 [data-theme="coral"] [data-side-menu] {
-  --color-card: #c8383e; --color-ink: #ffffff; --color-muted: #ffffff; --color-soft: rgba(255, 255, 255, 0.16);
+  --color-card: #c8383e; --color-ink: #ffffff; --color-muted: #ffffff; --color-soft: rgba(0, 0, 0, 0.16);
   --color-accent: #ffffff; --color-accent-soft: #ffffff; --color-accent-strong: #c73a22; --color-on-accent: #c73a22;
   background-image: linear-gradient(180deg, #d2452a 0%, #c22f4b 100%); color: var(--color-ink); border-color: transparent;
 }
