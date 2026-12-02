@@ -9,7 +9,7 @@
 - **Partial** = some of it exists.
 - **Missing** = not built.
 
-Checked against `main` @ `3218db6` (Nov 30, 2026). Rows 1, 7 and 14 were re-checked for #136, and the old-spec table (#120) at the same SHA; the other rows were last checked at `417f298` (after #127 and #132) plus the follow-up PR for #133–#137.
+Checked against `main` @ `3218db6` (Nov 30, 2026). Rows 1, 7 and 14 were re-checked for #136. The old-spec table (#120) and the after-launch list were re-checked at `42153fe` (Dec 2, 2026); the other rows were last checked at `417f298` (after #127 and #132) plus the follow-up PR for #133–#137.
 
 ## Excluded by the owner (don't build)
 - **Cash & safe tracking:** weekly cash summary, payouts, into/out of safe, weekly note, and the cash tiles.
@@ -17,8 +17,8 @@ Checked against `main` @ `3218db6` (Nov 30, 2026). Rows 1, 7 and 14 were re-chec
 - **AI/OCR reading of invoices and screenshots** stays off until the owner approves, because it costs money.
 
 ## Owner decisions pending (the PM takes these to the owner)
-- **P1:** Retail price, $129.99 now vs $149.99 in the old app.
-- **P3:** trial, 7 days now vs 30 days / up to 2 stores with a card at first sign-in after approval.
+- **Pricing (was P1 and P3): decided by the owner on Dec 1, 2026:** 30 days free, then $99.99/month, one plan for Retail, Wholesale and Both. The change is PR #241 (held for the owner's answers on #241 and merge approval) and the Stripe test-mode price is #240. Until #241 merges, `/pricing` shows the old prices with paid plans closed.
+- **Ask RetailNexa:** the features page lists it as In development (`src/content/features.ts`), but the owner excluded the Ask-a-question AI box (above). The owner says whether it stays on the page. No tracking issue until then.
 - **#15 follow-up:** a business on a billing waiver isn't store-capped. After it subscribes, stores above its plan stay active and the Locations page warns. Nothing is switched off automatically.
 
 ## The owner's 16 items, in build order
@@ -70,7 +70,7 @@ Still open:
 - #13, #14: repo visibility and branch protection.
 - #16: monitoring and backups.
 - Private upload bucket with signed URLs and type/size checks: `invoices` (#105).
-- Kiosk PIN rate limits: no kiosk yet. They come with staff and time clock (#102 or later).
+- Kiosk PIN rate limits: no kiosk yet. They come with the time clock (#281).
 - Not yet audited: that every SECURITY DEFINER function checks `auth.uid()` and the role before doing anything. All 107 set `search_path`.
 
 ## Plan facts the pricing page must match (#100)
@@ -78,22 +78,60 @@ Still open:
 - **P2:** a wholesale-only subscription can't add store locations. Warehouses and offices aren't capped.
 
 ## Old-spec features not on the owner's 16-item list (#120)
-These came from the older RetailOS spec (closed issues #81–#92). They aren't in the owner's live-app list. Each row below was checked against `main` @ `3218db6` for #120 (evidence in the #120 comment of Dec 1, 2026). **Nothing here is dropped:** anything not built is **After launch (owner to confirm)** until the owner says keep, defer or drop. Only the owner can move a row to Excluded. Pricing and marketing copy lists only what's built (#100); everything else stays "(coming soon)".
+These came from the older RetailOS spec (closed issues #81–#92). They aren't in the owner's live-app list. Each row was re-checked against `main` @ `42153fe` (Dec 2, 2026). **Nothing here is dropped:** every row has an open tracking issue, and only the owner can move a row to Excluded. Pricing and marketing copy lists only what's built (#100); everything else stays "(coming soon)" or "In development".
 
-**State:** Built = all of it exists. Partial = some of it exists (the gap is named). After launch (owner to confirm) = not built and not planned before launch. Owner decision = the behavior exists and the owner has to say whether it stays.
+**State:** Shipped = all of it exists. Shipped in part = some of it exists; the rest is after launch, and the gap is named. After launch = not built and not planned before launch. Owner decision = the behavior exists and the owner has to say whether it stays. Excluded (owner) = the owner said don't build it.
 
-| Old spec feature | Was tracked in | State | What the code shows |
-|---|---|---|---|
-| Signup approval in HQ, HQ sets Retail/Wholesale (customer can't change), access-request status page | #81 | After launch (owner to confirm) | `org_status` is active/suspended/closed only. Sign-up goes straight to `/onboarding`, where the customer picks the business type (`src/app/onboarding/form.tsx`). HQ has no action to set or lock the type, and there's no access-request page. |
-| Store switcher with an All stores view; search, filters, date range and CSV export on every list (using `csvCell`) | #82 | Partial | There's a business switcher, no store switcher; members can be limited to their stores (#27). Search exists on Vendors, Invoices, Location balances and the wholesale lists. Status filters exist on `/app/bills/list` and wholesale invoices. Date ranges exist on Overview, Sales and the accounting reports. CSV export exists only for sales history and location balances, plus the wholesale products .xlsx export (`/app/wholesale/inventory/xlsx`), the year-end .xlsx and the JSON export. **Gap:** store switcher, All stores view, and search/filters/date range/CSV on the remaining lists. |
-| Wholesale W1–W5: Excel product import, barcode scan, tier pricing, per-customer pricing and ordering, AR and price history | #90 | Partial | **Built:** tier pricing (`/app/wholesale/tiers`), staff-entered orders and quotes, invoices, A/R aging and payments, credit terms and limits, reps and commissions, and inventory with stock moves. Product import from Excel/CSV (`/app/wholesale/inventory/import`, #238/#242, with the inflated-size guard from #256), the products .xlsx export and template (`/app/wholesale/inventory/xlsx`), handheld-scanner UPC entry in the order builder (the scanner types the barcode and presses Enter), and UPC photo suggestions (`/app/wholesale/inventory/photos`). **Gap:** per-customer negotiated prices, a customer ordering portal, and price history. |
-| Wholesale single location: warehouse and office locations are uncapped (`store_limit_lock.sql:18`) | #99, #90 | Owner decision | The store limit counts only `kind = 'store'`, so warehouses and offices are uncapped. Stock isn't tracked per warehouse: `items.qty` is one number per item, and "Multiple warehouses" is marked `in_development` on the marketing pages. |
-| HQ: support tickets, bugs & patches, costs & P&L, export/backup | #91 | After launch (owner to confirm) | `/admin` has customers, leads, announcements, audit, import, system, agents and demo. None of the four HQ items exist. The only export is the customer's own `/app/export` (JSON): every business record the person's role can see, including wholesale, staff and payroll (#262). It leaves out Stripe ids, invite tokens, import bookkeeping, per-user layouts and file contents (invoice files are listed), and names any section cut off at the row limit (#263). The file is streamed, so a 50,000-item catalog downloads instead of failing the 4.5 MB response limit (#264). |
-| i18n: en/es/fr/ht/ar (RTL)/ko/zh-Hans | #92 | Partial | English and Arabic (RTL) with a language picker; the Arabic font (Noto Sans Arabic) ships with the app, so it does not depend on the device. Screens still listed in `src/lib/i18n/not-yet-arabic.json` are being translated in #221 batches. **Gap:** es, fr, ht, ko and zh-Hans, and the rest of #221. |
-| Staff beyond #102: time clock and iPad kiosk PIN (with rate limit), tasks with rotation, leave requests, private employee documents | #85 | After launch (owner to confirm) | The schedule, payroll, labor % and paystubs from #102 are built. Time clock, kiosk PIN, task rotation, leave requests and employee documents are not. Pricing shows "Time clock and tasks with photo proof (coming soon)". |
-| Bills: card/ACH/check payment methods, invoice line items (item, UPC, qty, unit cost), duplicate warning | #84 | Partial | A payment's source is bank or cash, with the check number in a free-text reference; card/ACH/check is only the vendor's default (`vendors.pay_method`). `bill_lines` are account + amount. A repeated vendor + bill number is refused outright (unique), not warned. **Gap:** card/ACH/check as the payment's own method, item/UPC/qty/unit-cost lines, and a warning instead of a hard block. |
-| Overview alerts (uncleared checks >14 days, low-margin days, missing daily sales), sales heat map, best/worst days, items below a margin %, net profit per month and store | #87 | Partial | Profit per month is built (`/app/profit`). `/app/bank/checks` flags checks outstanding over 14 days, but there's no Overview alert. **Gap:** Overview alerts, low-margin and missing-sales alerts, the heat map, best/worst days, items below a margin %, and profit per store. |
-| Store settings (hours, tax rate, budget), 10-second Undo, storage folders with expiry reminders, appearance accent/logo/language | #88 | Partial | The bills budget is business-wide (`bill_budgets`). Undo exists as buttons (bank, deposits), not a 10-second toast. Storage shows record counts and invoice file size only. Appearance has 18 themes (12 light, 6 dark) and the language picker. The business logo (#230) is on `main` (#251: `/app/logo`, the private `org-logos` bucket, `organizations.logo_updated_at`). The desktop side menu (#231, PR #252) is on `main`: expanded by default, drag to reorder. **Gap:** store hours and a per-store tax rate, a 10-second Undo, storage folders with expiry reminders, a custom accent color. |
-| Inventory, labels and stock counts | — | Partial (wholesale only) | Wholesale has products, stock and stock adjustments with reorder alerts; "Cycle count" is an adjustment reason, not a count screen. **Gap:** label printing (pricing shows "Barcode labels (coming soon)"), a stock-count screen, and anything for retail-only businesses. |
+| Old spec feature | Old issue (closed) | State | Tracked in | What the code shows |
+|---|---|---|---|---|
+| Signup approval in HQ, HQ sets Retail/Wholesale (customer can't change), access-request status page | #81 | After launch | #274 | `org_status` is active/suspended/closed only. Sign-up goes straight to `/onboarding`, where the customer picks Retail, Wholesale or Both (`src/app/onboarding/form.tsx`). HQ has no action to set or lock the type, and there's no access-request page. |
+| Store switcher with an All stores view; search, filters, date range and CSV export on every list (using `csvCell`) | #82 | Shipped in part; rest after launch | #275 | There's a business switcher, no store switcher; members can be limited to their stores (#27). Search exists on Vendors, Invoices, Location balances and the wholesale lists. Status filters exist on `/app/bills/list` and wholesale invoices. Date ranges exist on Overview, Sales and the accounting reports. CSV export exists only for sales history and location balances, plus the wholesale products .xlsx export (`/app/wholesale/inventory/xlsx`), the year-end .xlsx and the JSON export. **Gap:** store switcher, All stores view, and search/filters/date range/CSV on the remaining lists. |
+| Wholesale W1–W5: Excel product import, barcode scan, tier pricing, per-customer pricing and ordering, AR and price history | #90 | Shipped in part; rest after launch | #276 | **Shipped:** tier pricing (`/app/wholesale/tiers`), staff-entered orders and quotes, invoices, A/R aging and payments, credit terms and limits, reps and commissions, and inventory with stock moves. Product import from Excel/CSV (`/app/wholesale/inventory/import`, #238/#242, with the inflated-size guard from #256), the products .xlsx export and template (`/app/wholesale/inventory/xlsx`), handheld-scanner UPC entry in the order builder (the scanner types the barcode and presses Enter), and UPC photo suggestions (`/app/wholesale/inventory/photos`). **Gap:** per-customer negotiated prices, a customer ordering portal, price history and customer statements. |
+| Wholesale single location: warehouse and office locations are uncapped (`store_limit_lock.sql:18`) | #99, #90 | Owner decision (cap); stock per warehouse after launch | #241 (cap), #277 | The store limit counts only `kind = 'store'`, so warehouses and offices are uncapped. Whether the cap changes (one plan, 50 stores including Wholesale-only) is one of the owner's answers on #241. Stock isn't tracked per warehouse: `items.qty` is one number per item, and "Multiple warehouses" and "Warehouse operations" are In development on the marketing pages. |
+| HQ: support tickets, bugs & patches, costs & P&L, export/backup | #91 | After launch | #279 | `/admin` has customers, leads, announcements, audit, import, system, agents and demo. None of the four HQ items exist. The only export is the customer's own `/app/export` (JSON): every business record the person's role can see, including wholesale, staff and payroll (#262). It leaves out Stripe ids, invite tokens, import bookkeeping, per-user layouts and file contents (invoice files are listed), and names any section cut off at the row limit (#263). The file is streamed, so a 50,000-item catalog downloads instead of failing the 4.5 MB response limit (#264). |
+| i18n: en/es/fr/ht/ar (RTL)/ko/zh-Hans | #92 | Shipped in part (English, Arabic); rest after launch | #280 (languages), #221 (Arabic) | English and Arabic (RTL) with a language picker (`LOCALES` in `src/lib/i18n/config.ts`); the Arabic font (Noto Sans Arabic) ships with the app, so it does not depend on the device. Every tenant-app screen is translated. What's left in `src/lib/i18n/not-yet-arabic.json` is the marketing pages and the admin portal (including `src/app/app/app-nav.tsx`, which only `/admin` uses); marketing and admin Arabic stay out of launch day (#79, Dec 2) and continue under #221. **Gap:** es, fr, ht, ko and zh-Hans, and the rest of #221. |
+| Staff beyond #102: time clock and iPad kiosk PIN (with rate limit), tasks with rotation, leave requests, private employee documents | #85 | After launch | #281 | The schedule, payroll, labor % and paystubs from #102 are built. Time clock, kiosk PIN, task rotation, leave requests and employee documents are not. Pricing shows "Time clock and tasks with photo proof (coming soon)". |
+| Bills: card/ACH/check payment methods, invoice line items (item, UPC, qty, unit cost), duplicate warning | #84 | Shipped in part; rest after launch | #282 | A payment's source is bank or cash, with the check number in a free-text reference; card/ACH/check is only the vendor's default (`vendors.pay_method`). `bill_lines` are account + amount. A repeated vendor + bill number is refused outright (unique), not warned. **Gap:** card/ACH/check as the payment's own method, item/UPC/qty/unit-cost lines, a warning instead of a hard block, and vendor price history (needs the lines). |
+| Overview alerts (uncleared checks >14 days, low-margin days, missing daily sales), sales heat map, best/worst days, items below a margin %, net profit per month and store | #87 | Shipped in part; rest after launch | #283 | Profit per month is built (`/app/profit`). `/app/bank/checks` flags checks outstanding over 14 days, but there's no Overview alert. **Gap:** Overview alerts, low-margin and missing-sales alerts, the heat map, best/worst days, items below a margin %, and profit per store. |
+| Store settings (hours, tax rate, budget), 10-second Undo, storage folders with expiry reminders, appearance accent/logo/language | #88 | Shipped in part; rest after launch | #284 | The bills budget is business-wide (`bill_budgets`). Undo exists as buttons (bank, deposits), not a 10-second toast. Storage shows record counts and invoice file size only. Appearance has 18 themes (12 light, 6 dark) and the language picker. The business logo (#230) is on `main` (#251: `/app/logo`, the private `org-logos` bucket, `organizations.logo_updated_at`). The desktop side menu (#231, PR #252) is on `main`: expanded by default, drag to reorder. **Gap:** store hours and a per-store tax rate, a 10-second Undo, storage folders with expiry reminders, a custom accent color. |
+| Inventory, labels and stock counts | — | Shipped in part (wholesale only); rest after launch | #285 | Wholesale has products, stock and stock adjustments with reorder alerts; "Cycle count" is an adjustment reason, not a count screen. **Gap:** label printing (pricing shows "Barcode labels (coming soon)"), a stock-count screen, and anything for retail-only businesses. |
+| Cash drawer | #83 | Excluded (owner) | — | Not built, by the owner's decision (see "Excluded by the owner"). |
+| Ask-a-question AI box | — | Excluded (owner) | — | Not built. The features page still lists "Ask RetailNexa" as In development; see "Owner decisions pending". |
 
-Excluded by the owner: cash drawer (#83) and the Ask-a-question AI box.
+## After launch
+Not part of the Dec 2, 2026 launch. Each item has an open issue; the owner confirms keep, defer or drop.
+
+| Item | Tracked in |
+|---|---|
+| New pricing: 30 days free, then $99.99/month, one plan (decided Dec 1, held for the owner's answers and merge approval) | PR #241, #240 (Stripe test price and `STRIPE_PRICE_PLAN`) |
+| Wholesale card/ACH payments from customers (design first, Stripe test mode only) | #278 |
+| Sign-up approval and an HQ-set business type | #274 |
+| Store switcher, All stores, list tools | #275 |
+| Wholesale customers: per-customer prices, ordering portal, price history, statements | #276 |
+| Warehouses: stock per warehouse, warehouse operations | #277 |
+| HQ tools | #279 |
+| More languages (es, fr, ht, ko, zh-Hans) | #280 |
+| Staff: time clock, kiosk PIN, tasks, leave, documents | #281 |
+| Bills: payment method, invoice lines, duplicate warning, vendor price history | #282 |
+| Overview alerts and sales insights | #283 |
+| Store settings, Undo, storage folders, custom accent | #284 |
+| Retail inventory, barcode labels, stock counts | #285 |
+| Accounting: cash-basis reports, credit memos and refunds | #286 |
+| Theme contrast: Sky / Sand / Mint primary buttons | #272 |
+| Dependabot security updates (agreed on #79 to leave until after launch) | #18 |
+
+## "Coming soon" and "In development" on the marketing pages
+Every item the pricing page (`src/lib/billing/plans.ts`) marks "(coming soon)" or the features pages (`src/content/features.ts`) mark In development has an open issue:
+
+| Item as shown | Where | Tracked in |
+|---|---|---|
+| Time clock and tasks with photo proof (coming soon) / Time clock and tasks | `plans.ts`, `features.ts` | #281 |
+| Barcode labels (coming soon) / Barcode labels | `plans.ts`, `features.ts` | #285 |
+| Vendor price-increase alerts (coming soon) / Vendor price history | `plans.ts`, `features.ts` | #282 |
+| Branded ordering portal for your customers (coming soon) / Ordering portal; "A customer ordering portal is coming soon" in the Wholesale summary | `plans.ts`, `features.ts` | #276 |
+| Customer statements | `features.ts` | #276 |
+| Packing, partial shipments and returns (coming soon) / Warehouse operations | `plans.ts`, `features.ts` | #277 |
+| Multiple warehouses | `features.ts` | #277 |
+| Cash-basis reports | `features.ts` | #286 |
+| Receivables and credit memos | `features.ts` | #286 |
+| Ask RetailNexa | `features.ts` | Owner decision (the AI box is excluded) |
