@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { assignableRoles, canManageMember, effectivePermissions, ROLE_DEFAULTS } from './permissions';
+import { readFileSync } from 'node:fs';
+import { ADJUSTABLE_PERMISSIONS, ALL_PERMISSIONS, assignableRoles, canManageMember, effectivePermissions, isPermission, ROLE_DEFAULTS } from './permissions';
 
 describe('permissions', () => {
   it('overrides add and remove, but never reduce an owner', () => {
@@ -28,5 +29,14 @@ describe('permissions', () => {
       expect(ROLE_DEFAULTS.employee).not.toContain(p);
       expect(ROLE_DEFAULTS.manager).not.toContain(p);
     }
+  });
+  it('hides the unused ai.ask permission from the Team page but keeps the key (#79)', () => {
+    expect(isPermission('ai.ask')).toBe(true);
+    expect(ALL_PERMISSIONS).toContain('ai.ask');
+    expect(ADJUSTABLE_PERMISSIONS).not.toContain('ai.ask');
+    expect(ADJUSTABLE_PERMISSIONS.length).toBe(ALL_PERMISSIONS.length - 1);
+    const page = readFileSync('src/app/app/settings/team/page.tsx', 'utf8');
+    expect(page).toContain('ADJUSTABLE_PERMISSIONS.map');
+    expect(page).not.toContain('ALL_PERMISSIONS');
   });
 });

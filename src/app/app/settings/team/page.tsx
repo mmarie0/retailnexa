@@ -5,7 +5,7 @@ import { Badge, Card, PageHeader, Select } from '@/components/ui';
 import { ReadOnlyNotice } from '../../read-only-notice';
 import { SubmitButton } from '@/components/submit-button';
 import { getT } from '@/lib/i18n/server';
-import { ALL_PERMISSIONS, PERMISSIONS, PERMISSION_HINTS, ROLE_DEFAULTS, ROLE_LABELS, assignableRoles, canManageMember, isMemberRole, type MemberRole } from '@/lib/auth/permissions';
+import { ADJUSTABLE_PERMISSIONS, PERMISSIONS, PERMISSION_HINTS, ROLE_DEFAULTS, ROLE_LABELS, assignableRoles, canManageMember, isMemberRole, type MemberRole } from '@/lib/auth/permissions';
 import { changeMemberRole, revokeInvitation, setMemberPermission, setMemberStatus, setMemberStores } from '../actions';
 import { InviteForm } from './invite-form';
 
@@ -108,7 +108,7 @@ export default async function TeamPage() {
                     <summary className="cursor-pointer font-semibold">{t('Adjust individual permissions')}</summary>
                     <p className="mt-2 text-sm text-muted">{t('“Role default” follows the {v0} role. You can only allow permissions you hold yourself.', { v0: t(ROLE_LABELS[role]) })}</p>
                     <ul className="mt-2 divide-y divide-line">
-                      {ALL_PERMISSIONS.map((perm) => {
+                      {ADJUSTABLE_PERMISSIONS.map((perm) => {
                         const o = memberOverrides.find((x) => x.permission === perm);
                         const def = ROLE_DEFAULTS[role].includes(perm);
                         const current = o ? (o.granted ? 'grant' : 'revoke') : 'default';

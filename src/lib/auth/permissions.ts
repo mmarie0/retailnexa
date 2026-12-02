@@ -101,6 +101,13 @@ export const PERMISSION_HINTS: Partial<Record<Permission, string>> = {
   'commissions.view': 'Reps always see their own commission. Seeing everyone’s commissions and rates needs “Configure and pay commissions”.',
 };
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
+/**
+ * Permissions kept in the catalog (and in the DB) but not offered on the Team page because the feature
+ * isn't in the app. `ai.ask`: the Ask RetailNexa box is off for launch (#79, PM 2:40 PM Dec 2); the key stays.
+ */
+export const HIDDEN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>(['ai.ask']);
+/** The permissions the Team page lists for per-member adjustment. */
+export const ADJUSTABLE_PERMISSIONS = ALL_PERMISSIONS.filter((p) => !HIDDEN_PERMISSIONS.has(p));
 
 export const ROLE_DEFAULTS: Record<MemberRole, readonly Permission[]> = {
   owner: ALL_PERMISSIONS,
