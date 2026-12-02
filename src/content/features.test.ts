@@ -34,3 +34,10 @@ describe('marketing feature claims (#79 honest wording)', () => {
     expect(PLANS.wholesale.summary).not.toMatch(/bookkeeping today/i);
   });
 });
+
+describe('no AI feature on the public pages (PM, #79, Dec 2)', () => {
+  it('does not advertise Ask RetailNexa or any AI question box, built or in development', () => {
+    expect(byTitle('Ask RetailNexa')).toBeUndefined();
+    for (const f of ALL) expect(`${f.title} ${f.body}`, f.title).not.toMatch(/\bask retailnexa\b|\bAI\b|plain english/i);
+  });
+});
