@@ -16,8 +16,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  review:
+  # Is the xAI key configured? Secrets can't be read in a job-level `if`, so a tiny job checks it.
+  # Without the key the `review` job below is SKIPPED (grey), never a green "review" that
+  # didn't happen (#20), and this job leaves a warning on the run and in its summary.
+  review-config:
     if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      configured: ${{ steps.key.outputs.configured }}
+    steps:
+      - id: key
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+        run: |
+          if [ -n "$XAI_API_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Grok review skipped::XAI_API_KEY is not set, so no AI review ran on this pull request. The review check is skipped, not passed."
+            {
+              echo "### Grok review skipped"
+              echo "\`XAI_API_KEY\` is not set, so **no AI review ran** on this pull request."
+              echo "The owner can add it under Settings → Secrets and variables → Actions (see docs/AGENT_ROLES.md)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  review:
+    needs: review-config
+    if: ${{ needs.review-config.outputs.configured == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

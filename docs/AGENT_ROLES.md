@@ -17,13 +17,13 @@
 Claude and Grok do **not** talk to each other directly. All coordination happens through issues, PR comments and the docs in this repo.
 
 ## Grok integration
-**Built: PR reviews** (`.github/workflows/grok-review.yml` + `scripts/grok-review.mjs`). On every non-draft pull request, GitHub Actions sends Grok the PR description, the diff (lockfiles excluded, capped at 120k characters), `docs/SECURITY_RULES.md` and `docs/TEST_PLAN.md`, and posts Grok’s review as one PR comment that is updated on each new push. Grok’s output has fixed sections: Verdict, Findings (severity, file:line, scenario, fix), Tests to add, Questions for the owner.
+**Built: PR reviews** (`.github/workflows/grok-review.yml` + `scripts/grok-review.mjs`). On every non-draft pull request, GitHub Actions sends Grok the PR description, the diff (lockfiles excluded, capped at 120k characters), `docs/SECURITY_RULES.md` and `docs/TEST_PLAN.md`, and posts Grok’s review as one PR comment that is updated on each new push. It only ever updates a `<!-- grok-review -->` comment written by `github-actions[bot]`; a marker comment from anyone else is ignored (#20). Grok’s output has fixed sections: Verdict, Findings (severity, file:line, scenario, fix), Tests to add, Questions for the owner.
 
 To turn it on (owner):
 1. Create an API key at console.x.ai (set a monthly spend limit there).
 2. In the GitHub repo: Settings → Secrets and variables → Actions → **New repository secret** `XAI_API_KEY`.
 3. Optional: repository **variable** `XAI_MODEL` to change the model (default `grok-4.7`).
-Without the secret the job skips itself and never fails CI.
+Without the secret no review runs, and it never shows as one that passed (#20): the small `review-config` job leaves a **"Grok review skipped"** warning on the run and in its summary, and the `review` check shows as **skipped** (grey), not green. Run by hand without the key and without `DRY_RUN=1`, the script exits with an error. `XAI_API_KEY` is **not set** in this repo yet, so no PR so far has had a Grok review.
 
 Permissions: the workflow token can read code and write PR comments only (`contents: read`, `pull-requests: write`). It uses `pull_request`, never `pull_request_target`, so code from a fork can never see the key. Diff content is passed to Grok as untrusted data.
 
