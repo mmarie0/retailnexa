@@ -1,6 +1,7 @@
 /**
- * Themes (#116), from the owner's RetailNexa app: 4 light, 4 dark. Ten more styles (Dec 2026) follow each group;
- * some also colour the side menu and change the font (see globals.css). Swatches: paper, card, accent, ink.
+ * Themes (#116): 12 light and 6 dark, 18 in all. The first 4 light and 4 dark come from the owner's RetailNexa app;
+ * ten more styles (#269, Dec 2026) follow each group, and some also colour the side menu and change the font
+ * (see globals.css). Swatches: paper, card, accent, ink. themes.test.ts pins the counts so these notes stay true.
  */
 export const THEMES = [
   { id: 'sky', name: 'Sky', mode: 'light', sw: ['#ddeffc', '#ffffff', '#5b7ff5', '#1f2a4d'] },

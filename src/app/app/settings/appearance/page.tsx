@@ -13,7 +13,7 @@ import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Appearance' };
 
-/** #116 Themes (now 10 light and 4 dark), picked per person and saved on this device. #230 Business logo. */
+/** #116 Themes (12 light and 6 dark, from THEMES), picked per person and saved on this device. #230 Business logo. */
 export default async function AppearancePage() {
   const t = await getT();
   const ctx = await getOrgContext();
