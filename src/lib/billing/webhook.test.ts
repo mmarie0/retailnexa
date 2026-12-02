@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type Stripe from 'stripe';
 import { handleStripeEvent, subscriptionPayload, webhookHttpStatus, type WebhookDeps } from './webhook';
 
-const prices = { retail: 'price_r', retailExtraLocation: 'price_rx', wholesale: 'price_w' };
+const prices = { plan: 'price_plan', legacy: { retail: 'price_r', retailExtraLocation: 'price_rx', wholesale: 'price_w' } };
 const NOW = new Date('2026-11-09T12:00:00Z');
 
 function subscription(over: Partial<Stripe.Subscription> = {}): Stripe.Subscription {
@@ -52,7 +52,16 @@ function deps(over: Partial<WebhookDeps> = {}) {
 }
 
 describe('subscriptionPayload', () => {
-  it('maps prices to products and extra locations, and timestamps to ISO', () => {
+  it('the one plan: Retail, Wholesale and 50 stores for any business type in the metadata (#241 audit L1)', () => {
+    const plan = (business_type?: string) => subscription({
+      metadata: { organization_id: 'org_A', ...(business_type ? { business_type } : {}) },
+      items: { object: 'list', data: [{ price: { id: 'price_plan' }, quantity: 1, current_period_start: 1762560000, current_period_end: 1763164800 }] },
+    } as unknown as Partial<Stripe.Subscription>);
+    for (const type of ['retail', 'wholesale', 'both', undefined]) {
+      expect(subscriptionPayload(plan(type), prices, NOW)).toMatchObject({ products: ['retail', 'wholesale'], extra_locations: 49, price_ids: ['price_plan'] });
+    }
+  });
+  it('maps old per-product prices to products and extra locations, and timestamps to ISO', () => {
     const p = subscriptionPayload(subscription(), prices, NOW);
     expect(p.products).toEqual(['retail']);
     expect(p.extra_locations).toBe(2);
@@ -130,7 +139,7 @@ describe('handleStripeEvent', () => {
 
   it('syncs and audits failed invoice payments through the invoice parent', async () => {
     const d = deps();
-    const inv = { id: 'in_1', amount_due: 12999, attempt_count: 1, parent: { subscription_details: { subscription: 'sub_1' } } };
+    const inv = { id: 'in_1', amount_due: 9999, attempt_count: 1, parent: { subscription_details: { subscription: 'sub_1' } } };
     await handleStripeEvent(event('invoice.payment_failed', inv), d);
     expect(d.syncSubscription).toHaveBeenCalled();
     expect(d.audit).toHaveBeenCalledWith('org_A', 'billing.payment_failed', expect.objectContaining({ invoice: 'in_1' }));

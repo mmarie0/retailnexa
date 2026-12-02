@@ -27,7 +27,7 @@ export function stageOf(c: Pick<AgentClient, 'sub_status' | 'org_status'>): Clie
 
 /** Monthly list price of a client's plan (before discounts and tax). */
 export const planCents = (c: Pick<AgentClient, 'products' | 'extra_locations'>) =>
-  monthlyTotalCents(normalizeSelection({ retail: c.products.includes('retail'), wholesale: c.products.includes('wholesale'), extraLocations: c.extra_locations }));
+  monthlyTotalCents(normalizeSelection({ retail: c.products.includes('retail'), wholesale: c.products.includes('wholesale') }));
 
 /** MRR, trials and the rest for an agent's book of accounts; MRR at list prices. */
 export function bookSummary(clients: AgentClient[], now = new Date()) {

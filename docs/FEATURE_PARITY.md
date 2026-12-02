@@ -17,8 +17,7 @@ Checked against `main` @ `3218db6` (Nov 30, 2026). Rows 1, 7 and 14 were re-chec
 - **AI/OCR reading of invoices and screenshots** stays off until the owner approves, because it costs money.
 
 ## Owner decisions pending (the PM takes these to the owner)
-- **P1:** Retail price, $129.99 now vs $149.99 in the old app.
-- **P3:** trial, 7 days now vs 30 days / up to 2 stores with a card at first sign-in after approval.
+- **P1 / P3: pending owner confirmation (#241, #240; not merged):** proposed: the first month is free, then $99.99/month, one plan for Retail, Wholesale or Both (30-day trial through Stripe Checkout). Default chosen for "one plan": no separate charge per store, up to 50 stores included; the owner can ask to bring a per-location charge back.
 - **#15 follow-up:** a business on a billing waiver isn't store-capped. After it subscribes, stores above its plan stay active and the Locations page warns. Nothing is switched off automatically.
 
 ## The owner's 16 items, in build order
@@ -75,7 +74,7 @@ Still open:
 
 ## Plan facts the pricing page must match (#100)
 `src/lib/billing/plans.ts` lists only shipped features. Everything else is marked "(coming soon)", and a unit test enforces this.
-- **P2:** a wholesale-only subscription can't add store locations. Warehouses and offices aren't capped.
+- **P2:** the one plan includes up to 50 store locations for any business type (#241 audit L1); only a subscription on the old Wholesale-only price can't add store locations. Warehouses and offices aren't capped.
 
 ## Old-spec features not on the owner's 16-item list (#120)
 These came from the older RetailOS spec (closed issues #81–#92). They aren't in the owner's live-app list. Each row below was checked against `main` @ `3218db6` for #120 (evidence in the #120 comment of Dec 1, 2026). **Nothing here is dropped:** anything not built is **After launch (owner to confirm)** until the owner says keep, defer or drop. Only the owner can move a row to Excluded. Pricing and marketing copy lists only what's built (#100); everything else stays "(coming soon)".

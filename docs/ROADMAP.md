@@ -3,7 +3,7 @@
 Each phase ships as a series of reviewed PRs (never one giant change). Every phase follows: requirements → migrations → backend → screens → tests → PR → preview review (Grok, owner) → fixes → PROJECT_STATUS update.
 
 ## Phase 1 — SaaS foundation ✅ code complete (awaiting credentials for live verification)
-Multi-tenant schema with RLS, roles & permissions, auth flows, organizations/locations/team/invitations, Stripe subscriptions with 7-day card-required trial, webhooks, portal, cancel/resume/reactivate, retention-safe cancellation and export, audit log, marketing site with real-component demo, help center, legal drafts, lead capture, super-admin basics with MFA, CI.
+Multi-tenant schema with RLS, roles & permissions, auth flows, organizations/locations/team/invitations, Stripe subscriptions with a card-required trial (now 30 days, then $99.99/month, one plan), webhooks, portal, cancel/resume/reactivate, retention-safe cancellation and export, audit log, marketing site with real-component demo, help center, legal drafts, lead capture, super-admin basics with MFA, CI.
 
 **Phase 1 follow-ups (small):** transactional email provider for invites and receipts; error monitoring (Sentry) wiring; e2e Playwright suite against preview; Supabase generated types.
 

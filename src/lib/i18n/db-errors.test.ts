@@ -9,6 +9,9 @@ describe('Arabic for database error messages', () => {
     'this form was already used for another payout; refresh the page and try again',
     'only checks and cash can have their deposit undone',
     'this payment is already deposited; undo the deposit first',
+    // #241 audit L2: store-limit messages (20261201000600_store_limit_messages)
+    'this subscription doesn’t include store locations; contact support to change it',
+    'you’ve used all the store locations your plan includes; deactivate one you no longer use, or contact support',
   ])('%s', (raw) => {
     const shown = friendlyError({ message: raw });
     expect(shown).not.toBe('Something went wrong. Please try again.');

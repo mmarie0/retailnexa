@@ -1,5 +1,5 @@
-import { CLOSED_ACCESS, PAYMENTS_CLOSED } from '@/lib/billing/copy';
-import { TRIAL_DAYS } from '@/lib/billing/plans';
+import { CLOSED_ACCESS, PAYMENTS_CLOSED, TRIAL_OFFER } from '@/lib/billing/copy';
+import { formatMoney, INCLUDED_STORES, PLAN_MONTHLY_CENTS, TRIAL_DAYS } from '@/lib/billing/plans';
 
 /**
  * Pricing-page questions (#79 launch checklist). While payments are closed nobody is asked for a card,
@@ -7,7 +7,8 @@ import { TRIAL_DAYS } from '@/lib/billing/plans';
  */
 export function pricingFaq(paymentsOpen: boolean): [question: string, answer: string][] {
   const always: [string, string][] = [
-    ['Can I run retail and wholesale on one account?', 'Yes. Choose both and they share one set of books and one team.'],
+    ['Can I run retail and wholesale on one account?', `Yes. Choose both and they share one set of books and one team, for the same ${formatMoney(PLAN_MONTHLY_CENTS)} a month.`],
+    ['Do more stores cost more?', `No. The plan includes up to ${INCLUDED_STORES} store locations at no extra charge.`],
   ];
   if (!paymentsOpen) {
     return [
@@ -27,6 +28,6 @@ export function pricingFaq(paymentsOpen: boolean): [question: string, answer: st
 /** The pricing page's opening line. */
 export function pricingLead(paymentsOpen: boolean): string {
   return paymentsOpen
-    ? `Pick retail, wholesale or both. Your first plan starts with a ${TRIAL_DAYS}-day free trial, one per owner.`
-    : `Pick retail, wholesale or both. ${PAYMENTS_CLOSED}`;
+    ? `Retail, wholesale or both, one price: ${TRIAL_OFFER}. The free trial is one per owner, on their first plan.`
+    : `Retail, wholesale or both, one price: ${formatMoney(PLAN_MONTHLY_CENTS)}/month. ${PAYMENTS_CLOSED}`;
 }

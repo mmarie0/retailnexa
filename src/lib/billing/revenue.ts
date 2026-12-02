@@ -10,7 +10,7 @@ export interface SubRow { status: string; products: string[]; extra_locations: n
 export function revenueSummary(subs: SubRow[]) {
   let mrrCents = 0, paying = 0, trialing = 0, pastDue = 0, trialPipelineCents = 0, churningCents = 0;
   for (const s of subs) {
-    const amount = monthlyTotalCents(normalizeSelection({ retail: s.products.includes('retail'), wholesale: s.products.includes('wholesale'), extraLocations: s.extra_locations }));
+    const amount = monthlyTotalCents(normalizeSelection({ retail: s.products.includes('retail'), wholesale: s.products.includes('wholesale') }));
     if (s.status === 'active' || s.status === 'past_due') {
       mrrCents += amount;
       paying++;

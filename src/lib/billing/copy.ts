@@ -1,3 +1,8 @@
+import { formatMoney, PLAN_MONTHLY_CENTS, TRIAL_DAYS } from './plans';
+
+/** The offer, said the same way everywhere while payments are open (#79): "30 days free, then $99.99/month". Safe for client components. */
+export const TRIAL_OFFER = `${TRIAL_DAYS} days free, then ${formatMoney(PLAN_MONTHLY_CENTS)}/month`;
+
 /** One sentence used wherever a trial or card would otherwise be promised while payments are closed (#198). Safe for client components. */
 export const PAYMENTS_CLOSED = 'Paid plans and free trials aren’t open yet. Nothing is charged until you choose a plan.';
 

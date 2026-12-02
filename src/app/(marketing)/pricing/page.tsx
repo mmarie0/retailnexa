@@ -11,7 +11,7 @@ export default function PricingPage() {
   const open = paymentsOpen();
   return (
     <>
-      <PageIntro title="Simple monthly pricing">
+      <PageIntro title="One simple plan">
         <p>{pricingLead(open)}</p>
       </PageIntro>
       <section className="mx-auto max-w-6xl px-4"><PricingCalculator paymentsOpen={open} /></section>

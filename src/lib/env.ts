@@ -29,13 +29,18 @@ export function supabaseServiceKey(): string {
   return key;
 }
 
+/**
+ * Billing is open only when all of these are set (#198). STRIPE_PRICE_PLAN is the one
+ * $99.99/month price (#79 pricing decision). The old per-product price IDs are no longer
+ * required; if still set, they're only used to sync a subscription started on them.
+ */
 const stripeKeys = [
   'STRIPE_SECRET_KEY',
   'STRIPE_WEBHOOK_SECRET',
-  'STRIPE_PRICE_RETAIL',
-  'STRIPE_PRICE_RETAIL_EXTRA_LOCATION',
-  'STRIPE_PRICE_WHOLESALE',
+  'STRIPE_PRICE_PLAN',
 ];
+
+const optional = (n: string) => process.env[n]?.trim() || undefined;
 
 export function isStripeConfigured() {
   return read(stripeKeys).missing.length === 0;
@@ -49,9 +54,12 @@ export function stripeEnv() {
     secretKey: values.STRIPE_SECRET_KEY,
     webhookSecret: values.STRIPE_WEBHOOK_SECRET,
     prices: {
-      retail: values.STRIPE_PRICE_RETAIL,
-      retailExtraLocation: values.STRIPE_PRICE_RETAIL_EXTRA_LOCATION,
-      wholesale: values.STRIPE_PRICE_WHOLESALE,
+      plan: values.STRIPE_PRICE_PLAN,
+      legacy: {
+        retail: optional('STRIPE_PRICE_RETAIL'),
+        retailExtraLocation: optional('STRIPE_PRICE_RETAIL_EXTRA_LOCATION'),
+        wholesale: optional('STRIPE_PRICE_WHOLESALE'),
+      },
     },
   };
 }
@@ -59,6 +67,8 @@ export function stripeEnv() {
 /**
  * Stripe coupon for a sales agent's one wholesale account (50% off). Created by
  * the owner in Stripe and set here; until then the discount can't be applied.
+ * With one plan it must apply to the RetailNexa plan's product (no product
+ * restriction, or restricted to that product), not the old Wholesale product.
  */
 export function agentCouponId(): string | null {
   return process.env.STRIPE_COUPON_AGENT_WHOLESALE?.trim() || null;

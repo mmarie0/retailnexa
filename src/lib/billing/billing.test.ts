@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeAccess, entitlements, type SubscriptionStatus } from './access';
-import { checkoutLineItems, monthlyTotalCents, normalizeSelection, productsFromPrices } from './plans';
+import { checkoutLineItems, INCLUDED_STORES, monthlyTotalCents, normalizeSelection, PLAN_MONTHLY_CENTS, PLANS, productsFromSubscription, selectionBusinessType, SHIPPED_PLAN_FEATURES, TRIAL_DAYS } from './plans';
 
 const now = new Date('2026-11-09T12:00:00Z');
 const day = 86_400_000;
@@ -46,23 +46,45 @@ describe('entitlements', () => {
   });
 });
 
-describe('plans', () => {
-  it('prices retail with extra locations plus wholesale', () => {
-    const sel = normalizeSelection({ retail: true, wholesale: true, extraLocations: 2 });
-    expect(monthlyTotalCents(sel)).toBe(12999 + 2 * 9999 + 14999);
+describe('plans: 30 days free, then $99.99/month, one plan (#79)', () => {
+  it('the trial is 30 days', () => {
+    expect(TRIAL_DAYS).toBe(30);
   });
-  it('clamps extra locations and drops them without retail', () => {
-    expect(normalizeSelection({ retail: true, extraLocations: 500 }).extraLocations).toBe(49);
-    expect(normalizeSelection({ retail: true, extraLocations: -3 }).extraLocations).toBe(0);
-    expect(normalizeSelection({ wholesale: true, extraLocations: 4 }).extraLocations).toBe(0);
+  it('Retail, Wholesale and Both each cost 9999 cents a month; nothing chosen costs nothing', () => {
+    expect(PLAN_MONTHLY_CENTS).toBe(9999);
+    for (const sel of [{ retail: true }, { wholesale: true }, { retail: true, wholesale: true }]) {
+      expect(monthlyTotalCents(normalizeSelection(sel))).toBe(9999);
+    }
+    expect(monthlyTotalCents(normalizeSelection({}))).toBe(0);
   });
-  it('builds checkout line items and maps them back', () => {
-    const prices = { retail: 'p_r', retailExtraLocation: 'p_rx', wholesale: 'p_w' };
-    const items = checkoutLineItems({ retail: true, wholesale: true, extraLocations: 3 }, prices);
-    expect(items).toEqual([{ price: 'p_r', quantity: 1 }, { price: 'p_rx', quantity: 3 }, { price: 'p_w', quantity: 1 }]);
-    expect(productsFromPrices(items.map((i) => ({ priceId: i.price, quantity: i.quantity })), prices))
+  it('checkout sells the one plan once, whatever the business type', () => {
+    const prices = { plan: 'price_plan', legacy: { retail: 'p_r', retailExtraLocation: 'p_rx', wholesale: 'p_w' } };
+    for (const sel of [{ retail: true, wholesale: false }, { retail: false, wholesale: true }, { retail: true, wholesale: true }]) {
+      expect(checkoutLineItems(sel, prices)).toEqual([{ price: 'price_plan', quantity: 1 }]);
+    }
+    expect(() => checkoutLineItems({ retail: false, wholesale: false }, prices)).toThrow();
+    expect(selectionBusinessType({ retail: true, wholesale: false })).toBe('retail');
+    expect(selectionBusinessType({ retail: false, wholesale: true })).toBe('wholesale');
+    expect(selectionBusinessType({ retail: true, wholesale: true })).toBe('both');
+    expect(() => selectionBusinessType({ retail: false, wholesale: false })).toThrow();
+  });
+  it('the one plan grants Retail, Wholesale and the included stores whatever type was picked (#241 audit L1)', () => {
+    const prices = { plan: 'price_plan' };
+    const items = [{ priceId: 'price_plan', quantity: 1 }];
+    const all = { products: ['retail', 'wholesale'], extraLocations: INCLUDED_STORES - 1 };
+    expect(productsFromSubscription(items, prices)).toEqual(all);
+    expect(INCLUDED_STORES).toBe(50);
+  });
+  it('a subscription on the old per-product prices still maps when those IDs are set, and maps to nothing when not', () => {
+    const old = [{ priceId: 'p_r', quantity: 1 }, { priceId: 'p_rx', quantity: 3 }, { priceId: 'p_w', quantity: 1 }];
+    expect(productsFromSubscription(old, { plan: 'price_plan', legacy: { retail: 'p_r', retailExtraLocation: 'p_rx', wholesale: 'p_w' } }))
       .toEqual({ products: ['retail', 'wholesale'], extraLocations: 3 });
-    expect(() => checkoutLineItems({ retail: false, wholesale: false, extraLocations: 0 }, prices)).toThrow();
+    expect(productsFromSubscription(old, { plan: 'price_plan' })).toEqual({ products: [], extraLocations: 0 });
+  });
+  it('the plan list says how many stores are included, matching INCLUDED_STORES', () => {
+    const line = `Up to ${INCLUDED_STORES} store locations included`;
+    expect(PLANS.retail.includes).toContain(line);
+    expect(SHIPPED_PLAN_FEATURES.has(line)).toBe(true);
   });
 });
 

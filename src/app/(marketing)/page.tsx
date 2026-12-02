@@ -3,7 +3,8 @@ import { CLOSED_ACCESS, PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open
 import { KpiTile } from '@/components/data/kpi-tile';
 import { buttonClass } from '@/components/ui';
 import { comparableDate, pctChange, sumRange } from '@/lib/finance/metrics';
-import { formatMoney, PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
+import { formatMoney, INCLUDED_STORES, PLAN_MONTHLY_CENTS, TRIAL_DAYS } from '@/lib/billing/plans';
+import { TRIAL_OFFER } from '@/lib/billing/copy';
 import { demoDailySales, demoInvoices, DEMO_BUSINESS } from '@/demo/data';
 
 export const revalidate = 86400;
@@ -55,7 +56,7 @@ export default function Home() {
             <Link href="/signup" className={buttonClass('primary', 'lg')}>{open ? `Start ${TRIAL_DAYS}-day free trial` : 'Create your account'}</Link>
             <Link href="/demo" className={buttonClass('secondary', 'lg')}>Try the live demo</Link>
           </div>
-          <p className="mt-4 text-sm text-muted">{open ? 'Card required to start. You pay nothing today and can cancel before the trial ends.' : PAYMENTS_CLOSED}</p>
+          <p className="mt-4 text-sm text-muted">{open ? `${TRIAL_OFFER}. Card required to start. You pay nothing today and can cancel before the trial ends.` : PAYMENTS_CLOSED}</p>
         </div>
         <ClosingCard />
       </section>
@@ -80,7 +81,7 @@ export default function Home() {
         <ol className="mt-8 grid gap-8 md:grid-cols-3">
           {(open ? [
             ['Create your account', 'Tell us your business name, whether you run retail, wholesale or both, and your first location.'],
-            ['Add a payment method', `Stripe holds your card securely. Nothing is charged for ${TRIAL_DAYS} days.`],
+            ['Add a payment method', `Stripe holds your card securely. Nothing is charged for ${TRIAL_DAYS} days, then it’s ${formatMoney(PLAN_MONTHLY_CENTS)}/month.`],
             ['Decide by day ' + TRIAL_DAYS, 'Keep going and your plan starts automatically, or cancel from the billing page in two clicks.'],
           ] : [
             ['Create your account', 'Tell us your business name, whether you run retail, wholesale or both, and your first location.'],
@@ -98,8 +99,8 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4">
         <div className="flex flex-col gap-6 rounded-[22px] bg-card p-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-2xl font-extrabold">Retail from {formatMoney(PLANS.retail.monthlyCents)}/month. Wholesale from {formatMoney(PLANS.wholesale.monthlyCents)}/month.</h2>
-            <p className="mt-1 text-muted">Add more store locations as you grow. Run both on one account.</p>
+            <h2 className="text-2xl font-extrabold">{open ? `One plan: ${TRIAL_OFFER}.` : `One plan: ${formatMoney(PLAN_MONTHLY_CENTS)}/month.`}</h2>
+            <p className="mt-1 text-muted">{`Retail, wholesale or both on one account, up to ${INCLUDED_STORES} store locations, same price.`}</p>
           </div>
           <Link href="/pricing" className={buttonClass('primary', 'lg')}>See pricing</Link>
         </div>

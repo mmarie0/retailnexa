@@ -4,7 +4,8 @@ import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { getStripe } from '@/lib/billing/stripe';
 import { liveWebhookDeps } from '@/lib/billing/deps';
 import { syncFromStripe } from '@/lib/billing/webhook';
-import { checkoutLineItems, formatMoney, monthlyTotalCents, normalizeSelection, TRIAL_DAYS } from '@/lib/billing/plans';
+import { normalizeSelection, selectionBusinessType } from '@/lib/billing/plans';
+import { checkoutSessionParams } from '@/lib/billing/checkout-params';
 import { agentCouponId, siteUrl, stripeEnv } from '@/lib/env';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fail, failFrom, ok, type ActionState } from '@/lib/actions';
@@ -69,9 +70,10 @@ export async function startCheckout(_p: ActionState, form: FormData): Promise<Ac
     const sel = normalizeSelection({
       retail: form.get('retail') === 'on',
       wholesale: form.get('wholesale') === 'on',
-      extraLocations: Number(form.get('locations') ?? 1) - 1,
     });
     if (!sel.retail && !sel.wholesale) return fail('Choose Retail, Wholesale or both.');
+    // One plan for any business type (#79); the type rides on the subscription so the webhook sets its products.
+    const businessType = selectionBusinessType(sel);
 
     // One free trial per owner, not per business: no trial if any business this user owns has had one.
     const ownedIds = ctx.orgs.filter((o) => o.role === 'owner').map((o) => o.id);
@@ -98,7 +100,8 @@ export async function startCheckout(_p: ActionState, form: FormData): Promise<Ac
       const { error } = await createAdminClient().rpc('release_trial_claim', { p_user: ctx.user.id, p_org: ctx.org.id });
       if (error) console.error('[checkout] could not release trial claim', error.message);
     };
-    // A sales agent's one wholesale account gets 50% off through the owner's Stripe coupon.
+    // A sales agent's one wholesale account gets 50% off through the owner's Stripe coupon. With one plan the
+    // coupon applies to the whole plan, so it must not be limited to the old Wholesale product in Stripe.
     const { data: partner, error: partnerErr } = await supabase.rpc('org_agent_discount', { p_org: ctx.org.id });
     if (partnerErr) throw partnerErr;
     const coupon = partner && sel.wholesale ? agentCouponId() : null;
@@ -109,28 +112,9 @@ export async function startCheckout(_p: ActionState, form: FormData): Promise<Ac
     let session: { url: string | null };
     try {
       const customer = await ensureCustomer(ctx.org.id, ctx.org.name, ctx.user.email);
-      const firstCharge = new Date(Date.now() + TRIAL_DAYS * 86_400_000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-      session = await guardedCheckout(checkoutGuardDeps(), ctx.org.id, customer, () => getStripe().checkout.sessions.create({
-        mode: 'subscription',
-        customer,
-        client_reference_id: ctx.org.id,
-        line_items: checkoutLineItems(sel, stripeEnv().prices),
-        payment_method_collection: 'always',
-        subscription_data: {
-          metadata: { organization_id: ctx.org.id },
-          ...(trial ? { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: 'cancel' } } } : {}),
-        },
-        metadata: { organization_id: ctx.org.id },
-        customer_update: { address: 'auto', name: 'auto' },
-        billing_address_collection: 'auto',
-        // Stripe allows either a fixed discount or customer-entered promotion codes, not both.
-        ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
-        ...(trial ? { custom_text: { submit: { message: coupon
-          ? `You won’t be charged today. Your first payment, with your partner discount, plus any applicable tax is on ${firstCharge} unless you cancel before then.`
-          : `You won’t be charged today. Your first payment of ${formatMoney(monthlyTotalCents(sel))} plus any applicable tax is on ${firstCharge} unless you cancel before then.` } } } : {}),
-        success_url: `${siteUrl()}/app/billing/return?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${siteUrl()}/app/billing?checkout=canceled`,
-      }));
+      session = await guardedCheckout(checkoutGuardDeps(), ctx.org.id, customer, () => getStripe().checkout.sessions.create(
+        checkoutSessionParams({ org: ctx.org.id, customer, sel, prices: stripeEnv().prices, trial, coupon, siteUrl: siteUrl() }),
+      ));
     } catch (e) {
       // This attempt never opened a Checkout, so its trial isn't spoken for (#73). A blocked
       // attempt (another checkout in progress, or already subscribed) must not release a
@@ -138,7 +122,7 @@ export async function startCheckout(_p: ActionState, form: FormData): Promise<Ac
       if (!(e instanceof CheckoutBlockedError)) await releaseClaim();
       throw e;
     }
-    await auditUser(ctx.org.id, ctx.user.id, trial ? 'billing.checkout_started_trial' : 'billing.checkout_started', { products: [sel.retail && 'retail', sel.wholesale && 'wholesale'].filter(Boolean), extra_locations: sel.extraLocations, partner_discount: !!coupon });
+    await auditUser(ctx.org.id, ctx.user.id, trial ? 'billing.checkout_started_trial' : 'billing.checkout_started', { products: [sel.retail && 'retail', sel.wholesale && 'wholesale'].filter(Boolean), business_type: businessType, partner_discount: !!coupon });
     url = session.url;
   } catch (e) {
     if (e instanceof CheckoutBlockedError) return fail(e.message);

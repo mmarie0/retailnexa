@@ -65,7 +65,7 @@ describe('#15 store limit under concurrency', () => {
   it('a wholesale-only subscription cannot add stores', async () => {
     const w = await createUser('slr-wholesale');
     const wOrg = await createOrg(w, 'Warehouse Only', 'wholesale');
-    await expectDenied(as(w, `insert into public.locations (organization_id, name, kind) values ($1, 'Shop', 'store')`, [wOrg]), /need the Retail plan/);
+    await expectDenied(as(w, `insert into public.locations (organization_id, name, kind) values ($1, 'Shop', 'store')`, [wOrg]), /doesn’t include store locations; contact support/);
     await as(w, `insert into public.locations (organization_id, name, kind) values ($1, 'Second warehouse', 'warehouse')`, [wOrg]);
   });
 });

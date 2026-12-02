@@ -25,7 +25,7 @@ _Last updated: 2026-11-10 — Phase 1 merged and migrations live on Supabase. Ph
 | Database: tenancy, roles, permissions, invitations, locations, audit, platform admin, support grants, leads, announcements, billing mirror, rate limiting, billing-state + plan-limit enforcement | ✅ 3 migrations | 51 DB tests on Postgres 16 with a Supabase emulation layer, incl. schema-wide guards, column-grant and API-contract checks; mutation-checked | On a real Supabase project (`supabase db push`) |
 | Data access layer, proxy session refresh, org switching | ✅ | Typecheck; API-contract test confirms every query/RPC matches the schema | Against real Supabase Auth |
 | Auth: sign up, email confirm, log in, reset password, sign out, invitation accept | ✅ | Typecheck, contract test, build; DB rules tested | Live flow (needs Supabase project) |
-| Stripe: checkout w/ one-per-owner 7-day trial, return sync, webhooks, portal, cancel/resume, reactivation, invoices list, reconcile cron | ✅ | Unit tests of webhook logic (idempotency, re-fetch, tenant-mapping attacks, retries), plan/line-item tests, DB sync-ordering tests; webhook route rejects unsigned/unconfigured requests (smoke-tested) | Real Stripe test-mode run (needs keys + prices) |
+| Stripe: checkout w/ one-per-owner 30-day trial (one $99.99/month plan, #79), return sync, webhooks, portal, cancel/resume, reactivation, invoices list, reconcile cron | ✅ | Unit tests of webhook logic (idempotency, re-fetch, tenant-mapping attacks, retries), plan/line-item tests, DB sync-ordering tests; webhook route rejects unsigned/unconfigured requests (smoke-tested) | Real Stripe test-mode run (needs keys + prices) |
 | Access states (trial, grace, read-only, suspended, closed) and banners | ✅ | Unit tests | In live app |
 | Tenant app pages: overview, billing, profile, locations, team (+ per-person permissions), support access, audit, export | ✅ | Build, typecheck, lint | Rendered with real data (requires login) |
 | Super-admin: MFA, overview/MRR, customers, suspend/reactivate/close, entitlements, password reset, leads, announcements, audit, system health | ✅ | Build; DB tests for MFA gating, role limits, audit | Rendered with real data |
@@ -52,7 +52,7 @@ A separate reviewer audited migrations, auth, billing, webhooks, admin and route
 ## Blocked on the owner (exact requirements)
 1. **GitHub** — connect GitHub to Claude and provide `owner/repo` (or a repo name to create). Code is committed locally on `feat/phase-1-foundation`.
 2. **Supabase project** — URL, anon key, service-role key (into Vercel env, not chat); auth settings per SETUP.md §2.
-3. **Stripe** — test secret key, webhook signing secret, three Price IDs; confirm prices ($129.99 retail, +$99.99 per extra store, $149.99 wholesale — carried over from the prototype).
+3. **Stripe** — test secret key, webhook signing secret, and one Price ID `STRIPE_PRICE_PLAN` (product “RetailNexa”, $99.99/month: 30 days free, then $99.99/month, one plan — proposed in #241, pending owner confirmation).
 4. **Vercel** — import repo, set env vars, `CRON_SECRET`, domain.
 5. **First platform admin** — SQL insert after signing up (SETUP.md §2.8).
 6. **Legal review** of terms, privacy and subscription terms drafts.
