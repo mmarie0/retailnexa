@@ -50,5 +50,4 @@ export const PLATFORM_FEATURES: Feature[] = [
   { title: 'Roles and permissions', body: 'Owner, admin, manager, accountant, sales rep, employee and viewer, with per-person adjustments.', status: 'available' },
   { title: 'Audit log', body: 'A permanent record of who changed what, which no one can edit or delete.', status: 'available' },
   { title: 'Your data, exportable', body: 'Export your records at any time, including after you cancel.', status: 'available' },
-  { title: 'Ask RetailNexa', body: 'Ask questions about your numbers in plain English, with links back to the records behind every answer.', status: 'in_development' },
 ];
