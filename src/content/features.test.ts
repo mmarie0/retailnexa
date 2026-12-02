@@ -26,6 +26,11 @@ describe('marketing feature claims (#79 honest wording)', () => {
     }
   });
 
+  it('does not advertise the Ask-a-question AI box the owner excluded for launch (#79 PM)', () => {
+    expect(byTitle('Ask RetailNexa')).toBeUndefined();
+    for (const f of ALL) expect(`${f.title} ${f.body}`, f.title).not.toMatch(/ask retailnexa|plain english/i);
+  });
+
   it('wholesale plan lists built features as included and keeps the rest as coming soon', () => {
     const inc = PLANS.wholesale.includes;
     const shipped = inc.filter((i) => SHIPPED_PLAN_FEATURES.has(i));

@@ -96,7 +96,7 @@ These came from the older RetailOS spec (closed issues #81–#92). They aren't i
 | Store settings (hours, tax rate, budget), 10-second Undo, storage folders with expiry reminders, appearance accent/logo/language | #88 | Shipped in part; rest after launch | #284 | The bills budget is business-wide (`bill_budgets`). Undo exists as buttons (bank, deposits), not a 10-second toast. Storage shows record counts and invoice file size only. Appearance has 18 themes (12 light, 6 dark) and the language picker. The business logo (#230) is on `main` (#251: `/app/logo`, the private `org-logos` bucket, `organizations.logo_updated_at`). The desktop side menu (#231, PR #252) is on `main`: expanded by default, drag to reorder. **Gap:** store hours and a per-store tax rate, a 10-second Undo, storage folders with expiry reminders, a custom accent color. |
 | Inventory, labels and stock counts | — | Shipped in part (wholesale only); rest after launch | #285 | Wholesale has products, stock and stock adjustments with reorder alerts; "Cycle count" is an adjustment reason, not a count screen. **Gap:** label printing (pricing shows "Barcode labels (coming soon)"), a stock-count screen, and anything for retail-only businesses. |
 | Cash drawer | #83 | Excluded (owner) | — | Not built, by the owner's decision (see "Excluded by the owner"). |
-| Ask-a-question AI box | — | Excluded (owner) | — | Not built. **Owner decision:** the features page still lists "Ask RetailNexa" (plain-English questions about your numbers) as In development (`src/content/features.ts`). The owner says whether it stays on the page; no tracking issue until then. |
+| Ask-a-question AI box | — | Excluded (owner) | — | Not built. Removed from the public features page for launch (PM decision on #79, PR #288). It can come back if the owner approves it later; no tracking issue until then. The unused `ai.ask` permission still shows in Settings → Team. |
 
 ## After launch
 Not part of the Dec 2, 2026 launch. Each item has an open issue; the owner confirms keep, defer or drop.
@@ -134,4 +134,3 @@ Every item the pricing page (`src/lib/billing/plans.ts`) marks "(coming soon)" o
 | Multiple warehouses | `features.ts` | #277 |
 | Cash-basis reports | `features.ts` | #286 |
 | Receivables and credit memos | `features.ts` | #286 |
-| Ask RetailNexa | `features.ts` | Owner decision (the AI box is excluded; see the old-spec table) |
