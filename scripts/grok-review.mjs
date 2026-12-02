@@ -4,15 +4,17 @@
 // merge, deploy, or see any secret other than its own API key.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
+import { MARKER, findOwnComment, keyCheck } from './grok-review-lib.mjs';
 
 const env = (k, d) => process.env[k] ?? d;
-const MARKER = '<!-- grok-review -->';
 const MAX_DIFF_CHARS = 120_000;
 const dryRun = env('DRY_RUN') === '1';
 
-if (!env('XAI_API_KEY') && !dryRun) {
-  console.log('XAI_API_KEY is not set — skipping Grok review. Add it under Settings → Secrets and variables → Actions.');
-  process.exit(0);
+// No key → fail, never a silent pass (#20). In CI the gate job skips this job instead.
+const check = keyCheck(process.env);
+if (!check.run) {
+  console.error(check.message);
+  process.exit(check.exitCode);
 }
 
 const read = (p, max = 20_000) => (existsSync(p) ? readFileSync(p, 'utf8').slice(0, max) : '');
@@ -105,8 +107,20 @@ const gh = (path, init = {}) =>
     ...init,
     headers: { authorization: `Bearer ${env('GITHUB_TOKEN')}`, accept: 'application/vnd.github+json', 'content-type': 'application/json', ...(init.headers ?? {}) },
   });
-const comments = await (await gh(`/issues/${env('PR_NUMBER')}/comments?per_page=100`)).json();
-const mine = Array.isArray(comments) ? comments.find((c) => c.body?.startsWith(MARKER)) : null;
+// Read every page: on a busy PR our comment can be past the first 100.
+const comments = [];
+for (let page = 1; page <= 30; page++) {
+  const list = await gh(`/issues/${env('PR_NUMBER')}/comments?per_page=100&page=${page}`);
+  if (!list.ok) {
+    console.error(`GitHub API error ${list.status} listing comments: ${(await list.text()).slice(0, 500)}`);
+    process.exit(1);
+  }
+  const batch = await list.json();
+  comments.push(...batch);
+  if (batch.length < 100) break;
+}
+// Only a marker comment written by this workflow's bot is ours; anyone else's is ignored (#20).
+const mine = findOwnComment(comments);
 const r = mine
   ? await gh(`/issues/comments/${mine.id}`, { method: 'PATCH', body: JSON.stringify({ body }) })
   : await gh(`/issues/${env('PR_NUMBER')}/comments`, { method: 'POST', body: JSON.stringify({ body }) });
