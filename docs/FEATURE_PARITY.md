@@ -17,8 +17,8 @@ Checked against `main` @ `3218db6` (Nov 30, 2026). Rows 1, 7 and 14 were re-chec
 - **AI/OCR reading of invoices and screenshots** stays off until the owner approves, because it costs money.
 
 ## Owner decisions pending (the PM takes these to the owner)
-- **Pricing (was P1 and P3): decided by the owner on Dec 1, 2026:** 30 days free, then $99.99/month, one plan for Retail, Wholesale and Both. The change is PR #241 (held for the owner's answers on #241 and merge approval) and the Stripe test-mode price is #240. Until #241 merges, `/pricing` shows the old prices with paid plans closed.
-- **Ask RetailNexa:** the features page lists it as In development (`src/content/features.ts`), but the owner excluded the Ask-a-question AI box (above). The owner says whether it stays on the page. No tracking issue until then.
+- **P1:** Retail price, $129.99 now vs $149.99 in the old app.
+- **P3:** trial, 7 days now vs 30 days / up to 2 stores with a card at first sign-in after approval.
 - **#15 follow-up:** a business on a billing waiver isn't store-capped. After it subscribes, stores above its plan stay active and the Locations page warns. Nothing is switched off automatically.
 
 ## The owner's 16 items, in build order
@@ -96,14 +96,14 @@ These came from the older RetailOS spec (closed issues #81–#92). They aren't i
 | Store settings (hours, tax rate, budget), 10-second Undo, storage folders with expiry reminders, appearance accent/logo/language | #88 | Shipped in part; rest after launch | #284 | The bills budget is business-wide (`bill_budgets`). Undo exists as buttons (bank, deposits), not a 10-second toast. Storage shows record counts and invoice file size only. Appearance has 18 themes (12 light, 6 dark) and the language picker. The business logo (#230) is on `main` (#251: `/app/logo`, the private `org-logos` bucket, `organizations.logo_updated_at`). The desktop side menu (#231, PR #252) is on `main`: expanded by default, drag to reorder. **Gap:** store hours and a per-store tax rate, a 10-second Undo, storage folders with expiry reminders, a custom accent color. |
 | Inventory, labels and stock counts | — | Shipped in part (wholesale only); rest after launch | #285 | Wholesale has products, stock and stock adjustments with reorder alerts; "Cycle count" is an adjustment reason, not a count screen. **Gap:** label printing (pricing shows "Barcode labels (coming soon)"), a stock-count screen, and anything for retail-only businesses. |
 | Cash drawer | #83 | Excluded (owner) | — | Not built, by the owner's decision (see "Excluded by the owner"). |
-| Ask-a-question AI box | — | Excluded (owner) | — | Not built. The features page still lists "Ask RetailNexa" as In development; see "Owner decisions pending". |
+| Ask-a-question AI box | — | Excluded (owner) | — | Not built. **Owner decision:** the features page still lists "Ask RetailNexa" (plain-English questions about your numbers) as In development (`src/content/features.ts`). The owner says whether it stays on the page; no tracking issue until then. |
 
 ## After launch
 Not part of the Dec 2, 2026 launch. Each item has an open issue; the owner confirms keep, defer or drop.
 
 | Item | Tracked in |
 |---|---|
-| New pricing: 30 days free, then $99.99/month, one plan (decided Dec 1, held for the owner's answers and merge approval) | PR #241, #240 (Stripe test price and `STRIPE_PRICE_PLAN`) |
+| New pricing: 30 days free, then $99.99/month, one plan (the owner's decision of Dec 1; replaces P1 and P3 above once #241 merges; held for the owner's answers and merge approval) | PR #241, #240 (Stripe test price and `STRIPE_PRICE_PLAN`) |
 | Wholesale card/ACH payments from customers (design first, Stripe test mode only) | #278 |
 | Sign-up approval and an HQ-set business type | #274 |
 | Store switcher, All stores, list tools | #275 |
@@ -134,4 +134,4 @@ Every item the pricing page (`src/lib/billing/plans.ts`) marks "(coming soon)" o
 | Multiple warehouses | `features.ts` | #277 |
 | Cash-basis reports | `features.ts` | #286 |
 | Receivables and credit memos | `features.ts` | #286 |
-| Ask RetailNexa | `features.ts` | Owner decision (the AI box is excluded) |
+| Ask RetailNexa | `features.ts` | Owner decision (the AI box is excluded; see the old-spec table) |
