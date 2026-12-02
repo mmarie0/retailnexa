@@ -146,7 +146,7 @@ export function SideMenu({ areas, more, order, setOrder, collapsed, setCollapsed
       {!collapsed && !editing && (
         <div className="border-t border-soft px-2 py-2">
           <button type="button" onClick={() => { setSaid(''); setEditing(true); }}
-            className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-[7px] text-start text-[13.5px] font-semibold text-accent-strong hover:bg-soft">
+            data-side-edit className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-[7px] text-start text-[13.5px] font-semibold text-accent-strong hover:bg-soft">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="size-[18px]"><path d="M8 6l-3-3-3 3M5 3v18M16 18l3 3 3-3M19 21V3" /></svg>
             {t('Edit menu order')}
           </button>

@@ -3,6 +3,24 @@
 /* #221: ship Noto Sans Arabic with the app so Arabic never depends on fonts installed on the device.
    Its faces are only downloaded when Arabic-mode text uses them (unicode-range + the [lang=ar] stack below). */
 @import "@fontsource-variable/noto-sans-arabic";
+/* Fonts used only by some themes (Dec 2026 styles). A font file downloads only when a theme uses it. */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/lora";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/gelasio";
+@import "@fontsource-variable/montserrat";
+@import "@fontsource-variable/open-sans";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+@import "@fontsource/poppins/800.css";
+@import "@fontsource/fira-sans/400.css";
+@import "@fontsource/fira-sans/500.css";
+@import "@fontsource/fira-sans/600.css";
+@import "@fontsource/fira-sans/700.css";
+@import "@fontsource/fira-sans/800.css";
 
 /*
  * RetailNexa design tokens — carried over from the existing RetailNexa app
@@ -68,14 +86,15 @@
 
 /* Colour blocks for headline numbers (copied from the RetailNexa app). */
 @layer components {
-  .blk { color: #fff; box-shadow: 0 10px 24px rgba(70, 84, 160, 0.18); }
+  /* Themes can recolour the blocks through --blk-* (white text stays readable on every theme's blocks). */
+  .blk { color: #fff; box-shadow: var(--blk-shadow, 0 10px 24px rgba(70, 84, 160, 0.18)); }
   .blk .text-muted, .blk .eyebrow { color: rgba(255, 255, 255, 0.85) !important; }
   .blk .delta, .blk .delta * { color: #fff !important; }
-  .blk.blue { background: linear-gradient(135deg, #7e99fa, #5b7ff5); }
-  .blk.indigo { background: linear-gradient(135deg, #4b489e, #38357f); }
-  .blk.lav { background: linear-gradient(135deg, #9ea2e6, #7f83d2); }
-  .blk.coral { background: linear-gradient(135deg, #ff9b91, #f57a72); }
-  .blk.sunset { background: linear-gradient(110deg, #5b7ff5, #9ea2e6 55%, #ff9b91); }
+  .blk.blue { background: var(--blk-blue, linear-gradient(135deg, #7e99fa, #5b7ff5)); }
+  .blk.indigo { background: var(--blk-indigo, linear-gradient(135deg, #4b489e, #38357f)); }
+  .blk.lav { background: var(--blk-lav, linear-gradient(135deg, #9ea2e6, #7f83d2)); }
+  .blk.coral { background: var(--blk-coral, linear-gradient(135deg, #ff9b91, #f57a72)); }
+  .blk.sunset { background: var(--blk-sunset, linear-gradient(110deg, #5b7ff5, #9ea2e6 55%, #ff9b91)); }
   table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-muted); font-weight: 600; }
 }
 
@@ -151,6 +170,158 @@ body:has(main [data-fab-hide], main details[open] form, main form :focus, main #
   --color-accent: #c38bff; --color-accent-strong: #d6adff; --color-accent-soft: #3d2b58; --color-on-accent: #1c1328;
   --color-paid: #4fd1a0; --color-paid-soft: #173329; --color-soon: #f2b24f; --color-soon-soft: #3a2d18; --color-late: #ff7a8a; --color-late-soft: #43202a;
 }
+
+/*
+ * Ten more styles (Dec 2026): 8 light, 2 dark. Besides the colours, each one can set
+ *   --theme-font / --theme-head   body and heading fonts (Arabic keeps Noto Sans Arabic, below);
+ *   --blk-*                       the colour-block gradients for headline numbers;
+ *   [data-side-menu] overrides    a coloured side menu: the tokens are re-set inside the menu only,
+ *                                 so its text, hover and current-page colours follow automatically.
+ */
+[data-theme]:not(:lang(ar)) { font-family: var(--theme-font, var(--font-sans)); }
+[data-theme] :is(h1, h2, h3):not(:lang(ar)) { font-family: var(--theme-head, inherit); }
+[data-theme="teal"], [data-theme="lime"] { color-scheme: dark; }
+/* In a coloured side menu the current page's icon takes the current page's text colour. */
+:is([data-theme="navy"], [data-theme="emerald"], [data-theme="coral"], [data-theme="mono"], [data-theme="purple"], [data-theme="sandmin"])
+  [data-side-menu] a[aria-current="page"] svg { color: currentColor; }
+/* …and its "edit order" link uses the menu's text colour (accent-strong there is the current-page text colour). */
+:is([data-theme="navy"], [data-theme="emerald"], [data-theme="coral"], [data-theme="mono"], [data-theme="purple"], [data-theme="sandmin"])
+  [data-side-menu] [data-side-edit] { color: var(--color-ink); }
+
+[data-theme="navy"] {
+  --color-paper: #f4f6fa; --color-card: #ffffff; --color-ink: #16213a; --color-muted: #535f7a; --color-line: #e3e7ef; --color-soft: #eef1f7;
+  --color-accent: #2b6cf6; --color-accent-strong: #1d55d4; --color-accent-soft: #e3ecfe;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --theme-font: "Inter Variable", var(--font-sans);
+  --blk-blue: linear-gradient(135deg, #4f86f7, #2b6cf6); --blk-indigo: linear-gradient(135deg, #24365f, #14213d);
+  --blk-lav: linear-gradient(135deg, #6f92e6, #4a6fd0); --blk-coral: linear-gradient(135deg, #e8695f, #cc3d33);
+  --blk-sunset: linear-gradient(110deg, #2b6cf6, #6f92e6 55%, #e8695f); --blk-shadow: 0 8px 20px rgba(20, 33, 61, 0.16);
+}
+[data-theme="navy"] [data-side-menu] {
+  --color-card: #14213d; --color-ink: #ffffff; --color-muted: #b7c1d9; --color-soft: rgba(255, 255, 255, 0.09);
+  --color-accent: #a9c4fc; --color-accent-soft: #2b6cf6; --color-accent-strong: #ffffff; --color-on-accent: #14213d;
+  color: var(--color-ink); border-color: transparent;
+}
+
+[data-theme="rose"] {
+  --color-paper: #fbf5f2; --color-card: #ffffff; --color-ink: #3b2a2c; --color-muted: #765a5c; --color-line: #f0e2dd; --color-soft: #f8eeea;
+  --color-accent: #a85d69; --color-accent-strong: #8a4652; --color-accent-soft: #f6e3e5;
+  --shadow-card: 0 6px 20px rgba(168, 93, 105, 0.1);
+  --theme-font: "DM Sans Variable", var(--font-sans); --theme-head: "Lora Variable", Georgia, serif;
+  --blk-blue: linear-gradient(135deg, #c27f8a, #a85d69); --blk-indigo: linear-gradient(135deg, #6e3f48, #4f2a31);
+  --blk-lav: linear-gradient(135deg, #c4918b, #a6716b); --blk-coral: linear-gradient(135deg, #d9856f, #bd6049);
+  --blk-sunset: linear-gradient(110deg, #a85d69, #c4918b 55%, #d9a07f); --blk-shadow: 0 8px 22px rgba(168, 93, 105, 0.18);
+}
+[data-theme="rose"] [data-side-menu] { --color-card: #fff9f6; }
+
+[data-theme="emerald"] {
+  --color-paper: #f6f3ea; --color-card: #fffdf7; --color-ink: #1f2b24; --color-muted: #56635a; --color-line: #e5dfcf; --color-soft: #f1ede1;
+  --color-accent: #167a55; --color-accent-strong: #0f5c40; --color-accent-soft: #dcefe5;
+  --shadow-card: 0 0 0 1px #e5dfcf;
+  --theme-font: "Source Sans 3 Variable", var(--font-sans); --theme-head: "Gelasio Variable", Georgia, serif;
+  --blk-blue: linear-gradient(135deg, #1f9a6c, #167a55); --blk-indigo: linear-gradient(135deg, #1a5440, #0f3d2e);
+  --blk-lav: linear-gradient(135deg, #5f9a80, #467e65); --blk-coral: linear-gradient(135deg, #c4674a, #a3492f);
+  --blk-sunset: linear-gradient(110deg, #0f5c40, #467e65 55%, #b8923a); --blk-shadow: none;
+}
+[data-theme="emerald"] [data-side-menu] {
+  --color-card: #0f3d2e; --color-ink: #f2efe4; --color-muted: #b9d3c5; --color-soft: rgba(255, 255, 255, 0.08);
+  --color-accent: #d9b45a; --color-accent-soft: #d9b45a; --color-accent-strong: #1f2b24; --color-on-accent: #0f3d2e;
+  color: var(--color-ink); border-color: transparent;
+}
+
+[data-theme="coral"] {
+  --color-paper: #fff6ef; --color-card: #ffffff; --color-ink: #2d1f1a; --color-muted: #765a50; --color-line: #f5e3d6; --color-soft: #fdeee4;
+  --color-accent: #c93d22; --color-accent-strong: #a8321a; --color-accent-soft: #ffe3d9;
+  --shadow-card: 0 8px 24px rgba(217, 71, 43, 0.09);
+  --theme-font: "Poppins", var(--font-sans);
+  --blk-blue: linear-gradient(135deg, #f2795c, #d9472b); --blk-indigo: linear-gradient(135deg, #7a2e3b, #5a1f2a);
+  --blk-lav: linear-gradient(135deg, #e8826f, #cc5f4c); --blk-coral: linear-gradient(135deg, #ec5a72, #cc3a55);
+  --blk-sunset: linear-gradient(110deg, #d9472b, #e8826f 55%, #e0943c); --blk-shadow: 0 8px 22px rgba(217, 71, 43, 0.2);
+}
+[data-theme="coral"] [data-side-menu] {
+  --color-card: #c8383e; --color-ink: #ffffff; --color-muted: #ffffff; --color-soft: rgba(255, 255, 255, 0.16);
+  --color-accent: #ffffff; --color-accent-soft: #ffffff; --color-accent-strong: #c73a22; --color-on-accent: #c73a22;
+  background-image: linear-gradient(180deg, #d2452a 0%, #c22f4b 100%); color: var(--color-ink); border-color: transparent;
+}
+
+[data-theme="mono"] {
+  --color-paper: #ffffff; --color-card: #ffffff; --color-ink: #0a0a0a; --color-muted: #555555; --color-line: #d4d4d4; --color-soft: #f2f2f2;
+  --color-accent: #0a0a0a; --color-accent-strong: #0a0a0a; --color-accent-soft: #e9e9e9;
+  --shadow-card: 0 0 0 1.5px #0a0a0a;
+  --theme-font: "DM Sans Variable", var(--font-sans);
+  --blk-blue: linear-gradient(135deg, #2a2a2a, #0a0a0a); --blk-indigo: linear-gradient(135deg, #3d3d3d, #1f1f1f);
+  --blk-lav: linear-gradient(135deg, #616161, #444444); --blk-coral: linear-gradient(135deg, #757575, #555555);
+  --blk-sunset: linear-gradient(110deg, #0a0a0a, #555555); --blk-shadow: none;
+}
+[data-theme="mono"] [data-side-menu] {
+  --color-card: #0a0a0a; --color-ink: #ffffff; --color-muted: #a3a3a3; --color-soft: rgba(255, 255, 255, 0.12);
+  --color-accent: #ffffff; --color-accent-soft: #ffffff; --color-accent-strong: #0a0a0a; --color-on-accent: #0a0a0a;
+  color: var(--color-ink); border-color: transparent;
+}
+
+[data-theme="purple"] {
+  --color-paper: #f5f3fb; --color-card: #ffffff; --color-ink: #221a3a; --color-muted: #5a5379; --color-line: #e6e1f4; --color-soft: #f0edf9;
+  --color-accent: #6d3ee0; --color-accent-strong: #5429c4; --color-accent-soft: #ebe3fd;
+  --shadow-card: 0 4px 14px rgba(42, 22, 96, 0.08);
+  --theme-font: "Montserrat Variable", var(--font-sans);
+  --blk-blue: linear-gradient(135deg, #8a5cf0, #6d3ee0); --blk-indigo: linear-gradient(135deg, #3d2380, #2a1660);
+  --blk-lav: linear-gradient(135deg, #9a7ce6, #7b5cd0); --blk-coral: linear-gradient(135deg, #d9577a, #b93c5f);
+  --blk-sunset: linear-gradient(110deg, #5429c4, #9a7ce6 55%, #c99a2e); --blk-shadow: 0 8px 22px rgba(42, 22, 96, 0.18);
+}
+[data-theme="purple"] [data-side-menu] {
+  --color-card: #2a1660; --color-ink: #ffffff; --color-muted: #c3b8e8; --color-soft: rgba(255, 255, 255, 0.09);
+  --color-accent: #f2c14e; --color-accent-soft: #f2c14e; --color-accent-strong: #2a1660; --color-on-accent: #2a1660;
+  color: var(--color-ink); border-color: transparent;
+}
+
+[data-theme="ocean"] {
+  --color-paper: #e4f3fd; --color-card: #ffffff; --color-ink: #10304a; --color-muted: #45607a; --color-line: #cfe6f6; --color-soft: #eef7fe;
+  --color-accent: #0277b5; --color-accent-strong: #035e8f; --color-accent-soft: #dcf0fb;
+  --shadow-card: 0 8px 30px rgba(14, 90, 160, 0.1);
+  --theme-font: "Open Sans Variable", var(--font-sans);
+  --blk-blue: linear-gradient(135deg, #1ea0e0, #0277b5); --blk-indigo: linear-gradient(135deg, #1e4f7a, #10304a);
+  --blk-lav: linear-gradient(135deg, #6c98d6, #4d77b8); --blk-coral: linear-gradient(135deg, #ea6c82, #d14c66);
+  --blk-sunset: linear-gradient(110deg, #0277b5, #6c98d6 55%, #a77fe0); --blk-shadow: 0 8px 22px rgba(14, 90, 160, 0.16);
+}
+[data-theme="ocean"] [data-side-menu] { --color-card: #f3faff; }
+
+[data-theme="sandmin"] {
+  --color-paper: #f7f4ef; --color-card: #fbfaf7; --color-ink: #2b2723; --color-muted: #655d54; --color-line: #e8e2d8; --color-soft: #f1ece4;
+  --color-accent: #8a6a4a; --color-accent-strong: #6e5238; --color-accent-soft: #efe5d8;
+  --shadow-card: 0 0 0 1px #e8e2d8;
+  --theme-font: "Inter Variable", var(--font-sans); --theme-head: "Lora Variable", Georgia, serif;
+  --blk-blue: linear-gradient(135deg, #9c7d5d, #7a5c3e); --blk-indigo: linear-gradient(135deg, #4a423a, #2b2723);
+  --blk-lav: linear-gradient(135deg, #a38d75, #85705b); --blk-coral: linear-gradient(135deg, #bf6f5a, #a3513e);
+  --blk-sunset: linear-gradient(110deg, #7a5c3e, #a38d75 55%, #bf8a5a); --blk-shadow: none;
+}
+[data-theme="sandmin"] [data-side-menu] {
+  --color-card: #f7f4ef; --color-accent-soft: #2b2723; --color-accent-strong: #f7f4ef; --color-on-accent: #ffffff;
+  border-color: var(--color-line);
+}
+
+[data-theme="teal"] {
+  --color-paper: #0b1120; --color-card: #121a2c; --color-ink: #e6ebf5; --color-muted: #96a3bb; --color-line: #1f2a40; --color-soft: #172136;
+  --color-accent: #2dd4bf; --color-accent-strong: #5eead4; --color-accent-soft: #133b3a; --color-on-accent: #04201d;
+  --color-paid: #34d399; --color-paid-soft: #12332a; --color-soon: #f0b04a; --color-soon-soft: #3a2e17; --color-late: #f87171; --color-late-soft: #3f1d22;
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --theme-font: "Inter Variable", var(--font-sans);
+  --blk-blue: linear-gradient(135deg, #14a090, #0f766e); --blk-indigo: linear-gradient(135deg, #24325a, #172140);
+  --blk-lav: linear-gradient(135deg, #3b82a6, #2a6385); --blk-coral: linear-gradient(135deg, #d65555, #b03a3a);
+  --blk-sunset: linear-gradient(110deg, #0f766e, #2a6385 55%, #b03a3a); --blk-shadow: none;
+}
+[data-theme="teal"] [data-side-menu] { --color-card: #080d19; }
+
+[data-theme="lime"] {
+  --color-paper: #1c1d21; --color-card: #25272c; --color-ink: #f1f2f4; --color-muted: #a6a8b0; --color-line: #33363c; --color-soft: #2d3035;
+  --color-accent: #c6f432; --color-accent-strong: #d8ff5c; --color-accent-soft: #353f1a; --color-on-accent: #141518;
+  --color-paid: #4cc995; --color-paid-soft: #1d3329; --color-soon: #e8ad4e; --color-soon-soft: #3a301d; --color-late: #ff6b6b; --color-late-soft: #3e2222;
+  --shadow-card: none;
+  --theme-font: "Fira Sans", var(--font-sans);
+  --blk-blue: linear-gradient(135deg, #5f7a12, #45590a); --blk-indigo: linear-gradient(135deg, #3a3d44, #2a2c31);
+  --blk-lav: linear-gradient(135deg, #556540, #3f4c2e); --blk-coral: linear-gradient(135deg, #cf4f4b, #a83a36);
+  --blk-sunset: linear-gradient(110deg, #3a4d08, #5f7a12); --blk-shadow: none;
+}
+[data-theme="lime"] [data-side-menu] { --color-card: #141518; }
 
 /* Arabic: a font with good Arabic letters first (bundled, #221), and arrows that point the reading way.
    [lang='ar'] matches the section wrapper the server renders (LocaleRoot), so the first paint already

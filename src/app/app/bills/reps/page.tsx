@@ -83,7 +83,7 @@ export default async function RepSchedulePage() {
                       </p>
                       <div className="flex gap-1" aria-label={ORDER.map((d) => `${WD[d]}: ${r.counts[d]}`).join(', ')} role="img">
                         {ORDER.map((d) => (
-                          <i key={d} className="grid h-6 flex-1 place-items-center rounded bg-accent text-[11px] font-semibold not-italic text-white"
+                          <i key={d} className="grid h-6 flex-1 place-items-center rounded bg-accent text-[11px] font-semibold not-italic text-on-accent"
                             style={{ opacity: r.counts[d] ? Math.max(0.25, r.counts[d] / max) : 0.08 }}>{WN[d]}</i>
                         ))}
                       </div>

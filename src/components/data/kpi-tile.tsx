@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { cx } from '@/components/ui';
 
 const blocks = {
-  blue: 'bg-[linear-gradient(150deg,#7E99FA,#5B7FF5)] text-white',
-  indigo: 'bg-[linear-gradient(150deg,#4B489E,#38357F)] text-white',
-  lav: 'bg-[linear-gradient(150deg,#8f93dc,#6c70c4)] text-white',
-  coral: 'bg-[linear-gradient(150deg,#e86c63,#c9483f)] text-white',
+  blue: '[background:var(--blk-blue,linear-gradient(150deg,#7E99FA,#5B7FF5))] text-white',
+  indigo: '[background:var(--blk-indigo,linear-gradient(150deg,#4B489E,#38357F))] text-white',
+  lav: '[background:var(--blk-lav,linear-gradient(150deg,#8f93dc,#6c70c4))] text-white',
+  coral: '[background:var(--blk-coral,linear-gradient(150deg,#e86c63,#c9483f))] text-white',
   plain: 'bg-card text-ink border border-line',
 } as const;
 
