@@ -172,7 +172,7 @@ export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, em
           <span className="flex flex-none items-center gap-2.5">
             <span className="text-[13px] text-muted max-[421px]:hidden">{today}</span>
             <Link href="/help" className="inline-flex items-center gap-[7px] rounded-full bg-card py-[5px] ps-[5px] pe-3 text-[13.5px] font-bold text-accent-strong shadow-[var(--shadow-card)]">
-              <span className="grid size-[22px] place-items-center rounded-full bg-accent text-[13px] font-extrabold text-white">?</span>{t('Need help?')}
+              <span className="grid size-[22px] place-items-center rounded-full bg-accent text-[13px] font-extrabold text-on-accent">?</span>{t('Need help?')}
             </Link>
           </span>
         </div>
@@ -195,7 +195,7 @@ export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, em
       <PillRowFades />
 
       {fab && (
-        <Link href={fab.href} data-fab className="fixed bottom-[calc(84px+env(safe-area-inset-bottom,0px))] end-4 z-30 flex items-center gap-2 rounded-full bg-accent px-[18px] py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgba(91,127,245,.45)]">
+        <Link href={fab.href} data-fab className="fixed bottom-[calc(84px+env(safe-area-inset-bottom,0px))] end-4 z-30 flex items-center gap-2 rounded-full bg-accent px-[18px] py-3.5 text-[15px] font-semibold text-on-accent shadow-[0_10px_24px_color-mix(in_srgb,var(--color-accent)_45%,transparent)]">
           <Icon k="plus" className="size-[18px]" />{t(fab.label)}
         </Link>
       )}

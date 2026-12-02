@@ -73,3 +73,4 @@ A separate reviewer audited migrations, auth, billing, webhooks, admin and route
 - 2026-11-09 — Cancellation never deletes data; accounts are flagged for owner-approved retention review 12 months after the subscription ends.
 - 2026-11-09 — Existing RetailNexa artifacts left untouched; Grok integration deferred to the end (owner direction).
 - 2026-11-09 — Security-review fixes folded into the original migrations (none had been applied to any environment yet).
+- 2026-12-02 — Appearance: 10 more themes (Classic navy, Rose gold, Emerald ledger, Coral sunset, Monochrome, Royal purple, Ocean, Sand minimal, Midnight teal, Graphite & lime), owner request. Themes may now also colour the side menu, change the font (Arabic always keeps Noto Sans Arabic) and recolour the headline colour blocks. Theme fonts are bundled; a font file downloads only when its theme is in use. Still a per-device cookie, no database change.
