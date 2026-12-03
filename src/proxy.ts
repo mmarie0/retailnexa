@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { supabasePublishableKey, supabaseUrl } from '@/lib/env-public';
 import { REF_COOKIE } from '@/lib/referral';
+import { DEMO_SESSION_COOKIE, isSandboxUser } from '@/lib/demo/session';
 
 /**
  * Refreshes the Supabase session cookie on every matched request and performs
@@ -46,6 +47,18 @@ export async function proxy(request: NextRequest) {
     const login = new URL('/login', request.url);
     login.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search);
     return NextResponse.redirect(login);
+  }
+  // Live demo logins: the demo resets every browser session, and account pages are off.
+  if (isProtected && isSandboxUser(data.user)) {
+    const path = request.nextUrl.pathname;
+    // Carry any refreshed session cookies, so /demo/exit can still tell whose demo to end.
+    const go = (to: string) => {
+      const r = NextResponse.redirect(new URL(to, request.url));
+      for (const c of response.cookies.getAll()) r.cookies.set(c);
+      return r;
+    };
+    if (!request.cookies.get(DEMO_SESSION_COOKIE)) return go('/demo/exit?reason=closed');
+    if (path !== '/app' && !path.startsWith('/app/')) return go('/app');
   }
   return keepReferral(request, response);
 }

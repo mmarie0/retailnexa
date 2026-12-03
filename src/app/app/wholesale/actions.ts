@@ -627,6 +627,8 @@ export async function lookupPhotos(): Promise<PhotoLookupState> {
   const t = await getT();
   try {
     const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    // The shared UPCitemdb quota (100 a day for the whole app) is for customers, not demo visitors.
+    if (ctx.demo) return fail(t('Photo search is turned off in the live demo.'));
     const sb = await getSupabase();
     const pendingLeft = async () => (await sb.from('items').select('id', { count: 'exact', head: true }).eq('organization_id', ctx.org.id).eq('image_review', 'pending')
       .is('image_path', null).not('upc', 'is', null)).count ?? 0;

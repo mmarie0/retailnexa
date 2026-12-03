@@ -19,6 +19,7 @@ describe('vercel.json', () => {
 
   it('keeps the daily crons', () => {
     expect(config.crons?.map((c) => c.path).sort()).toEqual([
+      '/api/cron/demo-cleanup',
       '/api/cron/reconcile-billing',
       '/api/cron/recurring-bills',
     ]);
