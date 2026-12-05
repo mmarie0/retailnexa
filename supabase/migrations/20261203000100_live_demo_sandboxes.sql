@@ -103,6 +103,24 @@ begin
   return new;
 end $$;
 
+-- #293: a sandbox keeps no history. Audit rows for a sandbox business are never written (the visitor's
+-- clicks, the seed, the create), and neither are the rows its deletion would write (rows cascading away
+-- after the business row is already gone; demo_sandbox_delete flags that business for its own
+-- transaction). Real businesses: unchanged, every row is written and stays append-only.
+create or replace function private.skip_sandbox_audit()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.organization_id is not null and (
+       new.organization_id::text = coalesce(current_setting('rn.demo_purge', true), '')
+       or exists (select 1 from public.organizations o where o.id = new.organization_id and o.sandbox_expires_at is not null)) then
+    return null;
+  end if;
+  return new;
+end $$;
+revoke all on function private.skip_sandbox_audit() from public, anon, authenticated;
+create trigger audit_logs_skip_sandbox before insert on public.audit_logs
+  for each row execute function private.skip_sandbox_audit();
+
 /**
  * Server only: make the sandbox business for a login the server just created (marked
  * demo_sandbox in its app metadata, which only the service role can set). Returns the business id.
@@ -140,8 +158,6 @@ begin
   -- Billing waived for exactly as long as the sandbox lives; after that it is read-only until deleted.
   insert into public.feature_overrides (organization_id, feature, enabled, reason, expires_at)
   values (v_org, 'billing.exempt', true, 'Live demo sandbox (made-up data, deleted automatically)', v_until);
-  perform private.log_audit(v_org, 'system', 'demo_sandbox.created', 'organization', v_org::text,
-    jsonb_build_object('business_type', p_business_type, 'expires_at', v_until));
   return v_org;
 end $$;
 revoke all on function public.demo_sandbox_create(uuid, public.business_type, text, text, int) from public, anon, authenticated;
@@ -183,23 +199,35 @@ begin
   if not exists (select 1 from private.demo_sandboxes where user_id = p_user) then return false; end if;
   select d.organization_id into v_org from private.demo_sandboxes d where d.user_id = p_user;
   if v_org is not null then
-    set constraints all deferred;  -- links between the business's own tables are checked at commit (see top)
-    delete from public.organizations o
-     where o.id = v_org and o.sandbox_expires_at is not null and o.is_demo and o.created_by = p_user;
-    perform private.log_audit(v_org, 'system', 'demo_sandbox.deleted', 'organization', v_org::text, '{}'::jsonb);
+    if exists (select 1 from public.organizations o
+                where o.id = v_org and o.sandbox_expires_at is not null and o.is_demo and o.created_by = p_user) then
+      set constraints all deferred;  -- links between the business's own tables are checked at commit (see top)
+      perform set_config('rn.demo_purge', v_org::text, true);  -- its cascade writes no audit rows (#293)
+      delete from public.organizations o where o.id = v_org;
+      perform set_config('rn.demo_purge', '', true);
+    end if;
   end if;
   return true;
 end $$;
 revoke all on function public.demo_sandbox_delete(uuid) from public, anon, authenticated;
 grant execute on function public.demo_sandbox_delete(uuid) to service_role;
 
-/** Server only: logins whose sandbox has ended (oldest first), for the cleanup job. */
+/** Server only: demo logins to delete (oldest first): sandbox ended, half-made, or never made. */
 create or replace function public.demo_sandbox_expired(p_limit int default 50)
 returns table (user_id uuid) language plpgsql stable security definer set search_path = '' as $$
 begin
-  return query select d.user_id from private.demo_sandboxes d
-   where d.expires_at < now() or d.organization_id is null and d.created_at < now() - interval '10 minutes'
-   order by d.expires_at limit greatest(1, least(coalesce(p_limit, 50), 500));
+  return query
+    select x.user_id from (
+      select d.user_id, d.expires_at as since from private.demo_sandboxes d
+       where d.expires_at < now() or d.organization_id is null and d.created_at < now() - interval '10 minutes'
+      union all
+      -- A demo login whose sandbox was never made (the server stopped between the two steps).
+      select u.id, u.created_at from auth.users u
+       where coalesce(u.raw_app_meta_data ->> 'demo_sandbox', '') = 'true'
+         and u.created_at < now() - interval '10 minutes'
+         and not exists (select 1 from private.demo_sandboxes d where d.user_id = u.id)
+    ) x
+    order by x.since limit greatest(1, least(coalesce(p_limit, 50), 500));
 end $$;
 revoke all on function public.demo_sandbox_expired(int) from public, anon, authenticated;
 grant execute on function public.demo_sandbox_expired(int) to service_role;

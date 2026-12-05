@@ -165,4 +165,39 @@ describe('live demo sandboxes', () => {
     expect(ended).toContain(u.id);
     expect((await sys<{ w: boolean }>(`select private.org_is_writable($1) as w`, [org]))[0].w).toBe(false);
   });
+
+  it('#293: a sandbox leaves no audit rows, before or after it is deleted; real businesses keep theirs', async () => {
+    for (const type of ['retail', 'wholesale'] as const) {
+      const u = await demoLogin();
+      const org = await sandbox(u, type);
+      await (type === 'retail' ? seedRetail : seedWholesale)(dbAs(u), org, today());
+      const count = async () => (await sys<{ n: number }>(`select count(*)::int as n from public.audit_logs where organization_id = $1`, [org]))[0].n;
+      expect(await count()).toBe(0);
+      await as(service, `select public.demo_sandbox_delete($1)`, [u.id]);
+      await sys(`delete from auth.users where id = $1`, [u.id]);
+      expect(await count()).toBe(0);
+    }
+    // A real business: rows are written, and still can't be deleted.
+    const owner = await createUser('audited-owner');
+    const real = await createOrg(owner, 'Audited Co');
+    await as(owner, `select * from public.invite_member($1, 'audit@example.test', 'viewer')`, [real]);
+    expect((await sys<{ n: number }>(`select count(*)::int as n from public.audit_logs where organization_id = $1`, [real]))[0].n).toBeGreaterThan(0);
+    await expectDenied(sys(`delete from public.audit_logs where organization_id = $1`, [real]), /append-only/);
+    // The purge flag is per transaction: a later statement writes real rows again.
+    expect((await sys<{ s: string | null }>(`select nullif(current_setting('rn.demo_purge', true), '') as s`))[0].s).toBeNull();
+  });
+
+  it('sweeps a demo login whose sandbox was never made (server stopped between the two steps)', async () => {
+    const u = await demoLogin('never-made');
+    let ids = (await as<{ user_id: string }>(service, `select user_id from public.demo_sandbox_expired(500)`)).map((r) => r.user_id);
+    expect(ids).not.toContain(u.id); // too new: may still be being made
+    await sys(`update auth.users set created_at = now() - interval '11 minutes' where id = $1`, [u.id]);
+    ids = (await as<{ user_id: string }>(service, `select user_id from public.demo_sandbox_expired(500)`)).map((r) => r.user_id);
+    expect(ids).toContain(u.id);
+    // A normal login is never listed, however old.
+    const real = await createUser('old-real');
+    await sys(`update auth.users set created_at = now() - interval '30 days' where id = $1`, [real.id]);
+    ids = (await as<{ user_id: string }>(service, `select user_id from public.demo_sandbox_expired(500)`)).map((r) => r.user_id);
+    expect(ids).not.toContain(real.id);
+  });
 });

@@ -91,7 +91,8 @@ export async function deleteSandbox(userId: string): Promise<boolean> {
   for (const [bucket, names] of byBucket) {
     for (let i = 0; i < names.length; i += 100) {
       const { error } = await admin.storage.from(bucket).remove(names.slice(i, i + 100));
-      if (error) console.error('[demo] could not remove sandbox files', bucket, error.message);
+      // Stop before the business is deleted: once it's gone its files can't be found any more. Cleanup retries.
+      if (error) throw new Error(`could not remove demo files from ${bucket}: ${error.message}`);
     }
   }
 

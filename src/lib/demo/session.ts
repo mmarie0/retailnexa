@@ -31,3 +31,13 @@ export function exitUrl(next: string | null | undefined, reason: string | null |
   const why = reason === 'expired' || reason === 'closed' ? reason : 'left';
   return `/demo?ended=${why}`;
 }
+
+/**
+ * Only our own pages (and the browser itself: typed address, bookmark) may end a demo; another site
+ * linking to /demo/exit just lands on /demo. Browsers without Sec-Fetch-Site are allowed (SameSite=Lax
+ * already keeps the session cookie off cross-site POSTs).
+ */
+export function fromOurSite(request: { headers: { get(name: string): string | null } }): boolean {
+  const site = request.headers.get('sec-fetch-site');
+  return site === null || site === 'same-origin' || site === 'none';
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exitUrl, isDemoType, isSandboxUser } from './session';
+import { exitUrl, fromOurSite, isDemoType, isSandboxUser } from './session';
 
 describe('live demo session helpers', () => {
   it('recognises only logins flagged by the server', () => {
@@ -21,5 +21,13 @@ describe('live demo session helpers', () => {
     expect(exitUrl(null, 'closed')).toBe('/demo?ended=closed');
     expect(exitUrl('https://evil.example', '<script>')).toBe('/demo?ended=left');
     expect(exitUrl('__proto__', null)).toBe('/demo?ended=left');
+  });
+  it('ends a demo only for requests from our own site or the browser itself', () => {
+    const req = (site?: string) => ({ headers: new Headers(site ? { 'sec-fetch-site': site } : {}) });
+    expect(fromOurSite(req('same-origin'))).toBe(true);
+    expect(fromOurSite(req('none'))).toBe(true);
+    expect(fromOurSite(req())).toBe(true);
+    expect(fromOurSite(req('cross-site'))).toBe(false);
+    expect(fromOurSite(req('same-site'))).toBe(false);
   });
 });

@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { ACTIVE_ORG_COOKIE } from '@/lib/auth/context';
 import { isSupabaseConfigured } from '@/lib/env';
 import { deleteSandbox } from '@/lib/demo/sandbox';
-import { DEMO_SESSION_COOKIE, exitUrl, isSandboxUser } from '@/lib/demo/session';
+import { DEMO_SESSION_COOKIE, exitUrl, fromOurSite, isSandboxUser } from '@/lib/demo/session';
 
 export const runtime = 'nodejs';
 
@@ -15,6 +15,7 @@ export const runtime = 'nodejs';
  */
 async function end(request: NextRequest) {
   const q = request.nextUrl.searchParams;
+  if (!fromOurSite(request)) return NextResponse.redirect(new URL('/demo', request.url), { status: 303 });
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
