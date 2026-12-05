@@ -13,12 +13,15 @@ export const maxDuration = 300;
 /** Demo Retail and Demo Wholesale businesses with made-up data, for showing prospects. */
 export default async function DemoPage() {
   const ctx = await getAdminContext();
-  const { data: demos } = await ctx.supabase.from('organizations').select('id, name, business_type, created_at, demo_seeded_at, feature_overrides(feature, enabled, expires_at)').eq('is_demo', true).order('business_type');
+  const { data: demos } = await ctx.supabase.from('organizations').select('id, name, business_type, created_at, demo_seeded_at, feature_overrides(feature, enabled, expires_at)').eq('is_demo', true).is('sandbox_expires_at', null).order('business_type');
+  // Website visitors' own throwaway demos (deleted when they leave); listed only as a count.
+  const { count: live } = await ctx.supabase.from('organizations').select('id', { count: 'exact', head: true }).not('sandbox_expires_at', 'is', null);
   const { data: mine } = await ctx.supabase.from('memberships').select('organization_id').eq('user_id', ctx.user.id).eq('status', 'active');
   const member = new Set((mine ?? []).map((m) => m.organization_id));
   return (
     <>
       <PageHeader title="Demo accounts" description="A Retail and a Wholesale business filled with made-up records, for showing RetailNexa to prospects. You own them; billing is waived. They don’t count as customers." />
+      <p className="text-sm text-muted">Website live demo: <strong>{live ?? 0}</strong> visitor demo{live === 1 ? '' : 's'} open now. Each visitor gets their own copy from <a href="/demo" className="font-semibold text-accent-strong">/demo</a>; it is deleted when they leave, close the browser or after 2 hours.</p>
       {(demos ?? []).length ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {(demos ?? []).map((d) => {

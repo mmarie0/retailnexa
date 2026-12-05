@@ -6,6 +6,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { computeAccess, entitlements, type Access, type OrgStatus, type SubscriptionStatus } from '@/lib/billing/access';
 import { isMemberRole, isPermission, type MemberRole, type Permission } from './permissions';
+import { isSandboxUser } from '@/lib/demo/session';
 
 /**
  * Data Access Layer. Every page, Server Action and Route Handler that touches
@@ -82,6 +83,8 @@ export interface SubscriptionInfo {
 
 export interface OrgContext {
   user: { id: string; email: string };
+  /** A live-demo visitor in their throwaway sandbox: nothing is kept, billing and inviting are off. */
+  demo: boolean;
   org: OrgSummary;
   orgs: OrgSummary[];
   permissions: Set<Permission>;
@@ -95,7 +98,9 @@ const toDate = (v: string | null) => (v ? new Date(v) : null);
 export const getOrgContext = cache(async (): Promise<OrgContext> => {
   const user = await requireUser();
   const orgs = await getMyOrganizations();
-  if (orgs.length === 0) redirect((await getAgent()) ? '/partner' : '/onboarding');
+  const demo = isSandboxUser(user);
+  // A demo login whose sandbox is already gone: end the demo (never onboarding — it can't make a business).
+  if (orgs.length === 0) redirect(demo ? '/demo/exit?reason=expired' : (await getAgent()) ? '/partner' : '/onboarding');
 
   const selected = (await cookies()).get(ACTIVE_ORG_COOKIE)?.value;
   const org = orgs.find((o) => o.id === selected) ?? orgs[0];
@@ -130,6 +135,7 @@ export const getOrgContext = cache(async (): Promise<OrgContext> => {
   const waiver = (overrides.data ?? []).find((o) => o.feature === 'billing.exempt' && o.enabled);
   return {
     user: { id: user.id, email: user.email ?? '' },
+    demo,
     org,
     orgs,
     permissions: new Set(((perms.data as string[] | null) ?? []).filter(isPermission)),
