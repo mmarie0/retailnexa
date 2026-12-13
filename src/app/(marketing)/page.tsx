@@ -1,52 +1,25 @@
 import Link from 'next/link';
 import { CLOSED_ACCESS, PAYMENTS_CLOSED, paymentsOpen } from '@/lib/billing/open';
-import { KpiTile } from '@/components/data/kpi-tile';
 import { buttonClass } from '@/components/ui';
-import { comparableDate, pctChange, sumRange } from '@/lib/finance/metrics';
+import { ScreenshotFrame } from '@/components/marketing/screenshot-frame';
+import { ScreenshotGallery } from '@/components/marketing/screenshot-gallery';
+import { BOOKS_SHOTS, RETAIL_OVERVIEW, RETAIL_SHOTS, WHOLESALE_SHOTS } from '@/components/marketing/screenshots';
 import { formatMoney, PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
-import { demoDailySales, demoInvoices, DEMO_BUSINESS } from '@/demo/data';
 
 export const revalidate = 86400;
 
-function ClosingCard() {
-  const anchor = new Date().toISOString().slice(0, 10);
-  const sales = demoDailySales(anchor, 400);
-  const by = new Map(sales.map((s) => [s.date, s]));
-  const today = by.get(anchor)!;
-  const ly = by.get(comparableDate(anchor));
-  const mtd = sumRange(sales, `${anchor.slice(0, 8)}01`, anchor);
-  const due = demoInvoices(anchor).filter((i) => i.paidCents < i.totalCents && i.dueDate >= anchor).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 3);
-  const change = ly ? pctChange(today.salesCents, ly.salesCents) : null;
-  return (
-    <div className="rounded-[22px] border border-line bg-card p-4 shadow-[var(--shadow-card)] sm:p-5">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <p className="font-bold">Before you lock up</p>
-        <p className="text-sm text-muted">{DEMO_BUSINESS.name} · sample data</p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <KpiTile size="lg" tone="indigo" label="Today’s sales" value={formatMoney(today.salesCents)}
-          comparison={change === null ? null : { text: `${change > 0 ? '+' : ''}${change}% vs last year`, direction: change >= 0 ? 'up' : 'down' }} />
-        <KpiTile size="lg" tone="blue" label="Month to date" value={formatMoney(mtd.salesCents)} footnote={`${mtd.transactions.toLocaleString()} transactions`} />
-      </div>
-      <p className="mt-4 text-sm font-semibold">Bills coming up</p>
-      <ul className="mt-1">
-        {due.map((i) => (
-          <li key={i.id} className="num flex justify-between border-b border-line py-2 text-[15px] last:border-0">
-            <span>{i.number}<span className="text-muted"> · due {new Date(`${i.dueDate}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</span></span>
-            <span>{formatMoney(i.totalCents - i.paidCents)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+const SECTIONS = [
+  { title: 'For retail stores', body: 'Register reports, bills, vendors, bank matching, staff schedules and payroll records, profit and partners.', href: '/solutions/retail', label: 'Retail screens', shots: RETAIL_SHOTS },
+  { title: 'For wholesale', body: 'Products and stock, customer price tiers and credit, orders with case packs, picking and invoicing, sales reps and commissions, plus bills and bookkeeping. A customer ordering portal is coming soon.', href: '/solutions/wholesale', label: 'Wholesale screens', shots: WHOLESALE_SHOTS },
+  { title: 'For the books', body: 'Double-entry accounting underneath it all, so your profit and loss actually reconciles.', href: '/solutions/accounting', label: 'Accounting screens', shots: BOOKS_SHOTS },
+];
 
 export default function Home() {
   const open = paymentsOpen();
   return (
     <>
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-12 sm:pt-20 lg:grid-cols-[1.05fr_1fr]">
-        <div>
+      <section className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:pt-20">
+        <div className="max-w-3xl">
           <h1 className="text-[42px] font-extrabold leading-[1.02] sm:text-[64px]">Know where your business stands before you lock up.</h1>
           <p className="mt-6 max-w-xl text-lg text-muted">
             Sales, vendor bills, bank reconciliation and the books for independent stores and wholesale distributors. One login for every location.
@@ -57,20 +30,27 @@ export default function Home() {
           </div>
           <p className="mt-4 text-sm text-muted">{open ? 'Card required to start. You pay nothing today and can cancel before the trial ends.' : PAYMENTS_CLOSED}</p>
         </div>
-        <ClosingCard />
+        <div className="mt-12">
+          <ScreenshotFrame shot={RETAIL_OVERVIEW} priority />
+          <p className="mt-3 text-sm text-muted">{RETAIL_OVERVIEW.caption} Business names and figures shown are illustrative.</p>
+        </div>
       </section>
 
       <section className="bg-indigo text-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-3">
-          {[
-            { title: 'For retail stores', body: 'Register reports, bills, vendors, bank matching, staff schedules and payroll records, profit and partners.', href: '/solutions/retail' },
-            { title: 'For wholesale', body: 'Products and stock, customer price tiers and credit, orders with case packs, picking and invoicing, sales reps and commissions, plus bills and bookkeeping. A customer ordering portal is coming soon.', href: '/solutions/wholesale' },
-            { title: 'For the books', body: 'Double-entry accounting underneath it all, so your profit and loss actually reconciles.', href: '/solutions/accounting' },
-          ].map((c) => (
-            <Link key={c.href} href={c.href} className="group block border-t-2 border-white/40 pt-4">
-              <h2 className="text-2xl font-bold group-hover:underline">{c.title}</h2>
-              <p className="mt-2 text-white/80">{c.body}</p>
-            </Link>
+        <div className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-16">
+          {SECTIONS.map((c) => (
+            <div key={c.href} className="border-t-2 border-white/40 pt-4">
+              <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+                <div>
+                  <h2 className="text-2xl font-bold">{c.title}</h2>
+                  <p className="mt-2 max-w-3xl text-white/80">{c.body}</p>
+                </div>
+                <Link href={c.href} className="font-semibold underline underline-offset-4 hover:text-white/80">Learn more</Link>
+              </div>
+              <div className="mt-6">
+                <ScreenshotGallery shots={c.shots} label={c.label} />
+              </div>
+            </div>
           ))}
         </div>
       </section>
