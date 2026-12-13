@@ -1,6 +1,5 @@
 [
  "src/app/(marketing)/contact/page.tsx",
- "src/app/(marketing)/demo/demo-app.tsx",
  "src/app/(marketing)/demo/page.tsx",
  "src/app/(marketing)/features/page.tsx",
  "src/app/(marketing)/help/[slug]/page.tsx",

@@ -37,6 +37,8 @@ const LIVE = ['trialing', 'active', 'past_due', 'unpaid', 'paused', 'incomplete'
 
 async function billingContext() {
   const ctx = await getOrgContext();
+  // The live demo never reaches Stripe (no customer, no checkout, no portal).
+  if (ctx.demo) throw Object.assign(new Error('billing is turned off in the live demo'), { code: '42501' });
   if (!can(ctx, 'billing.manage')) throw Object.assign(new Error('permission denied'), { code: '42501' });
   return ctx;
 }

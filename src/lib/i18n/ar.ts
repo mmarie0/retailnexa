@@ -2855,4 +2855,18 @@ export const AR: Dict = {
   'You sell to the public from one or more stores.': 'تبيع للجمهور من متجر واحد أو أكثر.',
   'You sell to other businesses from a warehouse.': 'تبيع لأنشطة تجارية أخرى من مستودع.',
   'You run stores and a wholesale operation.': 'تدير متاجر ونشاط بيع بالجملة.',
+  // Live demo (Dec 3): the real portal in a throwaway business
+  'Live demo: try anything. Every name and number is made up, and nothing you change is kept. It all resets when you leave or close your browser (at the latest {v0}).': 'عرض تجريبي مباشر: جرّب أي شيء. كل الأسماء والأرقام هنا وهمية، ولا يُحفظ أي شيء تغيّره. يُعاد ضبط كل شيء عند مغادرتك أو إغلاق المتصفح (في موعد أقصاه {v0}).',
+  'Start over': 'البدء من جديد',
+  'Starting over…': 'جارٍ البدء من جديد…',
+  'Exit demo': 'الخروج من العرض التجريبي',
+  'Demo visitor': 'زائر العرض التجريبي',
+  'The live demo isn’t available right now. Please try again later.': 'العرض التجريبي المباشر غير متاح الآن. يُرجى المحاولة لاحقًا.',
+  'You’ve started a lot of demos in the last hour. Please try again a little later.': 'لقد بدأت عروضًا تجريبية كثيرة خلال الساعة الماضية. يُرجى المحاولة بعد قليل.',
+  'The live demo is busy right now. Please try again in a few minutes.': 'العرض التجريبي المباشر مشغول الآن. يُرجى المحاولة بعد بضع دقائق.',
+  'Choose the retail or the wholesale demo.': 'اختر العرض التجريبي للتجزئة أو للجملة.',
+  'Photo search is turned off in the live demo.': 'البحث عن الصور متوقف في العرض التجريبي المباشر.',
+  'Billing is turned off in the live demo.': 'الفوترة متوقفة في العرض التجريبي المباشر.',
+  'Inviting people is turned off in the live demo.': 'دعوة الأشخاص متوقفة في العرض التجريبي المباشر.',
+  'The live demo can’t create a business. Create your own account to start one.': 'لا يمكن إنشاء نشاط تجاري من العرض التجريبي المباشر. أنشئ حسابك الخاص لتبدأ واحدًا.',
 };
