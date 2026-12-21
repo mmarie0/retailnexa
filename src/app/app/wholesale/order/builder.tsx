@@ -7,7 +7,8 @@ import { formatMoney } from '@/lib/billing/plans';
 import { centsToInput, parseDollarsToCents } from '@/lib/money';
 import { CATALOG_SORTS, catalogFacets, filterCatalog, fmtQty, orderTotals, tierPrice, type CatalogSort } from '@/lib/wholesale/ledger';
 import { useT } from '@/lib/i18n/client';
-import { isBarcode, upcKey } from '@/lib/wholesale/item-import';
+import { matchCatalogUpc } from '@/lib/wholesale/item-photo';
+import { CameraScanner } from './scanner';
 
 export interface BuilderCustomer { id: string; name: string; tierName: string | null; pct: number; taxExempt: boolean; terms: number; warnings: string[] }
 export interface BuilderItem {
@@ -45,7 +46,8 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
   const [custId, setCustId] = useState(initial?.customer_id ?? '');
   const [lines, setLines] = useState<CartLine[]>(initial?.lines ?? []);
   const [q, setQ] = useState('');
-  const [scan, setScan] = useState<{ ok: boolean; text: string } | null>(null);
+  const [scan, setScan] = useState<{ ok: boolean; text: string; image?: string | null } | null>(null);
+  const [camera, setCamera] = useState(false);
   const [sort, setSort] = useState<CatalogSort>('custom');
   const [view, setView] = useState<'list' | 'grid'>(layout.view);
   const [cat, setCat] = useState('');
@@ -76,24 +78,30 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
     return [...ls, { key: key(), item_id: it.id, name: it.name, sku: it.sku, qty, price_cents: tierPrice(it.price, pct) }];
   });
   /**
-   * Handheld scanners type the barcode and press Enter. One exact UPC match adds
-   * one unit (or one more) and clears the box for the next scan. Enter never
-   * submits the order from here.
+   * Handheld scanners, the camera, a barcode photo and a typed UPC all land here.
+   * One exact UPC match adds one unit (or one more) and clears the box.
+   * Enter never submits the order from the search box.
    */
+  const applyScan = (raw: string, announceInvalid: boolean) => {
+    const hit = matchCatalogUpc(items, raw);
+    if (!hit.ok && hit.reason === 'not-barcode') {
+      if (announceInvalid) setScan({ ok: false, text: t('UPC should be 6 to 14 digits.') });
+      return;
+    }
+    if (hit.ok) {
+      const it = items.find((item) => item.id === hit.item.id);
+      if (!it) return;
+      setQty(it, (inCart.get(it.id)?.qty ?? 0) + 1);
+      setScan({ ok: true, text: t('Added 1 × {v0}', { v0: it.name }), image: it.image });
+      setQ('');
+      return;
+    }
+    setScan({ ok: false, text: hit.reason === 'many' ? t('More than one product has UPC {v0}. Pick it from the list.', { v0: hit.code }) : t('No product with UPC {v0}.', { v0: hit.code }) });
+  };
   const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    if (!isBarcode(q)) return;
-    const code = upcKey(q);
-    const hits = items.filter((i) => upcKey(i.upc) === code);
-    if (hits.length === 1) {
-      const it = hits[0];
-      setQty(it, (inCart.get(it.id)?.qty ?? 0) + 1);
-      setScan({ ok: true, text: t('Added 1 × {v0}', { v0: it.name }) });
-      setQ('');
-    } else {
-      setScan({ ok: false, text: hits.length ? t('More than one product has UPC {v0}. Pick it from the list.', { v0: q.trim() }) : t('No product with UPC {v0}.', { v0: q.trim() }) });
-    }
+    applyScan(q, false);
   };
   const edit = (k: string, patch: Partial<CartLine>) => setLines((ls) => ls.map((l) => (l.key === k ? { ...l, ...patch } : l)));
 
@@ -139,6 +147,7 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
       <section className="flex flex-col gap-2" aria-label={t('Products')}>
         <div className="flex flex-wrap gap-2">
           <input value={q} onChange={(e) => { setQ(e.target.value); setScan(null); }} onKeyDown={onSearchKey} placeholder={t('Search or scan a UPC')} aria-label={t('Search products')} autoComplete="off" enterKeyHint="search" className="min-w-0 flex-1 rounded-[12px] border border-line bg-card px-3 py-2 text-[15px]" />
+          <button type="button" onClick={() => setCamera((open) => !open)} aria-pressed={camera} className="rounded-[12px] border border-line bg-card px-3 py-2 text-sm font-semibold">{camera ? t('Close') : t('Scan with camera')}</button>
           <select value={sort} onChange={(e) => setSort(e.target.value as CatalogSort)} aria-label={t('Sort')} className="rounded-[12px] border border-line bg-card px-3 py-2 text-sm font-semibold">
             {CATALOG_SORTS.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
           </select>
@@ -148,7 +157,8 @@ export function OrderBuilder({ mode, action, customers, items, taxRate, today, i
             ))}
           </div>
         </div>
-        {scan && <p role="status" className={cx('text-sm font-semibold', scan.ok ? 'text-paid' : 'text-late')}>{scan.text}</p>}
+        {camera && <CameraScanner onScan={(code) => applyScan(code, true)} onClose={() => setCamera(false)} />}
+        {scan && <p role="status" className={cx('flex items-center gap-2 text-sm font-semibold', scan.ok ? 'text-paid' : 'text-late')}>{scan.image && <img loading="lazy" src={scan.image} alt="" className="size-8 rounded-lg object-cover" />}{scan.text}</p>}
         {(facets.categories.length > 0 || facets.brands.length > 0) && (
           <div className="flex flex-col gap-1.5">
             {facets.categories.length > 0 && (

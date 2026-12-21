@@ -7,9 +7,12 @@ import { centsToInput } from '@/lib/money';
 import { ADJUST_REASONS, committed, fmtQty, reorderSuggestion, stockValue } from '@/lib/wholesale/ledger';
 import { ReadOnlyNotice } from '../../read-only-notice';
 import { Stat } from '../../_dashboard/tiles';
-import { canSeeCost, loadItems, loadOpenLines, loadSettings, wsContext, type Item } from '../_data';
+import { canSeeCost, itemImageUrls, loadItems, loadOpenLines, loadSettings, signItemImagePaths, wsContext, type Item } from '../_data';
 import { Pills, SearchBox, money, money0 } from '../_ui';
-import { adjustStock, deleteItem, saveItem } from '../actions';
+import { adjustStock, deleteItem, saveItem, setItemBarcodeImage, setItemImage } from '../actions';
+import { ItemPhotos } from './item-photos';
+import { NewItemForm } from './new-item-form';
+import { UpcIndex } from '../upc-index';
 import { getT } from '@/lib/i18n/server';
 import { isBarcode, upcKey } from '@/lib/wholesale/item-import';
 
@@ -29,7 +32,6 @@ async function ItemFields({ it, markup }: { it?: Item; markup: number }) {
       {f('brand', 'Brand (optional)', 60)}
       {f('category', 'Category (optional)', 60, 'Hair')}
       {f('subcategory', 'Subcategory (optional)', 60, 'Braiding hair')}
-      {f('upc', 'UPC / barcode (optional)', 40)}
       {f('vendor', 'Vendor (optional)', 120)}
       {f('bin', 'Bin / shelf (optional)', 30, 'A-12')}
       {f('unit', 'Unit (optional)', 20, 'each')}
@@ -70,8 +72,15 @@ export default async function InventoryPage({ searchParams }: PageProps<'/app/wh
   const catalog = can(ctx, 'wholesale.catalog.manage') && ctx.access.canWrite, adjust = can(ctx, 'inventory.manage') && ctx.access.canWrite;
   // Same rule as the overview and the database (private.ws_cost_visible): accountants included.
   const seeCost = canSeeCost(ctx);
+  const [images, barcodes] = catalog
+    ? await Promise.all([
+      itemImageUrls(items),
+      signItemImagePaths(items.filter((i) => i.barcode_image_path).map((i) => ({ key: i.id, path: i.barcode_image_path! }))),
+    ])
+    : [new Map<string, string>(), new Map<string, string>()];
 
   return (
+    <UpcIndex items={items.map((i) => ({ id: i.id, name: i.name, upc: i.upc }))}>
     <>
       <PageHeader title={t('Products & inventory')} description={t('Your products: what’s on hand, what open orders are holding, what’s free to sell, and what to reorder.')}
         actions={<div className="flex flex-wrap gap-2">
@@ -129,7 +138,11 @@ export default async function InventoryPage({ searchParams }: PageProps<'/app/wh
                 {catalog && (
                   <details>
                     <summary className="cursor-pointer text-sm font-semibold text-muted">{t('Edit')}</summary>
-                    <ActionForm action={saveItem} className="mt-2 flex flex-col gap-3"><ItemFields it={it} markup={settings.markup} /><div><SubmitButton size="sm">{t('Save changes')}</SubmitButton></div></ActionForm>
+                    <ActionForm action={saveItem} className="mt-2 flex flex-col gap-3">
+                      <ItemFields it={it} markup={settings.markup} />
+                      <ItemPhotos org={ctx.org.id} itemId={it.id} imageUrl={images.get(it.id) ?? null} barcodeUrl={barcodes.get(it.id) ?? null} defaultUpc={it.upc ?? ''} setImage={setItemImage} saveBarcode={setItemBarcodeImage} />
+                      <div><SubmitButton size="sm">{t('Save changes')}</SubmitButton></div>
+                    </ActionForm>
                     <ActionForm action={deleteItem} className="mt-2"><input type="hidden" name="id" value={it.id} /><SubmitButton variant="danger" size="sm">{t('Delete item')}</SubmitButton></ActionForm>
                   </details>
                 )}
@@ -143,9 +156,12 @@ export default async function InventoryPage({ searchParams }: PageProps<'/app/wh
       {catalog && (
         <Card id="add">
           <h2 className="text-lg font-bold">{t('Add an item')}</h2>
-          <ActionForm action={saveItem} className="mt-3 flex flex-col gap-3"><ItemFields markup={settings.markup} /><div><SubmitButton>{t('Add item')}</SubmitButton></div></ActionForm>
+          <NewItemForm org={ctx.org.id} action={saveItem} setImage={setItemImage} setBarcode={setItemBarcodeImage}>
+            <ItemFields markup={settings.markup} />
+          </NewItemForm>
         </Card>
       )}
     </>
+    </UpcIndex>
   );
 }

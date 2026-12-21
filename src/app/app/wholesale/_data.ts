@@ -25,7 +25,7 @@ export interface Customer {
 }
 export interface Item {
   id: string; name: string; sku: string | null; upc: string | null; brand: string | null; category: string | null; subcategory: string | null; vendor: string | null; bin: string | null;
-  image_path: string | null; sort_order: number;
+  image_path: string | null; barcode_image_path: string | null; sort_order: number;
   unit: string | null; /** null unless the caller may see cost (item_costs RPC). */ cost_cents: number | null; price_cents: number; case_pack: number | null; reorder_at: number | null; reorder_qty: number | null; qty: number; is_active: boolean;
 }
 export interface Settings {
@@ -43,7 +43,7 @@ export interface ExpectedPayment { id: string; customer_id: string; due_date: st
 export const DEFAULT_SETTINGS: Settings = { default_terms: 30, tax_rate: 0, inv_prefix: 'INV-', next_inv: 1001, so_prefix: 'SO-', next_so: 1, markup: 40, pay_instructions: null, catalog_view: 'list', grid_size: 'm', grid_images: true };
 
 const CUSTOMER_COLS = 'id, rep_id, name, contact, email, phone, address, ship_address, terms, tier_id, credit_limit_cents, tax_exempt, resale_cert, cert_expiry, auto_email, on_hold, notes, is_active';
-const ITEM_COLS = 'id, name, sku, upc, brand, category, subcategory, image_path, sort_order, vendor, bin, unit, price_cents, case_pack, reorder_at, reorder_qty, qty, is_active';
+const ITEM_COLS = 'id, name, sku, upc, brand, category, subcategory, image_path, barcode_image_path, sort_order, vendor, bin, unit, price_cents, case_pack, reorder_at, reorder_qty, qty, is_active';
 const ORDER_COLS = 'id, rep_id, kind, number, customer_id, order_date, need_by, valid_until, customer_po, status, discount_cents, shipping_cents, tax_rate, subtotal_cents, tax_cents, total_cents, notes, invoice_id';
 const INVOICE_COLS = 'id, number, customer_id, order_id, invoice_date, terms, due_date, customer_po, discount_cents, shipping_cents, tax_rate, subtotal_cents, cost_cents, tax_cents, total_cents, notes, voided_at, void_reason';
 const PAYMENT_COLS = 'id, invoice_id, paid_on, amount_cents, method, check_no, bank, deposit_date, expected_payment_id';
@@ -124,13 +124,18 @@ export async function loadPopularity(org: string): Promise<Map<string, number>> 
   return new Map(((data ?? []) as { item_id: string; qty: number }[]).map((r) => [r.item_id, Number(r.qty)]));
 }
 
+/** Short-lived links to files in the private item-images bucket (10 minutes). */
+export async function signItemImagePaths(entries: { key: string; path: string }[]): Promise<Map<string, string>> {
+  const list = entries.slice(0, 1000);
+  if (!list.length) return new Map();
+  const { data } = await (await getSupabase()).storage.from('item-images').createSignedUrls(list.map((e) => e.path), 600);
+  const byPath = new Map((data ?? []).filter((d) => d.signedUrl && d.path).map((d) => [d.path!, d.signedUrl]));
+  return new Map(list.flatMap((e) => (byPath.has(e.path) ? [[e.key, byPath.get(e.path)!] as [string, string]] : [])));
+}
+
 /** Short-lived links to item photos in the private bucket (10 minutes). */
 export async function itemImageUrls(items: { id: string; image_path: string | null }[]): Promise<Map<string, string>> {
-  const withImg = items.filter((i) => i.image_path).slice(0, 1000);
-  if (!withImg.length) return new Map();
-  const { data } = await (await getSupabase()).storage.from('item-images').createSignedUrls(withImg.map((i) => i.image_path!), 600);
-  const byPath = new Map((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
-  return new Map(withImg.flatMap((i) => (byPath.has(i.image_path) ? [[i.id, byPath.get(i.image_path)!] as [string, string]] : [])));
+  return signItemImagePaths(items.filter((i) => i.image_path).map((i) => ({ key: i.id, path: i.image_path! })));
 }
 
 export interface Rep {
