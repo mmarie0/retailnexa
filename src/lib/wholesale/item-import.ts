@@ -4,6 +4,7 @@
  * database (import_items) matches products and writes them.
  */
 import { parseDollarsToCents } from '@/lib/money';
+import { neutralizeExcelText, restoreExcelText } from './excel-safe';
 
 export type ImportField = 'upc' | 'name' | 'cost' | 'price' | 'sku' | 'vendor' | 'brand' | 'category' | 'subcategory';
 export type ImportMode = 'add' | 'update' | 'both';
@@ -85,7 +86,7 @@ export function parseItemSheet(sheet: string[][]): ParsedSheet {
     let bad: Omit<RowProblem, 'line'> | null = null;
     map.forEach((f, ci) => {
       if (!f || bad) return;
-      const v = String(cells[ci] ?? '').trim();
+      const v = restoreExcelText(String(cells[ci] ?? '').trim());
       if (!v) return;
       if (f === 'cost' || f === 'price') {
         const c = parseDollarsToCents(v);
@@ -140,7 +141,10 @@ export function exportRows(items: ExportItem[], seeCost: boolean): { headers: st
     switch (f) {
       case 'cost': return it.cost_cents == null ? null : it.cost_cents / 100;
       case 'price': return it.price_cents / 100;
-      default: return it[f] ?? null;
+      default: {
+        const v = it[f] ?? null;
+        return typeof v === 'string' ? neutralizeExcelText(v) : v;
+      }
     }
   };
   return { headers: cols.map((c) => c.header), rows: [...items].sort((a, b) => a.name.localeCompare(b.name)).map((it) => cols.map((c) => val(it, c.field))) };

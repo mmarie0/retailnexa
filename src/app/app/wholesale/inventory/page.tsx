@@ -75,7 +75,8 @@ export default async function InventoryPage({ searchParams }: PageProps<'/app/wh
     <>
       <PageHeader title={t('Products & inventory')} description={t('Your products: what’s on hand, what open orders are holding, what’s free to sell, and what to reorder.')}
         actions={<div className="flex flex-wrap gap-2">
-          <LinkButton href="/app/wholesale/inventory/import" variant="secondary" size="sm">{catalog ? t('Import / export Excel') : t('Export to Excel')}</LinkButton>
+          {catalog && <LinkButton href="/app/wholesale/inventory/xlsx?catalog=1" prefetch={false} variant="secondary" size="sm">{t('Export Excel')}</LinkButton>}
+          <LinkButton href="/app/wholesale/inventory/import" variant="secondary" size="sm">{catalog ? t('Re-upload Excel') : t('Export to Excel')}</LinkButton>
           {catalog && <LinkButton href="/app/wholesale/inventory/photos" variant="secondary" size="sm">{t('Product photos')}</LinkButton>}
         </div>} />
       <ReadOnlyNotice show={(can(ctx, 'wholesale.catalog.manage') || can(ctx, 'inventory.manage')) && !ctx.access.canWrite} />

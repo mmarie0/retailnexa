@@ -96,4 +96,8 @@ describe('exportRows', () => {
   it('leaves cost out for people who can’t see it', () => {
     expect(exportRows(items, false).headers).not.toContain('Cost');
   });
+  it('neutralizes formula-looking product names', () => {
+    const x = exportRows([{ ...items[0], name: '=1+1' }], true);
+    expect(x.rows[0][1]).toBe("'=1+1");
+  });
 });

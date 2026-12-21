@@ -6,6 +6,7 @@ import { getT } from '@/lib/i18n/server';
 import { ReadOnlyNotice } from '../../../read-only-notice';
 import { canSeeCost, wsContext } from '../../_data';
 import { ImportForm } from './form';
+import { CatalogForm } from './catalog-form';
 
 export const metadata: Metadata = { title: 'Import and export products' };
 
@@ -32,6 +33,7 @@ export default async function ImportPage() {
       {manage && (
         <>
           <ReadOnlyNotice show={!ctx.access.canWrite} />
+          {ctx.access.canWrite && <CatalogForm seeCustomers={can(ctx, 'wholesale.customers.manage')} />}
           {ctx.access.canWrite && <ImportForm />}
         </>
       )}

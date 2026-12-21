@@ -11,7 +11,13 @@ import { getT } from '@/lib/i18n/server';
 import { randomUUID } from 'node:crypto';
 import { parseCsv } from '@/lib/sales/csv';
 import { ItemXlsxTooLarge, ItemXlsxTooManyRows, readItemXlsx } from '@/lib/import/item-xlsx';
+import { readCatalogXlsx } from '@/lib/import/catalog-xlsx';
 import { ImportFileError, MAX_IMPORT_ROWS, parseItemSheet, toRpcRow } from '@/lib/wholesale/item-import';
+import {
+  CatalogFileError, MAX_CATALOG_FILE_BYTES, isCatalogWorkbook, parseCatalogWorkbook, previewCatalog,
+  toCustomerRpcRow, toItemRpcRow, type CatalogPreview,
+} from '@/lib/wholesale/catalog-workbook';
+import { loadCustomers, loadItems, loadTiers } from './_data';
 import { PhotoFetchError, fetchPhoto, lookupUpc } from '@/lib/wholesale/upc-lookup';
 import { LOOKUPS_PER_BUSINESS_PER_DAY, LOOKUPS_PER_DAY, LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
 import { findPhotos } from '@/lib/wholesale/photo-lookup';
@@ -609,6 +615,108 @@ export async function importItems(_p: ImportResult, form: FormData): Promise<Imp
     return {
       ...ok(t('Import finished: {v0} added, {v1} updated, {v2} skipped.', { v0: r.added, v1: r.updated, v2: r.skipped + fileProblems.length })),
       added: r.added, updated: r.updated, skipped: r.skipped + fileProblems.length, problems, ignored: parsed.ignored,
+    };
+  } catch (e) { return failFrom(e); }
+}
+
+export interface CatalogWorkbookState extends ActionState {
+  preview?: CatalogPreview;
+  applied?: { items: { added: number; updated: number; unchanged: number; skipped: number }; customers: { added: number; updated: number; unchanged: number; skipped: number } };
+}
+
+const CATALOG_DB_MESSAGES = [
+  'That id is not a product in this business', 'That id is not a customer in this business',
+  'Another product already has this item number', 'New products need a name', 'New customers need a business name',
+  'The name can’t be blank', 'The UPC needs digits', 'The UPC can only have digits',
+  'Cost must be zero or more', 'Price must be zero or more', 'More than one of your products has this SKU; fix those first',
+  'Pick one of your price tiers', 'That email doesn’t look right', 'Terms are 0 to 365 days',
+];
+function catalogDbMessage(m: string): string {
+  const s = (m.charAt(0).toUpperCase() + m.slice(1)).replace(/'/g, '’');
+  return CATALOG_DB_MESSAGES.includes(s) ? s : 'This row couldn’t be saved';
+}
+
+async function readCatalogUpload(file: File): Promise<{ name: string; rows: string[][] }[]> {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.csv') || name.endsWith('.txt')) return [{ name: 'Items', rows: parseCsv(await file.text()) }];
+  if (name.endsWith('.xlsx') || name.endsWith('.xlsm')) return readCatalogXlsx(await file.arrayBuffer());
+  throw new CatalogFileError('Use an .xlsx or .csv file. In Excel, choose File › Save As › Excel Workbook.');
+}
+
+async function catalogFromFile(ctx: Ctx, file: File) {
+  const sheets = await readCatalogUpload(file);
+  if (!isCatalogWorkbook(sheets) && !sheets.some((s) => s.name.toLowerCase() === 'items')) {
+    throw new CatalogFileError('Couldn’t find an Items sheet. Download the catalog workbook and edit that file.');
+  }
+  const [items, customers, tiers] = await Promise.all([
+    loadItems(ctx.org.id),
+    can(ctx, 'wholesale.customers.manage') ? loadCustomers(ctx.org.id) : Promise.resolve([]),
+    loadTiers(ctx.org.id),
+  ]);
+  const parsed = parseCatalogWorkbook(sheets, tiers);
+  if (parsed.hasCustomers && !can(ctx, 'wholesale.customers.manage')) {
+    throw new CatalogFileError('You don’t have permission to change customers.');
+  }
+  const preview = previewCatalog(parsed, items, customers);
+  return { parsed, preview, customersAllowed: can(ctx, 'wholesale.customers.manage') };
+}
+
+/** Read a catalog workbook and show the diff. Nothing is written. */
+export async function previewCatalogWorkbook(_p: CatalogWorkbookState, form: FormData): Promise<CatalogWorkbookState> {
+  const t = await getT();
+  try {
+    const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    const file = form.get('file');
+    if (!(file instanceof File) || file.size === 0) return fail(t('Choose an Excel or CSV file.'));
+    if (file.size > MAX_CATALOG_FILE_BYTES) return fail(t('That file is too big. Split it into files under 4 MB (about 5,000 products each).'));
+    try {
+      const { preview } = await catalogFromFile(ctx, file);
+      return { ok: true, message: t('Review the changes below, then apply them.'), preview };
+    } catch (e) {
+      if (e instanceof ItemXlsxTooLarge) return fail(t('That workbook unpacks to more than 20 MB. Split it or save it as CSV.'));
+      if (e instanceof ItemXlsxTooManyRows) return fail(t('This sheet has more than {v0} rows. Import up to {v1} products at a time.', { v0: e.maxRows.toLocaleString('en-US'), v1: '5,000' }));
+      if (e instanceof CatalogFileError) return fail(t(e.message, e.vars));
+      return fail(t('That file couldn’t be read. Save it again as an Excel Workbook (.xlsx) and retry.'));
+    }
+  } catch (e) { return failFrom(e); }
+}
+
+/** Apply a previewed catalog workbook. Re-reads the file; never trusts the browser’s diff. */
+export async function applyCatalogWorkbook(_p: CatalogWorkbookState, form: FormData): Promise<CatalogWorkbookState> {
+  const t = await getT();
+  try {
+    const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    if (!(await rateLimit(`ws-import:org:${ctx.org.id}`, 30, 3600))) return fail(t('Too many imports in the last hour. Wait a while and try again.'));
+    if (form.get('confirm') !== 'yes') return fail(t('Tick the box to confirm the catalog changes will be applied.'));
+    const file = form.get('file');
+    if (!(file instanceof File) || file.size === 0) return fail(t('Choose an Excel or CSV file.'));
+    if (file.size > MAX_CATALOG_FILE_BYTES) return fail(t('That file is too big. Split it into files under 4 MB (about 5,000 products each).'));
+    let parsed, preview, customersAllowed;
+    try {
+      ({ parsed, preview, customersAllowed } = await catalogFromFile(ctx, file));
+    } catch (e) {
+      if (e instanceof ItemXlsxTooLarge) return fail(t('That workbook unpacks to more than 20 MB. Split it or save it as CSV.'));
+      if (e instanceof ItemXlsxTooManyRows) return fail(t('This sheet has more than {v0} rows. Import up to {v1} products at a time.', { v0: e.maxRows.toLocaleString('en-US'), v1: '5,000' }));
+      if (e instanceof CatalogFileError) return fail(t(e.message, e.vars));
+      return fail(t('That file couldn’t be read. Save it again as an Excel Workbook (.xlsx) and retry.'));
+    }
+    if (preview.problems.length) {
+      return { ...fail(t('Fix the rows below before applying.')), preview };
+    }
+    if (!parsed.items.length && !parsed.customers.length) return { ...fail(t('No products to import. Check the rows below.')), preview };
+    const { data, error } = await (await getSupabase()).rpc('apply_catalog_workbook', {
+      p_org: ctx.org.id,
+      p_items: parsed.items.map(toItemRpcRow),
+      p_customers: customersAllowed && parsed.hasCustomers ? parsed.customers.map(toCustomerRpcRow) : null,
+    });
+    if (error) throw error;
+    const r = data as CatalogWorkbookState['applied'] & { problems: { sheet: string; line: number; message: string; kind: string }[] };
+    done();
+    const problems = (r?.problems ?? []).map((p) => ({ sheet: p.sheet, line: p.line, message: catalogDbMessage(p.message) }));
+    return {
+      ...ok(t('Catalog updated: {v0} products changed, {v1} added.', { v0: r!.items.updated, v1: r!.items.added })),
+      applied: r!,
+      preview: { ...preview, problems },
     };
   } catch (e) { return failFrom(e); }
 }
