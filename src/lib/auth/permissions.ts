@@ -89,7 +89,7 @@ export const PERMISSIONS = {
   'wholesale.receivables.manage': { label: 'Invoice wholesale orders and record customer payments', sensitive: true },
   'commissions.view': { label: 'Open the Commissions and Sales reps pages', sensitive: true },
   'commissions.manage': { label: 'Configure and pay commissions', sensitive: true },
-  'ai.ask': { label: 'Use Ask RetailNexa (limited to own permissions)', sensitive: false },
+  'ai.ask': { label: 'Use Ask Rivascale (limited to own permissions)', sensitive: false },
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;

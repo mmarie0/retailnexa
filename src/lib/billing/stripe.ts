@@ -8,7 +8,7 @@ export function getStripe(): Stripe {
   if (!client) {
     client = new Stripe(stripeEnv().secretKey, {
       maxNetworkRetries: 2,
-      appInfo: { name: 'RetailNexa' },
+      appInfo: { name: 'Rivascale' },
     });
   }
   return client;

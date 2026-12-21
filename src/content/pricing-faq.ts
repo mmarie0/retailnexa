@@ -20,7 +20,7 @@ export function pricingFaq(paymentsOpen: boolean): [question: string, answer: st
     ['Is there a free trial for every business?', 'No. Each owner gets one free trial, on their first plan. A business you add later starts paying when you choose its plan.'],
     ['What happens if I cancel?', 'You keep access until the end of the period you paid for. After that your account becomes read-only: your records are kept and you can export them or reactivate whenever you like.'],
     ...always,
-    ['Who handles my card details?', 'Stripe. Card numbers go straight to Stripe and never touch RetailNexa’s servers.'],
+    ['Who handles my card details?', 'Stripe. Card numbers go straight to Stripe and never touch Rivascale’s servers.'],
   ];
 }
 

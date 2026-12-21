@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   const { headers, rows } = exportRows(items, seeCost);
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'RetailNexa';
+  wb.creator = 'Rivascale';
   const ws = wb.addWorksheet('Products', { views: [{ state: 'frozen', ySplit: 1 }] });
   ws.columns = headers.map((h) => ({
     header: h, key: h,

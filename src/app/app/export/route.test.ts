@@ -121,7 +121,7 @@ describe('GET /app/export streams (#264)', () => {
     state.perms = new Set(ROLE_DEFAULTS.owner);
     const { res, text, bytes, chunks, biggest } = await download();
     expect(res.status).toBe(200);
-    expect(res.headers.get('content-disposition')).toMatch(/^attachment; filename="retailnexa-glow-beauty-supply-\d{4}-\d{2}-\d{2}\.json"$/);
+    expect(res.headers.get('content-disposition')).toMatch(/^attachment; filename="rivascale-glow-beauty-supply-\d{4}-\d{2}-\d{2}\.json"$/);
     expect(res.headers.get('content-length')).toBeNull();
 
     expect(bytes).toBeGreaterThan(VERCEL_NON_STREAMED_CAP * 2);

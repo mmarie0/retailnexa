@@ -95,7 +95,7 @@ export function yearEndSheets(d: YearEndInput): Sheet[] {
 export async function yearEndXlsx(title: string, sheets: Sheet[]): Promise<Buffer> {
   const { Workbook } = await import('exceljs');
   const wb = new Workbook();
-  wb.creator = 'RetailNexa';
+  wb.creator = 'Rivascale';
   for (const s of sheets) {
     const ws = wb.addWorksheet(s.name.slice(0, 31), { views: [{ state: 'frozen', ySplit: 2 }] });
     ws.addRow([`${title} · ${s.name}`]).font = { bold: true, size: 13 };

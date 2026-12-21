@@ -4,7 +4,7 @@ import { getAdminContext } from '@/lib/auth/context';
 import { Badge, Logo } from '@/components/ui';
 import { AppNav } from '@/app/app/app-nav';
 
-export const metadata: Metadata = { title: { default: 'Admin', template: '%s · RetailNexa Admin' }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: 'Admin', template: '%s · Rivascale Admin' }, robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getAdminContext();

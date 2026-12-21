@@ -108,7 +108,7 @@ export default async function BillingPage({ searchParams }: PageProps<'/app/bill
           <PlanPicker defaults={defaults} trialEligible={trialEligible} paymentsReady={isStripeConfigured()} />
         </Card>
       )}
-      {!manage && !live && <Notice tone="info">{t('An owner needs to choose a plan before the team can use RetailNexa.')}</Notice>}
+      {!manage && !live && <Notice tone="info">{t('An owner needs to choose a plan before the team can use Rivascale.')}</Notice>}
 
       {sub?.status === 'canceled' && can(ctx, 'data.export') && (
         <Card><p>{t('Your records are kept.')} <Link href="/app/settings/export" className="font-semibold text-accent-strong underline">{t('Export your data at any time.')}</Link></p></Card>

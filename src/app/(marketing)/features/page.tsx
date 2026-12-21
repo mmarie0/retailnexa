@@ -16,7 +16,7 @@ export default function FeaturesPage() {
   return (
     <>
       <PageIntro title="Everything a store or warehouse runs on, in one place">
-        <p>RetailNexa is being built module by module. Items marked “In development” are on the way and are not part of your plan yet.</p>
+        <p>Rivascale is being built module by module. Items marked “In development” are on the way and are not part of your plan yet.</p>
       </PageIntro>
       {sections.map((s) => (
         <section key={s.title} className="mx-auto max-w-6xl px-4 py-10">

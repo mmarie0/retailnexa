@@ -20,7 +20,7 @@ export function SiteHeader({ paymentsOpen = true }: { paymentsOpen?: boolean }) 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" aria-label="RetailNexa home"><Logo /></Link>
+        <Link href="/" aria-label="Rivascale home"><Logo /></Link>
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} aria-current={path === n.href ? 'page' : undefined}

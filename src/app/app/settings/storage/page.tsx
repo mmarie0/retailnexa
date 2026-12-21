@@ -31,7 +31,7 @@ export default async function StoragePage() {
   const records = GROUPS.flatMap((g) => g.rows).reduce((a, [k]) => a + n(k), 0);
   return (
     <>
-      <PageHeader title={t('Storage')} description={t('What your business keeps in RetailNexa. There’s no storage limit to manage; this is here so you can see it.')} />
+      <PageHeader title={t('Storage')} description={t('What your business keeps in Rivascale. There’s no storage limit to manage; this is here so you can see it.')} />
       <div className="grid grid-cols-2 gap-3">
         <Stat block="blue" label={t('Records')} value={num(records, loc)} sub={t('Across everything below')} />
         <Stat label={t('Invoice files')} value={mb(n('invoice_bytes'), t)} sub={tn(t, lang, n('invoice_files'), '1 file', '{n} files')} />

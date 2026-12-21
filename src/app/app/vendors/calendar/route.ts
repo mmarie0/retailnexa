@@ -32,7 +32,7 @@ export async function GET() {
   return new Response(body, {
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="retailnexa-bills.ics"',
+      'Content-Disposition': 'attachment; filename="rivascale-bills.ics"',
       'Cache-Control': 'private, no-store',
     },
   });

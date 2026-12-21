@@ -18,7 +18,7 @@ export default async function DemoPage() {
   const member = new Set((mine ?? []).map((m) => m.organization_id));
   return (
     <>
-      <PageHeader title="Demo accounts" description="A Retail and a Wholesale business filled with made-up records, for showing RetailNexa to prospects. You own them; billing is waived. They don’t count as customers." />
+      <PageHeader title="Demo accounts" description="A Retail and a Wholesale business filled with made-up records, for showing Rivascale to prospects. You own them; billing is waived. They don’t count as customers." />
       {(demos ?? []).length ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {(demos ?? []).map((d) => {

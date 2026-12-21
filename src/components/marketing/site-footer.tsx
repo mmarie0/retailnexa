@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/ui';
+import { FooterLegal } from './footer-legal';
 
 const cols = [
   { title: 'Product', links: [['Features', '/features'], ['Pricing', '/pricing'], ['Live demo', '/demo'], ['Request a demo', '/request-demo']] },
@@ -25,7 +26,7 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
-      <p className="mx-auto max-w-6xl px-4 pb-8 text-sm text-muted">© {new Date().getFullYear()} RetailNexa</p>
+      <FooterLegal />
     </footer>
   );
 }

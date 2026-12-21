@@ -27,7 +27,7 @@ describe('Arabic: Help, audit log, two-factor and invite', () => {
     for (const s of ['t(h.title)', 't(h.what)', 't(s)', 't(h.tip)']) expect(src).toContain(s);
   });
   it('audit log actor names chosen in code have Arabic', () => {
-    expect(['System', 'RetailNexa support', 'Team member'].filter((k) => !(k in AR))).toEqual([]);
+    expect(['System', 'Rivascale support', 'Team member'].filter((k) => !(k in AR))).toEqual([]);
   });
   it('two-factor messages keep the Supabase error text in Arabic and are unchanged in English', () => {
     // plainT drops the direction isolates t() adds around filled-in values (#247); the wording is what's checked here.

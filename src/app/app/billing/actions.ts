@@ -104,7 +104,7 @@ export async function startCheckout(_p: ActionState, form: FormData): Promise<Ac
     const coupon = partner && sel.wholesale ? agentCouponId() : null;
     if (partner && sel.wholesale && !coupon) {
       await releaseClaim();
-      return fail('Your partner discount isn’t set up yet. Contact RetailNexa support before you subscribe so you aren’t charged full price.');
+      return fail('Your partner discount isn’t set up yet. Contact Rivascale support before you subscribe so you aren’t charged full price.');
     }
     let session: { url: string | null };
     try {

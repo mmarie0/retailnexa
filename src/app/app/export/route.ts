@@ -155,7 +155,7 @@ export async function GET(req: Request) {
   return new Response(body, {
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'content-disposition': `attachment; filename="retailnexa-${safeName}-${new Date().toISOString().slice(0, 10)}.json"`,
+      'content-disposition': `attachment; filename="rivascale-${safeName}-${new Date().toISOString().slice(0, 10)}.json"`,
       'cache-control': 'no-store',
       'x-content-type-options': 'nosniff',
     },

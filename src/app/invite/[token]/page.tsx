@@ -30,7 +30,7 @@ export default async function InvitePage({ params, searchParams }: PageProps<'/i
     <main id="main" className="mx-auto flex min-h-dvh max-w-md flex-col items-center px-4 py-10">
       <Logo className="mb-8" />
       <Card className="w-full p-6">
-        <h1 className="text-2xl font-extrabold">{t('Join your team on RetailNexa')}</h1>
+        <h1 className="text-2xl font-extrabold">{t('Join your team on Rivascale')}</h1>
         <p className="mt-2 text-muted">{t('You’re signed in as')} <strong className="text-ink"><bdi dir="ltr">{user.email}</bdi></strong>. {t('The invitation only works for the email address it was sent to.')}</p>
         {typeof sp.error === 'string' && <div className="mt-4"><Notice tone="danger"><Tx text={sp.error} /></Notice></div>}
         <form action={accept} className="mt-6"><SubmitButton pendingText={t('Joining…')} className="w-full">{t('Accept invitation')}</SubmitButton></form>

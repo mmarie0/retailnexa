@@ -19,7 +19,7 @@ export default function BillingTerms() {
       ] },
       { heading: 'Billing', body: [
         'Subscriptions are billed monthly in advance through Stripe, our payment processor. Prices are shown on the pricing page and exclude applicable taxes.',
-        'Card details are collected and stored by Stripe. RetailNexa never receives or stores full card numbers.',
+        'Card details are collected and stored by Stripe. Rivascale never receives or stores full card numbers.',
         `If a payment fails, Stripe will retry it. You keep full access for ${PAST_DUE_GRACE_DAYS} days after a failed payment; after that your account becomes read-only until payment succeeds.`,
       ] },
       { heading: 'Cancelling', body: [

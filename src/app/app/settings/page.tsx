@@ -20,7 +20,7 @@ export default async function ProfilePage() {
   if (!org) return null;
   return (
     <>
-      <PageHeader title={t('Business profile')} description={t('How your business appears on invoices, statements and in RetailNexa.')} />
+      <PageHeader title={t('Business profile')} description={t('How your business appears on invoices, statements and in Rivascale.')} />
       <Card className="max-w-2xl">
         <ActionForm action={updateOrganization} className="flex flex-col gap-4">
           <fieldset disabled={!editable} className="contents">

@@ -131,7 +131,7 @@ export default async function EmployeesPage() {
         </div>
       )}
       {s.employees.length === 0 ? (
-        <EmptyState title={t('Add your team')}>{t('Enter each employee’s pay rate and usual week. RetailNexa estimates labor cost and compares it with your sales.')}</EmptyState>
+        <EmptyState title={t('Add your team')}>{t('Enter each employee’s pay rate and usual week. Rivascale estimates labor cost and compares it with your sales.')}</EmptyState>
       ) : (
         <>
           <ul className="flex flex-col gap-2">{current.map(row)}</ul>

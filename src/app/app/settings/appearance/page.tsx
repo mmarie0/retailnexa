@@ -35,10 +35,10 @@ export default async function AppearancePage() {
   );
   return (
     <>
-      <PageHeader title={t('Appearance')} description={t('Pick the colours for RetailNexa. Saved on this device; everyone who uses the app picks their own.')} />
+      <PageHeader title={t('Appearance')} description={t('Pick the colours for Rivascale. Saved on this device; everyone who uses the app picks their own.')} />
       <Eyebrow>{t('Business logo')}</Eyebrow>
       <Card className="flex flex-col gap-3">
-        <p className="text-sm text-muted">{t('Shown at the top of the page for everyone in this business. PNG, JPG or WebP, up to 1 MB. Without a logo, the RetailNexa mark is shown.')}</p>
+        <p className="text-sm text-muted">{t('Shown at the top of the page for everyone in this business. PNG, JPG or WebP, up to 1 MB. Without a logo, the Rivascale mark is shown.')}</p>
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- private per-business file served by /app/logo
           <img src={logo} alt={t('Current logo')} className="h-14 w-auto max-w-[240px] self-start rounded-lg bg-soft object-contain p-1" />

@@ -22,7 +22,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/app/audit'
   const who = (r: (typeof list)[number]) => {
     if (r.actor_type === 'stripe') return 'Stripe';
     if (r.actor_type === 'system') return t('System');
-    if (r.actor_type === 'platform_admin') return t('RetailNexa support');
+    if (r.actor_type === 'platform_admin') return t('Rivascale support');
     const p = (profiles ?? []).find((x) => x.id === r.actor_user_id);
     return p?.full_name || p?.email || t('Team member');
   };

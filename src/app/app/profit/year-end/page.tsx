@@ -57,7 +57,7 @@ export default async function YearEndPage({ searchParams }: PageProps<'/app/prof
         {can(ctx, 'reports.export')
           ? <a href={`/app/profit/year-end/xlsx?y=${year}`} className="mt-3 inline-flex rounded-full bg-accent px-4 py-2 font-semibold text-on-accent">{t('Download {v0} Excel report', { v0: year })}</a>
           : <p className="mt-3 text-sm text-muted">{t('Downloading needs the Export reports permission.')}</p>}
-        <p className="mt-2 text-sm text-muted">{t('Built from what’s in RetailNexa. Your accountant should check it against your bank statements and POS reports.')}</p>
+        <p className="mt-2 text-sm text-muted">{t('Built from what’s in Rivascale. Your accountant should check it against your bank statements and POS reports.')}</p>
       </Card>
     </>
   );

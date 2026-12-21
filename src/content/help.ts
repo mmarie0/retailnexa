@@ -85,7 +85,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
   {
-    slug: 'support-access', category: 'Your data', title: 'Let RetailNexa support look at your account',
+    slug: 'support-access', category: 'Your data', title: 'Let Rivascale support look at your account',
     summary: 'Support staff cannot see your business records unless you allow it.',
     body: [
       'Our support team can see your business name, plan and team list so they can help with billing and logins. They cannot see your sales, bills or books.',

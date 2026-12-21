@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { RivascaleMark } from '@/components/brand/rivascale-mark';
 import { cx } from '@/components/ui';
 import { PillRowFades } from './pill-row-fades';
 import { revealCurrent } from './page-tabs';
@@ -45,16 +46,7 @@ export function Icon({ k, className }: { k: IconKey; className?: string }) {
   );
 }
 
-function BrandMark() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" className="flex-none text-accent">
-      <rect x="4" y="2.5" width="16" height="19" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/** #230: the business logo when there is one; the RetailNexa mark if there's none or it doesn't load. */
+/** #230: the business logo when there is one; the Rivascale mark if there's none or it doesn't load. */
 function HeaderBrand({ logoSrc, orgName }: { logoSrc?: string | null; orgName: string }) {
   const t = useT();
   const [failed, setFailed] = useState<string | null>(null);
@@ -65,7 +57,7 @@ function HeaderBrand({ logoSrc, orgName }: { logoSrc?: string | null; orgName: s
         className="block h-9 w-auto max-w-[180px] flex-none object-contain max-[421px]:h-8 max-[421px]:max-w-[120px]" />
     );
   }
-  return <><BrandMark /><span className="truncate">{t('RetailNexa')}</span></>;
+  return <><RivascaleMark className="size-6 flex-none" /><span className="truncate">{t('Rivascale')}</span></>;
 }
 
 export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, email, today, fabPerms, navOrder, sideCollapsed, children }: {
@@ -75,7 +67,7 @@ export function AppShell({ theme, areas, more, orgName, logoSrc, orgSwitcher, em
   /** Bills → More pages this user may see; listed directly in the menu. */
   more: NavPage[];
   orgName: string;
-  /** #230: header logo URL (/app/logo?…), or null for the RetailNexa mark. */
+  /** #230: header logo URL (/app/logo?…), or null for the Rivascale mark. */
   logoSrc?: string | null;
   orgSwitcher?: ReactNode;
   email: string;

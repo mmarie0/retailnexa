@@ -15,7 +15,7 @@ export default async function AppHelpPage() {
   const entries = APP_HELP.filter((h) => !h.perm || (isPermission(h.perm) && can(ctx, h.perm)));
   return (
     <>
-      <PageHeader title={t('Help')} description={t('What each part of RetailNexa does, and how to use it.')} />
+      <PageHeader title={t('Help')} description={t('What each part of Rivascale does, and how to use it.')} />
       <Card>
         <h2 className="text-lg font-bold">{t('Start here')}</h2>
         <ol className="mt-2 list-decimal ps-5 text-[15px]">

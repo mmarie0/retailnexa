@@ -177,7 +177,7 @@ export function ImportClient({ orgs }: { orgs: { id: string; name: string }[] })
 
       {all && (
         <p className="text-sm text-muted">One sheet for everything: add a <b>Type</b> column (Vendor, Bill, Sales, Bank, Fixed cost) and the columns each type needs.{' '}
-          <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE_CSV)}`} download="retailnexa-import-template.csv" className="font-semibold text-accent-strong">Download a template</a></p>
+          <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE_CSV)}`} download="rivascale-import-template.csv" className="font-semibold text-accent-strong">Download a template</a></p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="secondary" disabled={!!busy || !file} onClick={() => run(true)}>Check (nothing is saved)</Button>

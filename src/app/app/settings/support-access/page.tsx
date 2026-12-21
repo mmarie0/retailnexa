@@ -19,7 +19,7 @@ export default async function SupportAccessPage() {
   const now = requestNow();
   return (
     <>
-      <PageHeader title={t('Support access')} description={t('RetailNexa staff can see your business name, plan and team list to help with billing and logins. They can’t see your business records unless you allow it here.')} />
+      <PageHeader title={t('Support access')} description={t('Rivascale staff can see your business name, plan and team list to help with billing and logins. They can’t see your business records unless you allow it here.')} />
       <Card className="max-w-2xl">
         <h2 className="mb-4 text-lg font-bold">{t('Allow support to view your records')}</h2>
         <ActionForm action={grantSupportAccess} className="flex flex-col gap-4">

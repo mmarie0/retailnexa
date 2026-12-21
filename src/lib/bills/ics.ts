@@ -18,7 +18,7 @@ const usd = (c: number) => (c / 100).toLocaleString('en-US', { style: 'currency'
 /** An all-day event per due item: "Hair Zone · $1,934.00 due". */
 export function icsCalendar(name: string, items: DueItem[], now: Date): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RetailNexa//Bills//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(name)}`];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rivascale//Bills//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(name)}`];
   for (const i of items) {
     const end = new Date(Date.parse(`${i.dueDate}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
     lines.push('BEGIN:VEVENT', `UID:${i.id.replace(/[^A-Za-z0-9:-]/g, '')}@retailnexa`, `DTSTAMP:${stamp}`,

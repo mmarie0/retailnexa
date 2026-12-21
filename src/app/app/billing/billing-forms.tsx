@@ -59,7 +59,7 @@ export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { 
       <SubmitButton disabled={!paymentsReady || (!retail && !wholesale)} pendingText={t('Opening secure checkout…')} className="self-start">
         {t(checkoutButtonLabel(paymentsReady, trialEligible))}
       </SubmitButton>
-      <p className="text-sm text-muted">{t('Card details are entered on Stripe’s secure page and never reach RetailNexa.')}</p>
+      <p className="text-sm text-muted">{t('Card details are entered on Stripe’s secure page and never reach Rivascale.')}</p>
     </form>
   );
 }

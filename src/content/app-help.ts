@@ -36,7 +36,7 @@ export const APP_HELP: HelpEntry[] = [
   { id: 'sales', title: 'Daily sales', what: 'End-of-day totals from your POS.', href: '/app/sales', perm: 'sales.view', steps: [
     'Download the daily report from your POS and import it, or enter a day by hand.',
     'Look up any dates with From and To.',
-  ], tip: 'RetailNexa can’t log in to your POS. Download the report there, then upload it here.' },
+  ], tip: 'Rivascale can’t log in to your POS. Download the report there, then upload it here.' },
   { id: 'months', title: 'Months, history and categories', what: 'Your monthly sales report and three years side by side.', href: '/app/sales/history', perm: 'sales.view', steps: [
     'At month end, upload the POS monthly report (transactions, store card, points).',
     'Upload the category report on Categories to compare departments with last month and last year.',

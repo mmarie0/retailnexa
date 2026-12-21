@@ -17,7 +17,7 @@ type Stage =
 
 /** Unique per attempt: Supabase rejects a second factor with the same friendly name (#74). */
 export function factorName(now = new Date()) {
-  return `RetailNexa ${now.toISOString().slice(0, 16).replace('T', ' ')}`;
+  return `Rivascale ${now.toISOString().slice(0, 16).replace('T', ' ')}`;
 }
 
 /**

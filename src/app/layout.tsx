@@ -4,8 +4,20 @@ import { siteUrl } from '@/lib/env';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: 'RetailNexa — sales, bills and bookkeeping for retail and wholesale', template: '%s · RetailNexa' },
+  applicationName: 'Rivascale',
+  title: { default: 'Rivascale — sales, bills and bookkeeping for retail and wholesale', template: '%s · Rivascale' },
   description: 'One place for daily sales, vendor bills, inventory, staff, wholesale ordering and double-entry bookkeeping. Built for independent retail stores and wholesale distributors.',
+  openGraph: {
+    siteName: 'Rivascale',
+    title: 'Rivascale — sales, bills and bookkeeping for retail and wholesale',
+    description: 'One place for daily sales, vendor bills, inventory, staff, wholesale ordering and double-entry bookkeeping. Built for independent retail stores and wholesale distributors.',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Rivascale — sales, bills and bookkeeping for retail and wholesale',
+    description: 'One place for daily sales, vendor bills, inventory, staff, wholesale ordering and double-entry bookkeeping. Built for independent retail stores and wholesale distributors.',
+  },
 };
 
 export const viewport: Viewport = { themeColor: '#ddeffc', width: 'device-width', initialScale: 1 };

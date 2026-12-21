@@ -139,7 +139,7 @@ function Dashboard({ anchor, account }: { anchor: string; account: Account }) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        {/* RetailNexa isn't a POS: transactions and average sale come from the monthly sales report the store uploads at month end. */}
+        {/* Rivascale isn't a POS: transactions and average sale come from the monthly sales report the store uploads at month end. */}
         <KpiTile label={`${lastMonthName} report: transactions`} value={lastMonth.transactions.toLocaleString('en-US')} footnote="From the monthly sales report you upload at month end (coming soon)" />
         <KpiTile label={`${lastMonthName} report: average sale`} value={money(averageTicketCents(lastMonth.salesCents, lastMonth.transactions) ?? 0)} footnote={`${money(lastMonth.salesCents)} in sales that month`} />
         {account === 'wholesale'
@@ -169,7 +169,7 @@ function Dashboard({ anchor, account }: { anchor: string; account: Account }) {
         </dl>
         {!profit.netIncomeComplete && (
           <p className="mt-3 text-sm text-muted">
-            Net income isn’t shown because taxes, interest and other non-operating items haven’t been entered. RetailNexa only labels a figure “net income” when every expense is accounted for.
+            Net income isn’t shown because taxes, interest and other non-operating items haven’t been entered. Rivascale only labels a figure “net income” when every expense is accounted for.
           </p>
         )}
       </Card>

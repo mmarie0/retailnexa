@@ -67,7 +67,7 @@ export function computeAccess(input: AccessInput): Access {
   const billed = billingAccess(input);
   if (billed.canWrite || !billingWaivedUntil || billingWaivedUntil.getTime() <= now.getTime()) return billed;
   const until = billingWaivedUntil.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
-  return access('full', { tone: 'info', message: `Billing is waived by RetailNexa support until ${until}.` });
+  return access('full', { tone: 'info', message: `Billing is waived by Rivascale support until ${until}.` });
 }
 
 function billingAccess({ subscription: s, now, paymentsOpen = true }: AccessInput): Access {
@@ -81,7 +81,7 @@ function billingAccess({ subscription: s, now, paymentsOpen = true }: AccessInpu
     case 'trialing': {
       const left = s.trialEnd ? Math.max(0, Math.ceil((s.trialEnd.getTime() - now.getTime()) / DAY)) : null;
       const msg = s.cancelAtPeriodEnd
-        ? 'Your trial is set to end without converting. Resume your subscription to keep using RetailNexa.'
+        ? 'Your trial is set to end without converting. Resume your subscription to keep using Rivascale.'
         : left === null ? 'You are on a free trial.' : `Free trial: ${left} day${left === 1 ? '' : 's'} left. Your first payment is taken when it ends.`;
       return access('full', { tone: s.cancelAtPeriodEnd ? 'warning' : 'info', message: msg }, left);
     }
@@ -106,7 +106,7 @@ function billingAccess({ subscription: s, now, paymentsOpen = true }: AccessInpu
     case 'paused':
     case 'incomplete':
     case 'incomplete_expired':
-      return access('billing_only', { tone: 'warning', message: 'Finish setting up billing to use RetailNexa.' });
+      return access('billing_only', { tone: 'warning', message: 'Finish setting up billing to use Rivascale.' });
   }
 }
 

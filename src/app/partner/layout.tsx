@@ -6,7 +6,7 @@ import { Logo } from '@/components/ui';
 import { LanguageSwitch } from '@/components/language-switch';
 import { getT } from '@/lib/i18n/server';
 
-export const metadata: Metadata = { title: { default: 'Partner', template: '%s · RetailNexa Partner' }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: 'Partner', template: '%s · Rivascale Partner' }, robots: { index: false } };
 
 /** Partner portal for sales agents: their own accounts, MRR and prospects only. */
 export default async function PartnerLayout({ children }: { children: React.ReactNode }) {

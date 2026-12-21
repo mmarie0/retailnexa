@@ -2,7 +2,7 @@
 export const PAYMENTS_CLOSED = 'Paid plans and free trials aren’t open yet. Nothing is charged until you choose a plan.';
 
 /** What a new business can actually do while payments are closed (#79 launch checklist): only its billing page, unless support waives billing. Safe for client components. */
-export const CLOSED_ACCESS = 'Until then, a new business can only see its billing page, unless RetailNexa support turns on access for it. Contact us to ask.';
+export const CLOSED_ACCESS = 'Until then, a new business can only see its billing page, unless Rivascale support turns on access for it. Contact us to ask.';
 
 /** The overview's getting-started billing step (#198): no trial promise while payments are closed; a waived business counts as done. */
 export function billingStepLabel(paymentsOpen: boolean): string {

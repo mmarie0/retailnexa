@@ -75,7 +75,7 @@ export default async function PartnerPage() {
         <h2 className="font-bold">{t('Your referral link')}</h2>
         <p className="text-sm text-muted">{t('Send this to businesses. When they sign up through it, the account is credited to you.')}</p>
         <CopyLink url={link} />
-        <p className="text-xs text-muted">{t('Code')} {agent.refCode}{t('. If someone signed up without your link, ask RetailNexa support to credit the account to you.')}</p>
+        <p className="text-xs text-muted">{t('Code')} {agent.refCode}{t('. If someone signed up without your link, ask Rivascale support to credit the account to you.')}</p>
       </Card>
 
       <section className="flex flex-col gap-2">
@@ -139,7 +139,7 @@ export default async function PartnerPage() {
           <>
             <p className="text-[15px]"><strong>{discount.name}</strong> {t('gets 50% off the Wholesale plan. It’s applied when you start the plan on its Billing page.')}</p>
             <div><LinkButton href="/app/billing" size="sm" variant="secondary">{t('Open billing')}</LinkButton></div>
-            <p className="text-xs text-muted">{t('One account per partner. To move the discount, contact RetailNexa support.')}</p>
+            <p className="text-xs text-muted">{t('One account per partner. To move the discount, contact Rivascale support.')}</p>
           </>
         ) : ownedWs.length ? (
           <ActionForm action={chooseDiscountAccount} className="flex flex-wrap items-end gap-2">
@@ -155,7 +155,7 @@ export default async function PartnerPage() {
         )}
         {orgs.length > 0 && !discount && ownedWs.length === 0 && <Notice>{t('Your current business is Retail only. The discount is for a Wholesale (or Retail + Wholesale) account.')}</Notice>}
       </Card>
-      <p className="text-center text-xs text-muted">{t('Questions about your accounts?')} <Link href="/help" className="underline">{t('Contact RetailNexa')}</Link>.</p>
+      <p className="text-center text-xs text-muted">{t('Questions about your accounts?')} <Link href="/help" className="underline">{t('Contact Rivascale')}</Link>.</p>
     </>
   );
 }

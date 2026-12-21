@@ -17,7 +17,7 @@ export type Shot = {
 export const RETAIL_OVERVIEW: Shot = {
   label: 'Overview',
   src: '/screenshots/retail-overview.webp',
-  alt: 'RetailNexa overview for Bella Beauty Supply: today’s sales, month to date, projected profit and payroll, and bills coming due, with callouts.',
+  alt: 'Rivascale overview for Bella Beauty Supply: today’s sales, month to date, projected profit and payroll, and bills coming due, with callouts.',
   caption: 'Know where you stand before you lock up.',
 };
 

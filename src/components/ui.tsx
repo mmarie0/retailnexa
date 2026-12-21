@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import { cloneElement, isValidElement } from 'react';
+import { RivascaleMark } from './brand/rivascale-mark';
 import { Tx } from './tx';
 
 export function cx(...parts: Array<string | false | null | undefined>) {
@@ -122,14 +123,9 @@ export function FormMessage({ state }: { state: { ok: boolean; message: string |
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cx('inline-flex items-center gap-2 text-[21px] font-extrabold tracking-tight', className)}>
-      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-        <rect width="26" height="26" rx="8" fill="#38357F" />
-        <rect x="6" y="13" width="3.5" height="7" rx="1.5" fill="#9EA2E6" />
-        <rect x="11.25" y="9" width="3.5" height="11" rx="1.5" fill="#7E99FA" />
-        <rect x="16.5" y="5.5" width="3.5" height="14.5" rx="1.5" fill="#FF9B91" />
-      </svg>
+      <RivascaleMark className="size-[26px] flex-none" />
       {/* The brand name is the same in every language. */}
-      {'RetailNexa'}
+      {'Rivascale'}
     </span>
   );
 }

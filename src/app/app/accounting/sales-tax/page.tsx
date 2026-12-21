@@ -62,7 +62,7 @@ export default async function SalesTaxPage({ searchParams }: PageProps<'/app/acc
         </table>
       </Card>
       {Number(s.closing_cents) < 0 && <Notice tone="warning">{t('Payments are more than the tax collected. Check for a payment entered twice or sales not yet recorded.')}</Notice>}
-      <p className="text-sm text-muted">{t('Based on sales recorded in RetailNexa (accrual). Check the amounts against your state return before filing; RetailNexa doesn’t file for you.')}</p>
+      <p className="text-sm text-muted">{t('Based on sales recorded in Rivascale (accrual). Check the amounts against your state return before filing; Rivascale doesn’t file for you.')}</p>
     </>
   );
 }

@@ -108,7 +108,7 @@ export default async function HistoryPage({ searchParams }: PageProps<'/app/sale
         <Card id="add" className="flex flex-col gap-4">
           <div>
             <h2 className="text-lg font-bold">{t('Monthly sales report')}</h2>
-            <p className="text-sm text-muted">{t('At the end of each month, upload your POS’s monthly report or type its totals. RetailNexa isn’t a register, so this is where transactions, store card and points come from.')}</p>
+            <p className="text-sm text-muted">{t('At the end of each month, upload your POS’s monthly report or type its totals. Rivascale isn’t a register, so this is where transactions, store card and points come from.')}</p>
           </div>
           <MonthUpload stores={stores} today={today} />
           <details>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { DemoApp } from './demo-app';
 import { buttonClass } from '@/components/ui';
 
-export const metadata: Metadata = { title: 'Interactive demo', description: 'Click through RetailNexa with a fictional store’s data. No signup needed.' };
+export const metadata: Metadata = { title: 'Interactive demo', description: 'Click through Rivascale with a fictional store’s data. No signup needed.' };
 export const revalidate = 86400;
 
 export default function DemoPage() {

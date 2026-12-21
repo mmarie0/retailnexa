@@ -9,7 +9,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   return (
     <LocaleRoot>
     <main id="main" className="flex min-h-dvh flex-col items-center px-4 py-10">
-      <Link href="/" aria-label={t('RetailNexa home')} className="mb-8"><Logo /></Link>
+      <Link href="/" aria-label={t('Rivascale home')} className="mb-8"><Logo /></Link>
       <div className="w-full max-w-md rounded-[22px] border border-line bg-card p-6 shadow-[var(--shadow-card)] sm:p-8">{children}</div>
       <LanguageSwitch className="mt-6" />
     </main>

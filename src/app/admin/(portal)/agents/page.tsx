@@ -23,7 +23,7 @@ export default async function AgentsPage() {
   const total = bookSummary([...books.values()].flat());
   return (
     <>
-      <PageHeader title="Sales agents" description="People who sell RetailNexa for you. Each has their own login and sees only their own accounts. MRR is at list price, before discounts and tax." />
+      <PageHeader title="Sales agents" description="People who sell Rivascale for you. Each has their own login and sees only their own accounts. MRR is at list price, before discounts and tax." />
       <div className="grid gap-3 sm:grid-cols-3">
         <KpiTile size="lg" tone="indigo" label="MRR from agents" value={formatMoney(total.mrrCents)} footnote={`${total.paying} paying accounts`} />
         <KpiTile size="lg" tone="blue" label="In free trial" value={String(total.trialing)} footnote={`${formatMoney(total.trialPipelineCents)}/mo if all convert`} />
@@ -58,7 +58,7 @@ export default async function AgentsPage() {
             <Field label="Name" htmlFor="an"><Input id="an" name="name" required maxLength={120} /></Field>
             <Field label="Email" htmlFor="ae"><Input id="ae" name="email" type="email" required maxLength={200} /></Field>
             <Field label="Phone (optional)" htmlFor="ap"><Input id="ap" name="phone" type="tel" maxLength={40} /></Field>
-            <Field label="Referral code" htmlFor="ac" hint="Goes on their link, e.g. retailnexa.com/?ref=MARIA. Letters and numbers."><Input id="ac" name="ref_code" required maxLength={20} pattern="[A-Za-z0-9]{4,20}" className="uppercase" /></Field>
+            <Field label="Referral code" htmlFor="ac" hint="Goes on their link, e.g. rivascale.com/?ref=MARIA. Letters and numbers."><Input id="ac" name="ref_code" required maxLength={20} pattern="[A-Za-z0-9]{4,20}" className="uppercase" /></Field>
             <div className="sm:col-span-2"><SubmitButton>Add agent and send password link</SubmitButton></div>
           </ActionForm>
         </Card>
