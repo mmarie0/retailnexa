@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // #190: a cookie or header read in the root or marketing layout makes every page dynamic,
-// so the homepage's and /demo's daily cache (revalidate = 86400) would do nothing.
+// so the homepage's daily cache (revalidate = 86400) would do nothing. /demo is per visitor since the live
+// demo (Dec 3): it shows whether you're signed in or already in a demo, so it reads the session on purpose.
 const DYNAMIC = /from ['"](next\/headers|@\/lib\/i18n\/server|@\/lib\/i18n\/locale-root)['"]/;
 
 describe('marketing pages stay static (#190)', () => {
-  it.each(['src/app/layout.tsx', 'src/app/(marketing)/layout.tsx', 'src/app/(marketing)/page.tsx', 'src/app/(marketing)/demo/page.tsx'])('%s reads no cookies', (f) => {
+  it.each(['src/app/layout.tsx', 'src/app/(marketing)/layout.tsx', 'src/app/(marketing)/page.tsx'])('%s reads no cookies', (f) => {
     expect(fs.readFileSync(f, 'utf8')).not.toMatch(DYNAMIC);
   });
   it('every section that shows Arabic reads the language in its own layout', () => {
