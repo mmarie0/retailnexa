@@ -9,6 +9,8 @@
  *   suspended    - suspended by platform staff; billing + export only
  *   closed       - closed; no tenant access
  */
+import { TRIAL_OFFER } from './copy';
+
 export type AccessState = 'full' | 'grace' | 'read_only' | 'billing_only' | 'suspended' | 'closed';
 
 export type OrgStatus = 'active' | 'suspended' | 'closed';
@@ -73,7 +75,7 @@ export function computeAccess(input: AccessInput): Access {
 function billingAccess({ subscription: s, now, paymentsOpen = true }: AccessInput): Access {
   if (!s) {
     return access('billing_only', paymentsOpen
-      ? { tone: 'info', message: 'Add a payment method to start your free trial.' }
+      ? { tone: 'info', message: `Add a payment method to start your free trial: ${TRIAL_OFFER}.` }
       : { tone: 'info', message: 'Payments aren’t connected yet, so plans and free trials can’t start. Nothing is charged.' });
   }
 

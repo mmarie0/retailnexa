@@ -16,8 +16,8 @@ End-to-end browser tests against a real Supabase project and Stripe test mode. T
 
 ## Manual acceptance script (run on each preview before merge)
 1. Sign up with a new email → confirm email → onboarding → create business (retail) → billing shows $0-today trial text.
-2. Checkout with Stripe test card `4242 4242 4242 4242` → returns to billing with “Free trial”, trial end date 7 days out. Stripe dashboard shows a trialing subscription, no charge.
-3. Add a second location; invite an employee (copy link) → open in a private window → sign up as that email → accept → employee sees only Overview; `/app/settings/team` shows no team list; `/app/audit` denied.
+2. Checkout with Stripe test card `4242 4242 4242 4242` and 1 store → returns to billing with “Free trial”, trial end date 30 days out; Stripe shows one $99.99/month item and the subscription's `business_type` metadata. Choosing 3 stores also shows the $49.99 extra-location price at quantity 2. Stripe dashboard shows a trialing subscription, no charge. Keys stay test-mode.
+3. A second store is refused until billing is updated to 2 locations (the next invoice picks up $49.99). Then add the store. Invite an employee (copy link) → open in a private window → sign up as that email → accept → employee sees only Overview; `/app/settings/team` shows no team list; `/app/audit` denied.
 4. Owner: change employee to manager, grant “View reports”, remove access → audit log shows each change with the actor.
 5. Billing: Cancel subscription → banner “ends at the close…”; Resume → banner gone. Stripe test clock: advance past trial → status Active, invoice paid.
 6. Use test card `4000 0000 0000 0341` (attach then fail) → advance clock → status “Payment failed” banner, app still usable (grace).

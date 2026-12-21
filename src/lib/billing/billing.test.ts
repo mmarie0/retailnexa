@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeAccess, entitlements, type SubscriptionStatus } from './access';
-import { checkoutLineItems, monthlyTotalCents, normalizeSelection, productsFromPrices } from './plans';
+import { checkoutLineItems, EXTRA_LOCATION_CENTS, formatMoney, INCLUDED_STORES, monthlyTotalCents, normalizeSelection, PLAN_MONTHLY_CENTS, PLANS, productsFromSubscription, selectionBusinessType, SHIPPED_PLAN_FEATURES, TRIAL_DAYS } from './plans';
 
 const now = new Date('2026-11-09T12:00:00Z');
 const day = 86_400_000;
@@ -46,23 +46,58 @@ describe('entitlements', () => {
   });
 });
 
-describe('plans', () => {
-  it('prices retail with extra locations plus wholesale', () => {
-    const sel = normalizeSelection({ retail: true, wholesale: true, extraLocations: 2 });
-    expect(monthlyTotalCents(sel)).toBe(12999 + 2 * 9999 + 14999);
+const prices = { plan: 'price_plan', extraLocation: 'price_extra', legacy: { retail: 'p_r', retailExtraLocation: 'p_rx', wholesale: 'p_w' } };
+
+describe('plans: 30 days free, then $99.99/month, plus $49.99 per extra store (#79)', () => {
+  it('the trial is 30 days', () => {
+    expect(TRIAL_DAYS).toBe(30);
   });
-  it('clamps extra locations and drops them without retail', () => {
-    expect(normalizeSelection({ retail: true, extraLocations: 500 }).extraLocations).toBe(49);
-    expect(normalizeSelection({ retail: true, extraLocations: -3 }).extraLocations).toBe(0);
-    expect(normalizeSelection({ wholesale: true, extraLocations: 4 }).extraLocations).toBe(0);
+  it('Retail, Wholesale and Both cost 9999 cents, plus 4999 cents per store after the first', () => {
+    expect(PLAN_MONTHLY_CENTS).toBe(9999);
+    expect(EXTRA_LOCATION_CENTS).toBe(4999);
+    expect(INCLUDED_STORES).toBe(1);
+    for (const sel of [{ retail: true }, { wholesale: true }, { retail: true, wholesale: true }]) {
+      expect(monthlyTotalCents(normalizeSelection(sel))).toBe(9999);
+      expect(monthlyTotalCents(normalizeSelection({ ...sel, extraLocations: 2 }))).toBe(9999 + 2 * 4999);
+    }
+    expect(monthlyTotalCents(normalizeSelection({}))).toBe(0);
+    expect(monthlyTotalCents(normalizeSelection({ extraLocations: 4 }))).toBe(0);
   });
-  it('builds checkout line items and maps them back', () => {
-    const prices = { retail: 'p_r', retailExtraLocation: 'p_rx', wholesale: 'p_w' };
-    const items = checkoutLineItems({ retail: true, wholesale: true, extraLocations: 3 }, prices);
-    expect(items).toEqual([{ price: 'p_r', quantity: 1 }, { price: 'p_rx', quantity: 3 }, { price: 'p_w', quantity: 1 }]);
-    expect(productsFromPrices(items.map((i) => ({ priceId: i.price, quantity: i.quantity })), prices))
-      .toEqual({ products: ['retail', 'wholesale'], extraLocations: 3 });
+  it('checkout sells the one plan once, plus the extra-location price for each store after the first', () => {
+    for (const sel of [{ retail: true, wholesale: false }, { retail: false, wholesale: true }, { retail: true, wholesale: true }]) {
+      expect(checkoutLineItems(normalizeSelection(sel), prices)).toEqual([{ price: 'price_plan', quantity: 1 }]);
+      expect(checkoutLineItems(normalizeSelection({ ...sel, extraLocations: 3 }), prices)).toEqual([
+        { price: 'price_plan', quantity: 1 },
+        { price: 'price_extra', quantity: 3 },
+      ]);
+    }
     expect(() => checkoutLineItems({ retail: false, wholesale: false, extraLocations: 0 }, prices)).toThrow();
+    expect(selectionBusinessType({ retail: true, wholesale: false, extraLocations: 0 })).toBe('retail');
+    expect(selectionBusinessType({ retail: false, wholesale: true, extraLocations: 0 })).toBe('wholesale');
+    expect(selectionBusinessType({ retail: true, wholesale: true, extraLocations: 0 })).toBe('both');
+    expect(() => selectionBusinessType({ retail: false, wholesale: false, extraLocations: 0 })).toThrow();
+  });
+  it('the one plan grants Retail and Wholesale; extra locations come only from the add-on quantity', () => {
+    expect(productsFromSubscription([{ priceId: 'price_plan', quantity: 1 }], prices))
+      .toEqual({ products: ['retail', 'wholesale'], extraLocations: 0 });
+    expect(productsFromSubscription([{ priceId: 'price_plan', quantity: 1 }, { priceId: 'price_extra', quantity: 2 }], prices))
+      .toEqual({ products: ['retail', 'wholesale'], extraLocations: 2 });
+  });
+  it('a subscription on the old per-product prices still maps when those IDs are set, and maps to nothing when not', () => {
+    const old = [{ priceId: 'p_r', quantity: 1 }, { priceId: 'p_rx', quantity: 3 }, { priceId: 'p_w', quantity: 1 }];
+    expect(productsFromSubscription(old, prices)).toEqual({ products: ['retail', 'wholesale'], extraLocations: 3 });
+    expect(productsFromSubscription(old, { plan: 'price_plan', extraLocation: 'price_extra' })).toEqual({ products: [], extraLocations: 0 });
+  });
+  it('the plan list states 1 included store and the $49.99 add-on', () => {
+    const included = '1 store location included';
+    const extra = `${formatMoney(EXTRA_LOCATION_CENTS)}/month per additional store location`;
+    expect(extra).toBe('$49.99/month per additional store location');
+    for (const plan of [PLANS.retail, PLANS.wholesale]) {
+      expect(plan.includes).toContain(included);
+      expect(plan.includes).toContain(extra);
+    }
+    expect(SHIPPED_PLAN_FEATURES.has(included)).toBe(true);
+    expect(SHIPPED_PLAN_FEATURES.has(extra)).toBe(true);
   });
 });
 
