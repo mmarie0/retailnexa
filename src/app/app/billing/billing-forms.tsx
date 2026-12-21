@@ -1,12 +1,12 @@
 'use client';
 import { useActionState, useState } from 'react';
 import { initialActionState, type ActionState } from '@/lib/actions';
-import { FormMessage, Input, cx, buttonClass } from '@/components/ui';
+import { FormMessage, cx, buttonClass } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
-import { formatMoney, monthlyTotalCents, normalizeSelection, PLANS, TRIAL_DAYS, MAX_EXTRA_LOCATIONS } from '@/lib/billing/plans';
-import { cancelSubscription, openPortal, resumeSubscription, startCheckout } from './actions';
+import { EXTRA_LOCATION_CENTS, formatMoney, INCLUDED_STORES, MAX_EXTRA_LOCATIONS, monthlyTotalCents, normalizeSelection, PLANS, TRIAL_DAYS } from '@/lib/billing/plans';
+import { checkoutButtonLabel, TRIAL_OFFER } from '@/lib/billing/copy';
+import { cancelSubscription, changeExtraLocations, openPortal, resumeSubscription, startCheckout } from './actions';
 import { useT } from '@/lib/i18n/client';
-import { checkoutButtonLabel } from '@/lib/billing/copy';
 
 export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { defaults: { retail: boolean; wholesale: boolean; locations: number }; trialEligible: boolean; paymentsReady?: boolean }) {
   const t = useT();
@@ -24,28 +24,27 @@ export function PlanPicker({ defaults, trialEligible, paymentsReady = true }: { 
             <label key={k} className={cx('flex cursor-pointer gap-3 rounded-xl border-2 p-4', on ? 'border-accent-strong bg-accent-soft' : 'border-line')}>
               <input type="checkbox" name={k} checked={on} onChange={(e) => (k === 'retail' ? setRetail : setWholesale)(e.target.checked)} className="mt-1 size-4 accent-[#3f63de]" />
               <span>
-                <span className="block font-bold">{t(PLANS[k].name)} · {t('{v0}/mo', { v0: formatMoney(PLANS[k].monthlyCents) })}</span>
+                <span className="block font-bold">{t(PLANS[k].name)}</span>
                 <span className="text-sm text-muted">{t(PLANS[k].summary)}</span>
               </span>
             </label>
           );
         })}
       </div>
-      {retail && (
-        <label className="flex items-center gap-3">
-          <span className="font-semibold">{t('Store locations')}</span>
-          <Input name="locations" type="number" min={1} max={MAX_EXTRA_LOCATIONS + 1} value={locations}
-            onChange={(e) => setLocations(Math.min(MAX_EXTRA_LOCATIONS + 1, Math.max(1, Number(e.target.value) || 1)))} className="w-24" />
-          <span className="text-sm text-muted">{t('{v0}/mo each after the first', { v0: formatMoney(PLANS.retail.extraLocationCents!) })}</span>
-        </label>
-      )}
+      <label className="flex flex-wrap items-center gap-3 text-[15px]">
+        <span className="font-semibold">{t('Store locations')}</span>
+        <input name="locations" type="number" min={INCLUDED_STORES} max={MAX_EXTRA_LOCATIONS + INCLUDED_STORES} value={locations}
+          onChange={(e) => setLocations(Math.min(MAX_EXTRA_LOCATIONS + INCLUDED_STORES, Math.max(INCLUDED_STORES, Number(e.target.value) || INCLUDED_STORES)))}
+          className="w-24 rounded-lg border border-line bg-card px-3 py-2" />
+      </label>
       <div className="rounded-xl bg-soft p-4">
         <p className="num text-2xl font-extrabold">{formatMoney(total)}<span className="text-base font-medium text-muted"> {t('/month + tax')}</span></p>
+        <p className="mt-1 text-sm text-muted">{t('1 store location is included. Each additional store location is {v0}/month.', { v0: formatMoney(EXTRA_LOCATION_CENTS) })}</p>
         <p className="mt-1 text-sm text-muted">
           {!paymentsReady
             ? t('Prices once payments open. You can’t start a plan here yet.')
             : trialEligible
-            ? t('You pay $0 today. Your first payment is taken when your {v0}-day trial ends unless you cancel first.', { v0: TRIAL_DAYS })
+            ? t('{v0}. You pay $0 today. Your first payment is taken when your {v1}-day trial ends unless you cancel first.', { v0: t(TRIAL_OFFER), v1: TRIAL_DAYS })
             : t('Your first payment is taken today. The free trial is available once per owner.')}
         </p>
       </div>
@@ -69,6 +68,25 @@ function SimpleAction({ action, label, pending, variant = 'secondary' }: { actio
   return (
     <form action={run} className="flex flex-col gap-2">
       <SubmitButton variant={variant} pendingText={pending}>{label}</SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function ExtraLocationsForm({ extraLocations }: { extraLocations: number }) {
+  const t = useT();
+  const [state, action] = useActionState(changeExtraLocations, initialActionState);
+  const [locations, setLocations] = useState(INCLUDED_STORES + extraLocations);
+  return (
+    <form action={action} className="flex flex-col gap-3 border-t border-line pt-4">
+      <label className="flex flex-wrap items-center gap-3 text-[15px]">
+        <span className="font-semibold">{t('Store locations')}</span>
+        <input name="locations" type="number" min={INCLUDED_STORES} max={MAX_EXTRA_LOCATIONS + INCLUDED_STORES} value={locations}
+          onChange={(e) => setLocations(Math.min(MAX_EXTRA_LOCATIONS + INCLUDED_STORES, Math.max(INCLUDED_STORES, Number(e.target.value) || INCLUDED_STORES)))}
+          className="w-24 rounded-lg border border-line bg-card px-3 py-2" />
+      </label>
+      <p className="text-sm text-muted">{t('Changes are billed on your next invoice.')}</p>
+      <SubmitButton variant="secondary" pendingText={t('Updating store locations…')} className="self-start">{t('Update store locations')}</SubmitButton>
       <FormMessage state={state} />
     </form>
   );

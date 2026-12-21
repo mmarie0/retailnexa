@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { can, getOrgContext, getSupabase } from '@/lib/auth/context';
 import { Badge, Card, Notice, PageHeader } from '@/components/ui';
-import { formatMoney, PLANS, type ProductKey } from '@/lib/billing/plans';
+import { EXTRA_LOCATION_CENTS, formatMoney, PLANS, storeCountFromParam, type ProductKey } from '@/lib/billing/plans';
 import { isStripeConfigured } from '@/lib/env';
 import { getStripe } from '@/lib/billing/stripe';
-import { CancelControls, PlanPicker, PortalButton } from './billing-forms';
+import { CancelControls, ExtraLocationsForm, PlanPicker, PortalButton } from './billing-forms';
 import { getLocale, getT } from '@/lib/i18n/server';
 import { dateLocale } from '@/lib/i18n/config';
 
@@ -69,14 +69,14 @@ export default async function BillingPage({ searchParams }: PageProps<'/app/bill
   const defaults = {
     retail: sp.retail ? sp.retail === 'true' : ctx.org.businessType !== 'wholesale',
     wholesale: sp.wholesale ? sp.wholesale === 'true' : ctx.org.businessType !== 'retail',
-    locations: Math.max(1, Number(sp.locations) || 1),
+    locations: storeCountFromParam(sp.locations),
   };
 
   return (
     <>
       <PageHeader title={t('Billing')} description={t('Your plan, payment method and invoices.')} />
       {msg && <Notice tone={msg.tone}>{t(msg.text)}</Notice>}
-      {partner === true && !live && <Notice tone="good">{t('Partner discount: 50% off the Wholesale plan is applied at checkout. Prices below are before the discount.')}</Notice>}
+      {partner === true && !live && <Notice tone="good">{t('Partner discount: 50% off the plan is applied at checkout when you include Wholesale. Prices below are before the discount.')}</Notice>}
       {!isStripeConfigured() && <Notice tone="warning">{t('Payments aren’t connected yet, so plans and free trials can’t be started here, and nothing is charged.')} <Link href="/contact" className="font-semibold underline">{t('Contact us if you need access now.')}</Link></Notice>}
 
       {sub && (
@@ -91,8 +91,10 @@ export default async function BillingPage({ searchParams }: PageProps<'/app/bill
               <dt className="text-sm text-muted">{sub.cancelAtPeriodEnd || sub.status === 'canceled' ? t('Access ends') : t('Next payment')}</dt>
               <dd className="font-semibold">{fmtDate(sub.status === 'canceled' ? (org?.canceled_at ? new Date(org.canceled_at) : null) : sub.currentPeriodEnd, dl)}</dd>
             </div>
-            {sub.products.includes('retail') && <div><dt className="text-sm text-muted">{t('Store locations')}</dt><dd className="font-semibold">{1 + sub.extraLocations}</dd></div>}
+            {sub.products.includes('retail') && <div><dt className="text-sm text-muted">{t('Store locations included')}</dt><dd className="font-semibold">{1 + sub.extraLocations}</dd></div>}
           </dl>
+          {sub.products.includes('retail') && <p className="text-sm text-muted">{t('1 store location is included. Each additional store location is {v0}/month.', { v0: formatMoney(EXTRA_LOCATION_CENTS) })}</p>}
+          {manage && live && sub.products.includes('retail') && <ExtraLocationsForm extraLocations={sub.extraLocations} />}
           {manage && live && (
             <div className="flex flex-wrap items-start gap-3">
               <PortalButton />
