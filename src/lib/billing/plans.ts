@@ -1,21 +1,33 @@
 /**
  * Plan catalog shown on the pricing page and used to build Stripe Checkout.
  *
- * Amounts mirror the prices configured in Stripe (Stripe is the source of truth
- * for what is charged). They were carried over from the RetailNexa Online
- * Reporting prototype and must be confirmed by the owner before launch — see
- * docs/PROJECT_STATUS.md. Keep these in sync with the Stripe Price objects
- * referenced by STRIPE_PRICE_* env vars.
+ * Owner's pricing decision (Dec 12, 2026): 30 days free, then $99.99/month for
+ * Retail, Wholesale or Both. The base plan includes 1 store location. Each
+ * additional store location is $49.99/month. Stripe is the source of truth for
+ * what is charged: keep PLAN_MONTHLY_CENTS equal to STRIPE_PRICE_PLAN and
+ * EXTRA_LOCATION_CENTS equal to STRIPE_PRICE_EXTRA_LOCATION. Both stay test-mode
+ * until the owner turns live billing on (#240).
  */
-export const TRIAL_DAYS = 7;
+export const TRIAL_DAYS = 30;
+
+/** The one plan's monthly price, in cents. */
+export const PLAN_MONTHLY_CENTS = 9999;
+
+/** Each store location after the first, in cents. */
+export const EXTRA_LOCATION_CENTS = 4999;
+
+/** Active store locations included in the base plan, before paid extras. */
+export const INCLUDED_STORES = 1;
+
+/** Checkout and the billing form refuse more than this many paid extras (50 stores total). */
+export const MAX_EXTRA_LOCATIONS = 49;
 
 export type ProductKey = 'retail' | 'wholesale';
 
+/** What the plan includes for each kind of business. There is one base price for any of them. */
 export interface PlanDef {
   key: ProductKey;
   name: string;
-  monthlyCents: number;
-  extraLocationCents: number | null;
   summary: string;
   includes: string[];
 }
@@ -25,8 +37,11 @@ export interface PlanDef {
  * end with "(coming soon)" (#100); a unit test enforces it. Update both, and
  * docs/FEATURE_PARITY.md, when a feature ships.
  */
+const EXTRA_LOCATION_LINE = '$49.99/month per additional store location';
+
 export const SHIPPED_PLAN_FEATURES = new Set([
-  'First store location included',
+  '1 store location included',
+  EXTRA_LOCATION_LINE,
   'One warehouse location included',
   'Daily sales and register reports',
   'Bills, vendors and recurring bills',
@@ -45,11 +60,10 @@ export const PLANS: Record<ProductKey, PlanDef> = {
   retail: {
     key: 'retail',
     name: 'Retail',
-    monthlyCents: 12999,
-    extraLocationCents: 9999,
     summary: 'For stores: sales, bills, vendors, bank, staff schedules and payroll records, profit and bookkeeping.',
     includes: [
-      'First store location included',
+      '1 store location included',
+      EXTRA_LOCATION_LINE,
       'Daily sales and register reports',
       'Bills, vendors and recurring bills',
       'Bank reconciliation and cash flow',
@@ -63,10 +77,10 @@ export const PLANS: Record<ProductKey, PlanDef> = {
   wholesale: {
     key: 'wholesale',
     name: 'Wholesale',
-    monthlyCents: 14999,
-    extraLocationCents: null,
     summary: 'For distributors: products and stock, customer pricing and credit, orders and invoicing, sales reps and commissions, and bookkeeping. A customer ordering portal is coming soon.',
     includes: [
+      '1 store location included',
+      EXTRA_LOCATION_LINE,
       'One warehouse location included',
       'Products, stock adjustments and reorder alerts',
       'Customer price tiers, payment terms and credit limits',
@@ -84,56 +98,96 @@ export const PLANS: Record<ProductKey, PlanDef> = {
 export interface PlanSelection {
   retail: boolean;
   wholesale: boolean;
-  /** Additional retail locations beyond the first (retail only). */
+  /** Store locations beyond the one included in the base plan. */
   extraLocations: number;
 }
 
-export const MAX_EXTRA_LOCATIONS = 49;
+export function clampExtraLocations(n: number): number {
+  const raw = Math.floor(Number(n));
+  if (!Number.isFinite(raw)) return 0;
+  return Math.min(Math.max(raw, 0), MAX_EXTRA_LOCATIONS);
+}
+
+/** Total store locations from a query param (the included one plus paid extras), clamped. */
+export function storeCountFromParam(raw: string | string[] | undefined): number {
+  const s = Array.isArray(raw) ? raw[0] : raw;
+  const n = Math.floor(Number(s));
+  if (!Number.isFinite(n)) return INCLUDED_STORES;
+  return INCLUDED_STORES + clampExtraLocations(n - INCLUDED_STORES);
+}
 
 export function normalizeSelection(input: Partial<PlanSelection>): PlanSelection {
   const retail = !!input.retail;
   const wholesale = !!input.wholesale;
-  const raw = Math.floor(Number(input.extraLocations ?? 0));
-  const extraLocations = retail && Number.isFinite(raw) ? Math.min(Math.max(raw, 0), MAX_EXTRA_LOCATIONS) : 0;
+  const extraLocations = retail || wholesale ? clampExtraLocations(input.extraLocations ?? 0) : 0;
   return { retail, wholesale, extraLocations };
 }
 
+/** The monthly price: the one plan, plus each store location after the first. Nothing when neither product is chosen. */
 export function monthlyTotalCents(sel: PlanSelection): number {
-  let total = 0;
-  if (sel.retail) total += PLANS.retail.monthlyCents + sel.extraLocations * (PLANS.retail.extraLocationCents ?? 0);
-  if (sel.wholesale) total += PLANS.wholesale.monthlyCents;
-  return total;
+  if (!sel.retail && !sel.wholesale) return 0;
+  return PLAN_MONTHLY_CENTS + sel.extraLocations * EXTRA_LOCATION_CENTS;
 }
 
 export function selectionProducts(sel: PlanSelection): ProductKey[] {
   return (['retail', 'wholesale'] as const).filter((k) => sel[k]);
 }
 
-export interface PriceIds {
-  retail: string;
-  retailExtraLocation: string;
-  wholesale: string;
+export type BusinessType = 'retail' | 'wholesale' | 'both';
+
+/** The business type recorded on the Stripe subscription's metadata at checkout. */
+export function selectionBusinessType(sel: PlanSelection): BusinessType {
+  if (!sel.retail && !sel.wholesale) throw new Error('Choose at least one product');
+  return sel.retail && sel.wholesale ? 'both' : sel.retail ? 'retail' : 'wholesale';
 }
 
+export interface PriceIds {
+  /** STRIPE_PRICE_PLAN: the $99.99/month price. */
+  plan: string;
+  /** STRIPE_PRICE_EXTRA_LOCATION: $49.99/month, quantity = store locations after the first. */
+  extraLocation: string;
+  /**
+   * Optional: the price IDs from before the one-plan change (STRIPE_PRICE_RETAIL,
+   * _RETAIL_EXTRA_LOCATION, _WHOLESALE), only so a subscription started on them still syncs.
+   */
+  legacy?: { retail?: string; retailExtraLocation?: string; wholesale?: string };
+}
+
+/** Checkout sells the one plan once, plus one unit of the extra-location price per store after the first. */
 export function checkoutLineItems(sel: PlanSelection, prices: PriceIds) {
   if (!sel.retail && !sel.wholesale) throw new Error('Choose at least one product');
-  const items: { price: string; quantity: number }[] = [];
-  if (sel.retail) {
-    items.push({ price: prices.retail, quantity: 1 });
-    if (sel.extraLocations > 0) items.push({ price: prices.retailExtraLocation, quantity: sel.extraLocations });
-  }
-  if (sel.wholesale) items.push({ price: prices.wholesale, quantity: 1 });
+  const items = [{ price: prices.plan, quantity: 1 }];
+  if (sel.extraLocations > 0) items.push({ price: prices.extraLocation, quantity: sel.extraLocations });
   return items;
 }
 
-/** Maps Stripe price IDs on a subscription back to products and extra locations. */
-export function productsFromPrices(items: { priceId: string; quantity: number }[], prices: PriceIds) {
+/** What the one plan grants, for any business type. The included store is 1 + extra_locations in the database. */
+const PLAN_PRODUCTS: readonly ProductKey[] = ['retail', 'wholesale'];
+
+/**
+ * Maps a Stripe subscription back to products and extra store locations.
+ *  - The one plan grants Retail and Wholesale, whatever business type was picked
+ *    (metadata.business_type is a record and drives the partner coupon). Store
+ *    locations beyond the included one come only from the extra-location price's quantity.
+ *  - A subscription on the old per-product prices keeps mapping as before.
+ */
+export function productsFromSubscription(
+  items: { priceId: string; quantity: number }[],
+  prices: PriceIds,
+) {
   const products = new Set<ProductKey>();
   let extraLocations = 0;
+  if (items.some((it) => it.priceId === prices.plan)) {
+    for (const it of items) {
+      if (it.priceId === prices.extraLocation) extraLocations += it.quantity;
+    }
+    return { products: [...PLAN_PRODUCTS], extraLocations };
+  }
+  const legacy = prices.legacy ?? {};
   for (const it of items) {
-    if (it.priceId === prices.retail) products.add('retail');
-    else if (it.priceId === prices.wholesale) products.add('wholesale');
-    else if (it.priceId === prices.retailExtraLocation) {
+    if (legacy.retail && it.priceId === legacy.retail) products.add('retail');
+    else if (legacy.wholesale && it.priceId === legacy.wholesale) products.add('wholesale');
+    else if (legacy.retailExtraLocation && it.priceId === legacy.retailExtraLocation) {
       products.add('retail');
       extraLocations += it.quantity;
     }
