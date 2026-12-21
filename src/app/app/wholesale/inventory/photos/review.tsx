@@ -3,15 +3,13 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Button, Card, FormMessage, cx } from '@/components/ui';
-import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { useT } from '@/lib/i18n/client';
 import type { ActionState } from '@/lib/actions';
 import { nextWait } from '@/lib/wholesale/lookup-pace';
 import { approvePhoto, lookupPhotos, queuePhotoLookups, setItemImage, setPhotoReview } from '../../actions';
+import { PhotoActions, uploadItemPhoto } from '../../photo-actions';
 
 export interface ReviewItem { id: string; name: string; upc: string; brand: string | null; status: 'pending' | 'ready' | 'none'; count: number }
-const TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-const MAX = 3 * 1024 * 1024;
 
 export function PhotoReview({ org, items, unqueued, canWrite }: { org: string; items: ReviewItem[]; unqueued: number; canWrite: boolean }) {
   const t = useT();
@@ -22,8 +20,6 @@ export function PhotoReview({ org, items, unqueued, canWrite }: { org: string; i
   const [picked, setPicked] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const file = useRef<HTMLInputElement>(null);
-  const target = useRef<string | null>(null);
   const pending = items.filter((i) => i.status === 'pending').length;
 
   // One lookup at a time, at most every 12 seconds (UPCitemdb's free plan allows 6 a minute; #238 L3).
@@ -52,24 +48,19 @@ export function PhotoReview({ org, items, unqueued, canWrite }: { org: string; i
     setBusy(null); setMsg(r);
     if (r.ok) router.refresh();
   }
-  async function upload(f: File | undefined) {
-    const id = target.current;
-    if (!f || !id) return;
-    const ext = TYPES[f.type];
-    if (!ext) return setMsg({ ok: false, message: 'Use a JPEG, PNG or WebP photo.' });
-    if (f.size > MAX) return setMsg({ ok: false, message: 'Photos can be up to 3 MB.' });
+  async function upload(id: string, f: File) {
     await act(id, async () => {
-      const path = `${org}/${id}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await createBrowserSupabase().storage.from('item-images').upload(path, f, { contentType: f.type, upsert: false });
-      if (error) return { ok: false, message: 'The upload didn’t go through. Try again.' };
-      return setItemImage(id, path);
+      try {
+        const path = await uploadItemPhoto(org, id, f);
+        return setItemImage(id, path);
+      } catch {
+        return { ok: false, message: 'The upload didn’t go through. Try again.' };
+      }
     });
-    if (file.current) file.current.value = '';
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={t('Item photo')} onChange={(e) => void upload(e.target.files?.[0])} />
       {canWrite && (
         <Card className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -115,7 +106,7 @@ export function PhotoReview({ org, items, unqueued, canWrite }: { org: string; i
                   {it.status === 'ready' && (
                     <Button size="sm" disabled={busy === it.id} onClick={() => void act(it.id, () => approvePhoto(it.id, picked[it.id] ?? 0))}>{t('Use this photo')}</Button>
                   )}
-                  <Button size="sm" variant="secondary" disabled={busy === it.id} onClick={() => { target.current = it.id; file.current?.click(); }}>{t('Upload my own')}</Button>
+                  <PhotoActions busy={busy === it.id} uploadLabel={t('Upload my own')} onFile={(f) => upload(it.id, f)} />
                   {it.status === 'none' && <Button size="sm" variant="secondary" disabled={busy === it.id} onClick={() => void act(it.id, () => setPhotoReview(it.id, 'pending'))}>{t('Search again')}</Button>}
                   <Button size="sm" variant="ghost" disabled={busy === it.id} onClick={() => void act(it.id, () => setPhotoReview(it.id, 'done'))}>{t('Skip')}</Button>
                 </div>

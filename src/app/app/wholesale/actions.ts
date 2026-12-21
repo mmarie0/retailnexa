@@ -15,6 +15,8 @@ import { ImportFileError, MAX_IMPORT_ROWS, parseItemSheet, toRpcRow } from '@/li
 import { PhotoFetchError, fetchPhoto, lookupUpc } from '@/lib/wholesale/upc-lookup';
 import { LOOKUPS_PER_BUSINESS_PER_DAY, LOOKUPS_PER_DAY, LOOKUPS_PER_MINUTE, PHOTO_FETCHES_PER_10_MIN } from '@/lib/wholesale/lookup-pace';
 import { findPhotos } from '@/lib/wholesale/photo-lookup';
+import { acceptedBarcode, itemPhotoPath, PHOTO_MAX_BYTES } from '@/lib/wholesale/item-photo';
+import { sniffImage } from '@/lib/wholesale/upc-lookup';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { rateLimit } from '@/lib/request';
 
@@ -138,14 +140,14 @@ export async function saveItem(_p: ActionState, form: FormData): Promise<ActionS
     if (price === undefined) return fail(t('Price looks like 4.50.'), { price: 'Enter an amount' });
     const { id, ...v } = f.data;
     const blank = (x: number | '') => (x === '' ? null : x);
-    const { error } = await (await getSupabase()).rpc('save_item', {
+    const { data, error } = await (await getSupabase()).rpc('save_item', {
       p_org: ctx.org.id, p_id: id,
       p: { ...v, case_pack: blank(v.case_pack), reorder_at: blank(v.reorder_at), reorder_qty: blank(v.reorder_qty), qty: blank(v.qty), cost_cents: cost ?? 0, price_cents: price ?? 0,
            active: form.get('active') === null ? true : form.getAll('active').includes('true') },
     });
     if (error) throw error;
     done();
-    return ok(id ? 'Saved.' : `Added ${v.name}.`);
+    return { ...ok(id ? 'Saved.' : `Added ${v.name}.`), data: { id: String(data), token: randomUUID() } };
   } catch (e) { return failFrom(e); }
 }
 
@@ -180,10 +182,13 @@ export async function deleteItem(_p: ActionState, form: FormData): Promise<Actio
     const id = uuid.safeParse(form.get('id'));
     if (!id.success) return fail(t('That item wasn’t found.'));
     const sb = await getSupabase();
-    const { data: before } = await sb.from('items').select('image_path').eq('organization_id', ctx.org.id).eq('id', id.data).maybeSingle();
+    const { data: before } = await sb.from('items').select('image_path, barcode_image_path').eq('organization_id', ctx.org.id).eq('id', id.data).maybeSingle();
     const { data, error } = await sb.rpc('delete_item', { p_org: ctx.org.id, p_id: id.data });
     if (error) throw error;
-    if (data === 'deleted') await removeItemPhoto(sb, before?.image_path ?? null, null);
+    if (data === 'deleted') {
+      await removeItemPhoto(sb, before?.image_path ?? null, null);
+      if (before?.barcode_image_path && before.barcode_image_path !== before.image_path) await removeItemPhoto(sb, before.barcode_image_path, null);
+    }
     done();
     return ok(data === 'deleted' ? 'Deleted.' : 'This item is on orders or invoices, so it was made inactive instead.');
   } catch (e) { return failFrom(e); }
@@ -450,19 +455,64 @@ export async function saveItemOrder(ids: string[]): Promise<ActionState> {
   } catch (e) { return failFrom(e); }
 }
 
+/**
+ * Read back an uploaded object and refuse anything that is not a real JPEG, PNG or WebP.
+ * A file that fails is removed so a bad upload is not left in the bucket.
+ */
+async function rejectBadPhoto(sb: Awaited<ReturnType<typeof getSupabase>>, path: string): Promise<string | null> {
+  const { data, error } = await sb.storage.from('item-images').download(path);
+  if (error || !data) return 'Upload the photo first.';
+  if (data.size > PHOTO_MAX_BYTES) {
+    await sb.storage.from('item-images').remove([path]);
+    return 'Photos can be up to 3 MB.';
+  }
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  if (!sniffImage(bytes)) {
+    await sb.storage.from('item-images').remove([path]);
+    return 'Use a JPEG, PNG or WebP photo.';
+  }
+  return null;
+}
+
 /** After the browser uploads a photo to item-images, point the item at it (or clear it with path null). */
 export async function setItemImage(itemId: string, path: string | null): Promise<ActionState> {
   const t = await getT();
   try {
     const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
-    if (!uuid.safeParse(itemId).success || (path !== null && !path.startsWith(`${ctx.org.id}/${itemId}/`))) return fail(t('That photo doesn’t belong to this item.'));
+    if (!uuid.safeParse(itemId).success || (path !== null && !itemPhotoPath(ctx.org.id, itemId, path))) return fail(t('That photo doesn’t belong to this item.'));
     const sb = await getSupabase();
-    const { data: before } = await sb.from('items').select('image_path').eq('organization_id', ctx.org.id).eq('id', itemId).maybeSingle();
+    if (path) {
+      const bad = await rejectBadPhoto(sb, path);
+      if (bad) return fail(bad);
+    }
+    const { data: before } = await sb.from('items').select('image_path, barcode_image_path').eq('organization_id', ctx.org.id).eq('id', itemId).maybeSingle();
     const { error } = await sb.rpc('set_item_image', { p_org: ctx.org.id, p_item: itemId, p_path: path });
     if (error) throw error;
-    await removeItemPhoto(sb, before?.image_path ?? null, path);
+    if (before?.image_path && before.image_path !== before.barcode_image_path) await removeItemPhoto(sb, before.image_path, path);
     done();
     return ok(path ? 'Photo saved.' : 'Photo removed.');
+  } catch (e) { return failFrom(e); }
+}
+
+/** After the browser uploads a barcode photo, store the path and, when given, the confirmed UPC. */
+export async function setItemBarcodeImage(itemId: string, path: string | null, upc?: string | null): Promise<ActionState> {
+  const t = await getT();
+  try {
+    const ctx = await guard('wholesale.catalog.manage'); if (isState(ctx)) return ctx;
+    if (!uuid.safeParse(itemId).success || (path !== null && !itemPhotoPath(ctx.org.id, itemId, path))) return fail(t('That photo doesn’t belong to this item.'));
+    const code = upc == null || upc === '' ? null : acceptedBarcode(upc);
+    if (upc != null && upc !== '' && !code) return fail('UPC should be 6 to 14 digits.');
+    const sb = await getSupabase();
+    if (path) {
+      const bad = await rejectBadPhoto(sb, path);
+      if (bad) return fail(bad);
+    }
+    const { data: before } = await sb.from('items').select('image_path, barcode_image_path').eq('organization_id', ctx.org.id).eq('id', itemId).maybeSingle();
+    const { error } = await sb.rpc('set_item_barcode_image', { p_org: ctx.org.id, p_item: itemId, p_path: path, p_upc: code });
+    if (error) throw error;
+    if (before?.barcode_image_path && before.barcode_image_path !== before.image_path) await removeItemPhoto(sb, before.barcode_image_path, path);
+    done();
+    return ok(path ? 'Barcode saved.' : 'Barcode photo removed.');
   } catch (e) { return failFrom(e); }
 }
 
