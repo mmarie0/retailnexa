@@ -1,3 +1,5 @@
+'use client';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Logo } from '@/components/ui';
 
@@ -25,7 +27,10 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
-      <p className="mx-auto max-w-6xl px-4 pb-8 text-sm text-muted">© {new Date().getFullYear()} RetailNexa</p>
+      {/* The operating company is named only on the landing page (/), in the same small muted type. */}
+      <p className="mx-auto max-w-6xl px-4 pb-8 text-sm text-muted">
+        © {new Date().getFullYear()} RetailNexa{usePathname() === '/' ? ' · Operated by Axis Merchant Services LLC' : ''}
+      </p>
     </footer>
   );
 }
